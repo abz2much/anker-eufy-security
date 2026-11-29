@@ -4,6 +4,20 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.6](https://github.com/abz2much/anker-eufy-security/compare/v0.1.5...v0.1.6) (2026-11-29)
+
+
+### Features
+
+* **cloud:** account check before each login; SHA-256 password on sha2 ([bc9f88f](https://github.com/abz2much/anker-eufy-security/commit/bc9f88fcc5c7c2ed8ab3a098433ce308ba17d71a))
+
+
+### Bug Fixes
+
+* **devices:** a battery level only where the thing description declares one ([5e8cbba](https://github.com/abz2much/anker-eufy-security/commit/5e8cbbaa2d37da3018485a8357eb441503aefdcb))
+* **logging:** treat a key ending in a coordinate word as a location key ([18ad1d2](https://github.com/abz2much/anker-eufy-security/commit/18ad1d20bb3549fd4db6197b436bd2e311eabdba))
+* parse every device, cloud and broker JSON text with the depth bound ([6c6274a](https://github.com/abz2much/anker-eufy-security/commit/6c6274adf6822adbfbd2bdb703e7fefe2dd26564))
+
 ## [0.1.5](https://github.com/abz2much/anker-eufy-security/compare/v0.1.4...v0.1.5) (2026-11-29)
 
 
