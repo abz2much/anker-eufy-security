@@ -1893,6 +1893,50 @@ LIBRARY_ADDITIONS: Final[Mapping[str, Mapping[str, Mapping[str, Any]]]] = Mappin
 )
 
 
+LIBRARY_CONTEXT_CHANGES: Final[Mapping[str, Mapping[str, tuple[Mapping[str, Any], ...]]]] = (
+    MappingProxyType(
+        {
+            # Behind a HomeBase 3 an E340 reports its speaker volume on 1230 and its ring
+            # volume on 1708, not on the 2003 and 2022 its own data reads (a live E340's
+            # parameter list, 29 November 2026; bropat's eufy-security-client reads a
+            # battery doorbell's volumes so; the eufy app's own speaker write updates 1230
+            # and 2003 alike). The ring volume write then also updates 1708.
+            "T8214": MappingProxyType(
+                {
+                    "speaker_volume": (
+                        MappingProxyType(
+                            {"names": ["HB3"], "entry": {"read": {"map": None, "param": 1230}}}
+                        ),
+                    ),
+                    "device_audio_ringtone_volume": (
+                        MappingProxyType(
+                            {
+                                "names": ["HB3"],
+                                "entry": {
+                                    "read": {"map": None, "param": 1708},
+                                    "write": {
+                                        "cmd": 1708,
+                                        "params": {"volume": "$v"},
+                                        "update": {
+                                            "needUpdate": True,
+                                            "cmd": 1708,
+                                            "paramValue": "$v:str",
+                                        },
+                                        "extUpdates": [{"cmd": 2022, "paramValue": "$v:str"}],
+                                    },
+                                },
+                            }
+                        ),
+                    ),
+                }
+            ),
+        }
+    )
+)
+"""Context items the library adds to bundled entries (``contexts``, applied after the
+file's own): where a device reports a value in a context other than its data reads it."""
+
+
 def _plain(value: Any) -> Any:
     """``value`` with every mapping a fresh dict (the parsers take the file's own types)."""
     if isinstance(value, Mapping):
@@ -1956,6 +2000,11 @@ def _load(code: str) -> _Model:
         for key, added in LIBRARY_ADDITIONS.get(code, {}).items():
             if key not in entries:
                 entries[key] = _plain(added)
+        for key, items in LIBRARY_CONTEXT_CHANGES.get(code, {}).items():
+            if key in entries:
+                entry = dict(entries[key])
+                entry["contexts"] = [*(entry.get("contexts") or []), *map(_plain, items)]
+                entries[key] = entry
         for context in (None, *_context_names(entries)):
             _parse(code, entries, context)
         battery = _battery_of(data.get("battery", []))

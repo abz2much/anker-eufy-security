@@ -45,3 +45,27 @@ def test_a_motion_sensor_t8910_reads_whether_it_is_in_test_mode() -> None:
         assert mode.meaning is ms.SettingMeaning.TESTING
         assert mode.decode("1") is True
         assert mode.decode("0") is False
+
+
+def test_an_e340_behind_a_homebase_3_reads_its_volumes_where_it_reports_them() -> None:
+    """Behind a HomeBase 3 an E340 reports its speaker volume on 1230 and its ring
+    volume on 1708, not on the 2003 and 2022 its own data reads (a live E340's
+    parameter list; bropat reads a battery doorbell's so; the old integration reads 80
+    from 1230 on the same doorbell). Standalone stays as the data reads it."""
+    hb3 = ms.settings_of("T8214", ConnectType.HB3)
+    assert hb3["speaker_volume"].read_param == 1230
+    assert hb3["device_audio_ringtone_volume"].read_param == 1708
+    assert hb3["speaker_volume"].decode("80") == 80
+    alone = ms.settings_of("T8214", standalone=True)
+    assert alone["speaker_volume"].read_param == 2003
+    assert alone["device_audio_ringtone_volume"].read_param == 2022
+
+
+def test_an_e340_ring_volume_write_behind_a_homebase_3_updates_the_value_it_reads() -> None:
+    ring = ms.settings_of("T8214", ConnectType.HB3)["device_audio_ringtone_volume"]
+    ctx = ms.WriteContext(
+        standalone=False, channel=0, device_sn="T8214P0000000001", station_sn="T8030P0000000001"
+    )
+    wire = ring.encode(40, ctx)
+    assert wire.cmd == 1708
+    assert (1708, "40") in wire.updates
