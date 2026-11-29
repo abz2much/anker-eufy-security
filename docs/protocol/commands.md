@@ -957,8 +957,9 @@ Explicit calls, not settings (`Station.async_restart`, `async_trigger_alarm`,
 | sound the alarm | `DeviceMsgBean` cmd 1201 (`SET_TONE_FILE`), `mChannel` 0, payload `{"time_out": 30, "user_name": <name>}` | a `0x0547` reply naming 1201 with code 0, or an alarm-tone frame (`0x04B1`) after the send showing the siren on |
 | stop the alarm | the same with `"time_out": 0` | as sound, the alarm-tone frame showing the siren ended |
 
-`time_out` is the siren's duration in seconds; the app sounds it for 30
-(`SOUND_ALARM_SECONDS`). The station also reports the siren in its `0x04B1` alarm frames
+`time_out` is the siren's duration in seconds; the app always sends 30. The library sends
+1 to 180 (`SOUND_ALARM_MAX_SECONDS`); a HomeBase 3 (T8030) sounded 60 s and 180 s and
+stopped by itself after exactly that time. The station also reports the siren in its `0x04B1` alarm frames
 ([events.md](events.md#alarm-over-p2p)); a HomeBase 3 acknowledges 1201 without a reply,
 so that frame is its answer. A reply with a non-zero code is a rejection; an ACK without
 a reply (or, for the siren, the frame) is not success. The models per action are in

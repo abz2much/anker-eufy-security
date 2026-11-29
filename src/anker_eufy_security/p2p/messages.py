@@ -51,8 +51,10 @@ CMD_CAMERA_PUSH_NOTIFY = 2037
 #: Sound (``time_out`` seconds) or stop (0) the station's siren: a 1350 ``DeviceMsgBean``.
 CMD_SET_TONE_FILE = 1201
 CMD_SET_DEVS_TONE_FILE = 1202  # a device's own siren or light (see devices.device_alarm)
-#: The siren durations (seconds) the eufy app sounds a station's alarm for with 1201.
-SOUND_ALARM_SECONDS = (30,)
+#: The longest station siren (seconds) the library sends with 1201: the longest proven on a
+#: HomeBase 3 (T8030), which sounds for the ``time_out`` it is sent and then stops by itself.
+#: The eufy app always sends 30.
+SOUND_ALARM_MAX_SECONDS = 180
 #: Events-DB query verb (inside a CMD_DATABASE) with an explicit ``device_info``
 #: list, used for the ``event_record`` / person tables. On history it returns only
 #: a subset of the records.

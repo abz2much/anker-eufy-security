@@ -26,7 +26,7 @@ from anker_eufy_security.exceptions import (
     CommandRejectedError,
     UnsupportedError,
 )
-from anker_eufy_security.p2p.messages import ECB_STATION_CMDS
+from anker_eufy_security.p2p.messages import ECB_STATION_CMDS, SOUND_ALARM_MAX_SECONDS
 from anker_eufy_security.p2p.session import CommandOutcome, P2PCredentials, StationSession
 from anker_eufy_security.station import Station
 from anker_eufy_security.testing import SYNTHETIC
@@ -191,9 +191,21 @@ async def test_trigger_defaults_to_the_apps_30_seconds(station: Station, fake: F
     assert _sent(fake, 1201) == [_tone_file(30)]
 
 
-@pytest.mark.parametrize("seconds", [0, 2, 29, 60, -1])
-async def test_seconds_outside_the_apps_options_send_nothing(
+@pytest.mark.parametrize("seconds", [1, 10, 60, 130, 180])
+async def test_trigger_sends_any_length_up_to_the_longest(
     station: Station, fake: FakeStation, seconds: int
+) -> None:
+    assert await station.async_trigger_alarm(seconds) is CommandOutcome.APPLIED
+    assert _sent(fake, 1201) == [_tone_file(seconds)]
+
+
+def test_the_longest_alarm_is_the_longest_proven() -> None:
+    assert SOUND_ALARM_MAX_SECONDS == 180
+
+
+@pytest.mark.parametrize("seconds", [0, -1, 181, True, 30.0])
+async def test_seconds_outside_one_to_the_longest_send_nothing(
+    station: Station, fake: FakeStation, seconds: Any
 ) -> None:
     with pytest.raises(ValueError, match="alarm seconds"):
         await station.async_trigger_alarm(seconds)
