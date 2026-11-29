@@ -1666,6 +1666,8 @@ Restart and sound/stop the alarm are calls on `Station`, not settings:
 | call | does | refuses |
 |---|---|---|
 | `async_restart()` | reboots the station; returns after its answer | `config_support(StationFeature.RESTART)` is `UNKNOWN` |
+| `async_talk(device_sn, frames)` | speaks AAC-LC ADTS `frames` through an E340 doorbell (live stream, start and end talkback; at most 60 s) | `UnsupportedError` for any other model |
+| `async_quick_response(device_sn, reply_id)` | plays an E340 doorbell's quick reply (1-3 built in, 100+ recorded) | `UnsupportedError` for any other model; `ValueError` outside 1 to 255 |
 | `async_trigger_alarm(seconds=30)` | sounds the station's siren (**alarm-affecting**) | `config_support(StationFeature.SOUND_ALARM)` is `UNKNOWN`; `ValueError` for seconds that are not a whole number from 1 to `SOUND_ALARM_MAX_SECONDS` (180) |
 | `async_stop_alarm()` | stops the siren (**alarm-affecting**) | as the trigger, without the seconds |
 

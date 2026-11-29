@@ -15,6 +15,7 @@ from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .. import talkback
 from .._logging import LogThrottle, redact_serial
 from ..cloud.const import scope_country
 from ..cloud.models import CloudDevice
@@ -1064,6 +1065,13 @@ def _cloud_value(
     return _CloudValue(value, updated_at, now)
 
 
+async def _drain_stream(stream: Any) -> None:
+    """Read a live stream nobody watches, so it is not released as unread."""
+    with contextlib.suppress(Exception):
+        async for _frame in stream:
+            pass
+
+
 class Station:
     """A HomeBase and its paired devices, reached over local P2P."""
 
@@ -1619,6 +1627,40 @@ class Station:
                 f"the cloud reports no channel for {redact_serial(device_sn)}", device_sn=device_sn
             )
         return channel
+
+    async def async_talk(
+        self,
+        device_sn: str,
+        frames: Sequence[bytes],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        """Speak through the doorbell ``device_sn``: open its live stream, start talkback,
+        send ``frames`` (AAC-LC ADTS, 16 kHz mono; :func:`~..talkback.adts_frames` splits
+        a stream) at real time, at most 60 s, end talkback and close the stream; the end
+        and the close always run. Only an E340 (T8214): ``UnsupportedError`` otherwise,
+        nothing sent. **[verified: E340 behind a HomeBase 3]**"""
+        talkback.require_talkback(device_sn)
+        channel = self.channel_for(device_sn)
+        async with await self.async_open_live(device_sn) as stream:
+            drain = asyncio.create_task(_drain_stream(stream))
+            try:
+                await talkback.async_send_talk(stream, channel, frames, clock=clock, sleep=sleep)
+            finally:
+                drain.cancel()
+
+    async def async_quick_response(self, device_sn: str, reply_id: int) -> CommandOutcome:
+        """Play the doorbell ``device_sn``'s quick reply ``reply_id`` (1-3 built in, 100
+        and up recorded): the ECB scalar 1706 on the doorbell's channel. ``ValueError``
+        outside 1 to 255 and ``UnsupportedError`` for a device other than an E340
+        (T8214), nothing sent. **[verified: E340 behind a HomeBase 3]**"""
+        talkback.require_talkback(device_sn)
+        if type(reply_id) is not int or reply_id not in talkback.QUICK_RESPONSE_IDS:
+            raise ValueError(f"a quick reply id is 1 to 255, not {reply_id!r}")
+        channel = self.channel_for(device_sn)
+        await self.session.async_send_ecb_scalar(talkback.QUICK_RESPONSE, reply_id, channel=channel)
+        return CommandOutcome.APPLIED
 
     def rtsp_url(self, device_sn: str) -> str | None:
         """The RTSP URL ``device_sn`` last pushed once it publishes its stream
