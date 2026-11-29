@@ -1209,3 +1209,23 @@ def test_a_guard_mode_change_is_a_report_unless_named_a_push() -> None:
         station_sn=SYNTHETIC.station_sn, mode=GuardMode.HOME, source=EventSource.P2P
     )
     assert event.origin is GuardModeOrigin.REPORT
+
+
+@pytest.mark.parametrize(
+    ("event_type", "detection"),
+    [
+        (3303, "FAMILY"),
+        (3305, "LOITERING"),
+        (3306, "RADAR_MOTION"),
+        (3307, "AWAY_FROM_HOME"),
+        (3308, "RADAR"),
+    ],
+)
+def test_the_doorbell_detections_the_app_names_are_detections(
+    event_type: int, detection: str
+) -> None:
+    """The eufy app's doorbell push events beyond 3112 (eufy-sdk DoorbellPushEvent),
+    declared from the app and never seen live."""
+    ev = SecurityEvent(source=EventSource.CLOUD, msg_type=18, event_type=event_type)
+    assert ev.detection is DetectionType[detection]
+    assert ev.detection.evidence.support is Support.DECLARED

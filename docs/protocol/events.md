@@ -139,7 +139,14 @@ An attached record that is merely unbound is not a rejection: its fields are Non
 
 **`event_type`** (detection): 3101 motion, **3102 person** `*`, 3103 doorbell press,
 3104 crying, 3105 sound, 3106 pet, **3107 vehicle** `*`, 3108–3110 dog / lick / poop,
-**3111 identified person** `*`, 3112 stranger.
+**3111 identified person** `*`, 3112 stranger. A doorbell's further events, named from the
+eufy app's doorbell push list (eufy-sdk's `DoorbellPushEvent`) and not seen live: 3303
+family member, 3305 someone loitering, 3306 radar motion, 3307 away from home, 3308 radar.
+
+The eufy app also has a second list of push numbers in which 18 is "sensor left open" and
+20 a SmartDrop; bropat's client carries both lists and uses neither of those two meanings.
+Here 18 is INDOOR, seen live on cameras paired to a HomeBase 3; an entry sensor's left-open
+push has not been seen, so which field and value it uses is not known.
 
 **Doorbell press.** A 3103 comes from a video doorbell or a video smart lock, with the
 pressed device's own serial as `device_sn`; the eufy app shows both as a ring (ring
