@@ -4,6 +4,19 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.8](https://github.com/abz2much/anker-eufy-security/compare/v0.1.7...v0.1.8) (2026-11-29)
+
+
+### Features
+
+* **events:** name a doorbell's family, loitering, radar and away events ([b8b728e](https://github.com/abz2much/anker-eufy-security/commit/b8b728eee475bff7cc49ea86ca0cccc2535782be))
+* **station:** keep the RTSP URL a camera pushes once it publishes ([a8457ee](https://github.com/abz2much/anker-eufy-security/commit/a8457ee13a1d152284d74073e23612e764fad25d))
+
+
+### Bug Fixes
+
+* **p2p:** ask for a 4 MiB receive buffer so a keyframe burst is not dropped ([03b1b2b](https://github.com/abz2much/anker-eufy-security/commit/03b1b2b9b5a89ed4a1f4238cad9280efb5a962e9))
+
 ## [0.1.7](https://github.com/abz2much/anker-eufy-security/compare/v0.1.6...v0.1.7) (2026-11-29)
 
 
