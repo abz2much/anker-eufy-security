@@ -1817,7 +1817,7 @@ rw 48 / ro 75
 | `video_camera_count` | range | 1..2 step 1 | - | no | - | - |
 | `video_intercom_audio_type` | range | 0..100 step 1 | - | no | - | - |
 | `video_intercom_duplex` | range | 0..2 step 1 | - | no | - | - |
-| `view_mode` | enum | 0, 1,  | - | yes | select | =, 0=Dual, 1=Single |
+| `view_mode` | enum | 0, 1 | - | yes | select | 0=Dual, 1=Single |
 | `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
 ### Settings of T7000 Network Video Recorder E5
@@ -7105,7 +7105,7 @@ rw 19 / ro 53
 | `device_name` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
 | `device_status` | string | - | - | no | - | - |
 | `device_wifi_name` | string | - | - | no | - | - |
@@ -7187,7 +7187,7 @@ rw 18 / ro 52
 | `device_power_supply_mode` | other | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
 | `device_status` | string | - | - | no | - | - |
 | `device_wifi_name` | string | - | - | no | - | - |
@@ -7261,7 +7261,7 @@ rw 19 / ro 53
 | `device_name` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
 | `device_status` | string | - | - | no | - | - |
 | `device_wifi_name` | string | - | - | no | - | - |
@@ -7422,7 +7422,7 @@ rw 21 / ro 56
 | `device_power_supply_mode` | other | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
 | `device_status` | string | - | - | no | - | - |
 | `device_wifi_name` | string | - | - | no | - | - |
@@ -7517,7 +7517,7 @@ rw 20 / ro 62
 | `device_power_supply_mode` | other | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_status` | string | - | - | no | - | - |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
@@ -7598,7 +7598,7 @@ rw 28 / ro 56
 | `device_power_supply_mode` | other | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | other | - | - | no | - | - |
 | `device_snooze_time_extra_type__v1` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_snooze_time_extra_type__v2` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
@@ -7683,7 +7683,7 @@ rw 28 / ro 48
 | `device_name` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | other | - | - | no | - | - |
 | `device_snooze_time_extra_type__v1` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_snooze_time_extra_type__v2` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
@@ -7786,7 +7786,7 @@ rw 35 / ro 63
 | `device_packages_uncollected_check_time` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_status` | string | - | - | no | - | - |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
@@ -7920,7 +7920,7 @@ rw 50 / ro 109
 | `device_response_timeout_voice` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | other | - | - | no | - | - |
 | `device_snooze_time_extra_type__v1` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_snooze_time_extra_type__v2` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
@@ -8084,7 +8084,7 @@ rw 48 / ro 101
 | `device_response_timeout_voice` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | other | - | - | no | - | - |
 | `device_snooze_time_extra_type__v1` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_snooze_time_extra_type__v2` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
@@ -8555,7 +8555,7 @@ rw 23 / ro 49
 | `device_name` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_storage_type` | enum | 0, 1 | - | no | - | 0=Local, 1=Cloud |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
@@ -8633,7 +8633,7 @@ rw 22 / ro 49
 | `device_name` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_storage_type` | enum | 0, 1 | - | no | - | 0=Local, 1=Cloud |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
@@ -8714,7 +8714,7 @@ rw 23 / ro 52
 | `device_name` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4,  | - | yes | select | =, -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_snooze_time_extra_type` | enum | 0, 2 | - | no | - | 0=Motion notify onoff, 2=HomeBase onoff |
 | `device_status` | other | - | - | no | - | - |
 | `device_storage_type` | enum | 0, 1 | - | no | - | 0=Local, 1=Cloud |
@@ -9157,7 +9157,7 @@ rw 48 / ro 76
 | `video_camera_count` | range | 1..2 step 1 | - | no | - | - |
 | `video_intercom_audio_type` | range | 0..100 step 1 | - | no | - | - |
 | `video_intercom_duplex` | range | 0..2 step 1 | - | no | - | - |
-| `view_mode` | enum | 0, 1,  | - | yes | select | =, 0=Dual, 1=Single |
+| `view_mode` | enum | 0, 1 | - | yes | select | 0=Dual, 1=Single |
 | `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
 ### Settings of T8354 Babycare 8354
@@ -9288,7 +9288,7 @@ rw 48 / ro 76
 | `video_camera_count` | range | 1..2 step 1 | - | no | - | - |
 | `video_intercom_audio_type` | range | 0..100 step 1 | - | no | - | - |
 | `video_intercom_duplex` | range | 0..2 step 1 | - | no | - | - |
-| `view_mode` | enum | 0, 1,  | - | yes | select | =, 0=Dual, 1=Single |
+| `view_mode` | enum | 0, 1 | - | yes | select | 0=Dual, 1=Single |
 | `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
 ### Settings of T8400 Indoor Cam 2K
@@ -10350,7 +10350,7 @@ rw 49 / ro 92
 | `video_camera_count` | range | 1..2 step 1 | - | no | - | - |
 | `video_intercom_audio_type` | range | 0..100 step 1 | - | no | - | - |
 | `video_intercom_duplex` | range | 0..2 step 1 | - | no | - | - |
-| `view_mode` | enum | 0, 1,  | - | yes | select | =, 0=Dual, 1=Single |
+| `view_mode` | enum | 0, 1 | - | yes | select | 0=Dual, 1=Single |
 | `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
 ### Settings of T8417 Indoor Cam Pan&Tilt 4K
@@ -10628,7 +10628,7 @@ rw 41 / ro 80
 | `video_intercom_audio_type` | other | - | - | no | - | - |
 | `video_intercom_duplex` | other | - | - | no | - | - |
 | `video_setting_flickers_adjustment` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=50 Hz, 2=60 Hz |
-| `watermark_set` | enum | 0, 1, 2,  | - | yes | select | =, 0=Off, 1=Timestamp, 2=Timestamp and logo |
+| `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
 ### Settings of T8420 Floodlight Cam 1080p
 
@@ -15336,7 +15336,7 @@ rw 31 / ro 56
 | `video_camera_count` | other | - | - | no | - | - |
 | `video_intercom_audio_type` | other | - | - | no | - | - |
 | `video_intercom_duplex` | other | - | - | no | - | - |
-| `watermark_set` | enum | 0, 1, 2,  | - | yes | select | =, 0=Off, 1=Timestamp, 2=Timestamp and logo |
+| `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
 ### Settings of T8W11C
 
