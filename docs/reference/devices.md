@@ -709,7 +709,7 @@ Restart: 1034
 | cross_camera_groups | verified | 3.3.6.2 | live 1073 write of the groups + read-back, checked in the eufy app and restored, T8030 HomeBase 3 fw 3.8.7.4 (the eufy app offers it from firmware 3.3.6.2) |
 | arming_groups | verified | - | live library create, rename, member change and delete of a group, each checked in the eufy app, and an activation with the HomeBase already in the group's mode, in a house with a T8030 HomeBase 3 fw 3.8.7.4 (an activation that changes the guard mode is declared) |
 | restart | verified | - | live library restart (1034): the station answered, rebooted and its session came back, T8030 HomeBase 3 fw 3.8.7.4 |
-| sound_alarm | verified | - | live library 1201 sound (30 s) and stop, each confirmed by the station's alarm-tone frame, the siren heard and then silent, T8030 HomeBase 3 fw 3.8.7.4 (the station acknowledges 1201 without a result) |
+| sound_alarm | verified | - | live library 1201 sound (30 s) and stop, each confirmed by the station's alarm-tone frame, the siren heard and then silent, T8030 HomeBase 3 fw 3.8.7.4; 1201 with time_out 60 and 180 (bropat's form, the same body) sounded and stopped by itself after exactly that time, T8030 HomeBase 3 fw 3.8.8.0 (the station acknowledges 1201 without a result) |
 | working_mode | declared | - | the T8030 handler builds working_mode_value as 1296 (eufy app 6.1.10) |
 
 ### Station configuration of T8040 MindBase

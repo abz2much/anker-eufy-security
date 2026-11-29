@@ -163,7 +163,9 @@ _VERIFIED: Final[Mapping[tuple[str, StationFeature], Evidence]] = MappingProxyTy
         ("T8030", StationFeature.SOUND_ALARM): Evidence(
             Support.VERIFIED,
             "live library 1201 sound (30 s) and stop, each confirmed by the station's "
-            "alarm-tone frame, the siren heard and then silent, T8030 HomeBase 3 fw 3.8.7.4",
+            "alarm-tone frame, the siren heard and then silent, T8030 HomeBase 3 fw 3.8.7.4; "
+            "1201 with time_out 60 and 180 (bropat's form, the same body) sounded and stopped "
+            "by itself after exactly that time, T8030 HomeBase 3 fw 3.8.8.0",
             "the station acknowledges 1201 without a result",
         ),
     }

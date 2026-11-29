@@ -176,7 +176,7 @@ from ..p2p.messages import (
     CMD_SET_TONE_FILE,
     JSON_TEXT_CALLER_CHANNEL_CMDS,
     RECEIPT_NOT_HANDLED,
-    SOUND_ALARM_SECONDS,
+    SOUND_ALARM_MAX_SECONDS,
     record_id_day,
 )
 from ..p2p.mode_actions import MODE_TABLE_PARAMS, ModeTable, ModeTableField
@@ -3821,8 +3821,9 @@ class Station:
         """Sound the station's own siren for ``seconds`` (the eufy app's alarm action;
         verified on a T8030, declared on the other models). **Alarm-affecting.**
 
-        ``seconds`` is one of :data:`~..p2p.messages.SOUND_ALARM_SECONDS` (``ValueError``
-        otherwise). Returns ``APPLIED`` once the station answered SET_TONE_FILE (1201)
+        ``seconds`` is a whole number from 1 to
+        :data:`~..p2p.messages.SOUND_ALARM_MAX_SECONDS` (``ValueError`` otherwise, nothing
+        sent); the station stops by itself after it (verified on a T8030 for 60 and 180 s). Returns ``APPLIED`` once the station answered SET_TONE_FILE (1201)
         or its alarm-tone frame shows the siren on (a HomeBase 3 answers only that way);
         the siren also shows as :class:`~..events.AlarmChanged`.
         Raises ``UnsupportedError`` before sending where :meth:`config_support` grades
@@ -3831,8 +3832,11 @@ class Station:
         when the station acknowledged it but never answered, and
         :class:`DeviceTimeoutError` without even an ACK.
         """
-        if seconds not in SOUND_ALARM_SECONDS:
-            raise ValueError(f"alarm seconds must be one of {SOUND_ALARM_SECONDS}, not {seconds!r}")
+        if type(seconds) is not int or not 1 <= seconds <= SOUND_ALARM_MAX_SECONDS:
+            raise ValueError(
+                f"alarm seconds must be a whole number from 1 to {SOUND_ALARM_MAX_SECONDS}, "
+                f"not {seconds!r}"
+            )
         self._require_action(StationFeature.SOUND_ALARM)
         outcome = await self.session.async_set_tone_file(seconds, timeout=timeout)
         return self._answered(CMD_SET_TONE_FILE, outcome)

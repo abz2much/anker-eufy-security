@@ -699,7 +699,8 @@ def test_the_tone_file_body_byte_for_byte() -> None:
         b'{"account_id":"acct","cmd":1201,"mChannel":0,"mValue3":0,'
         b'"payload":{"time_out":30,"user_name":"user"}}'
     )
-    assert messages.SOUND_ALARM_SECONDS == (30,)
+    assert messages.SOUND_ALARM_MAX_SECONDS == 180
+    assert not hasattr(messages, "SOUND_ALARM_SECONDS")
 
 
 def test_local_history_device_filter_is_optional() -> None:

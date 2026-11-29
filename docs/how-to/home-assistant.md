@@ -1654,7 +1654,7 @@ Restart and sound/stop the alarm are calls on `Station`, not settings:
 | call | does | refuses |
 |---|---|---|
 | `async_restart()` | reboots the station; returns after its answer | `config_support(StationFeature.RESTART)` is `UNKNOWN` |
-| `async_trigger_alarm(seconds=30)` | sounds the station's siren (**alarm-affecting**) | `config_support(StationFeature.SOUND_ALARM)` is `UNKNOWN`; `ValueError` for seconds not in `SOUND_ALARM_SECONDS` (30) |
+| `async_trigger_alarm(seconds=30)` | sounds the station's siren (**alarm-affecting**) | `config_support(StationFeature.SOUND_ALARM)` is `UNKNOWN`; `ValueError` for seconds that are not a whole number from 1 to `SOUND_ALARM_MAX_SECONDS` (180) |
 | `async_stop_alarm()` | stops the siren (**alarm-affecting**) | as the trigger, without the seconds |
 
 Each returns `CommandOutcome.APPLIED` only once the station answered; a rejection raises
