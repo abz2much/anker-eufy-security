@@ -1723,3 +1723,55 @@ async def test_only_the_first_punch_to_sends_the_p2p_reqs() -> None:
             ("192.0.2.1", 32100),
         )
         assert sorted(requests) == [("192.0.2.1", port) for port in P2P_REQ_PORTS]
+
+
+class _BufferSocket:
+    """A socket stand-in: records the receive-buffer request, reports ``granted``."""
+
+    def __init__(self, granted: int) -> None:
+        self.granted = granted
+        self.asked: list[tuple[int, int, int]] = []
+
+    def setsockopt(self, level: int, option: int, value: int) -> None:
+        self.asked.append((level, option, value))
+
+    def getsockopt(self, level: int, option: int) -> int:
+        assert (level, option) == (socket.SOL_SOCKET, socket.SO_RCVBUF)
+        return self.granted
+
+
+def test_the_socket_asks_for_a_receive_buffer_a_keyframe_burst_fits() -> None:
+    sock = _BufferSocket(granted=8 * 1024 * 1024)
+    assert transport_module.request_receive_buffer(sock) == 8 * 1024 * 1024
+    assert sock.asked == [(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)]
+    assert transport_module.RECEIVE_BUFFER_BYTES == 4 * 1024 * 1024
+
+
+def test_a_smaller_granted_buffer_warns_once_per_process(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(transport_module, "_small_buffer_warned", False)
+    caplog.set_level(logging.DEBUG, logger="anker_eufy_security.p2p.transport")
+    for _ in range(3):
+        assert transport_module.request_receive_buffer(_BufferSocket(granted=212_992)) == 212_992
+    warnings_ = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings_) == 1
+    assert "net.core.rmem_max" in warnings_[0].getMessage()
+
+
+def test_a_socket_that_refuses_the_option_is_left_as_it_is() -> None:
+    class _Refusing(_BufferSocket):
+        def setsockopt(self, level: int, option: int, value: int) -> None:
+            raise OSError(errno.ENOPROTOOPT, "no")
+
+    assert transport_module.request_receive_buffer(_Refusing(granted=0)) is None
+
+
+def test_connection_made_widens_the_sockets_receive_buffer() -> None:
+    transport = make_transport()
+    sock = _BufferSocket(granted=4 * 1024 * 1024)
+    datagram = SimpleNamespace(
+        get_extra_info=lambda name, default=None: sock if name == "socket" else default
+    )
+    transport.connection_made(cast(Any, datagram))
+    assert sock.asked == [(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)]
