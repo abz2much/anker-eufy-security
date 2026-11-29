@@ -21,6 +21,7 @@ from typing import Any, cast
 import pytest
 
 from anker_eufy_security.devices.model_settings import (
+    LIBRARY_ADDITIONS,
     Setting,
     SettingKind,
     Value,
@@ -75,17 +76,24 @@ def _entries(product_code: str, context: str | None = None) -> dict[str, Any]:
 
 
 def _contexts(product_code: str) -> list[tuple[str | None, Any, Mapping[str, Setting]]]:
-    """``(context name, generator context, runtime settings)`` for every context."""
+    """``(context name, generator context, runtime settings)`` for every context; the
+    library's own additions (``LIBRARY_ADDITIONS``) are left out, as the generated files
+    never hold them."""
+    added = LIBRARY_ADDITIONS.get(product_code, {})
+
+    def generated(settings: Mapping[str, Setting]) -> Mapping[str, Setting]:
+        return {k: v for k, v in settings.items() if k not in added}
+
     out: list[tuple[str | None, Any, Mapping[str, Setting]]] = [
-        (None, codec.CHILD, settings_of(product_code)),
+        (None, codec.CHILD, generated(settings_of(product_code))),
         (
             "standalone",
             codec.standalone_context(product_code),
-            settings_of(product_code, standalone=True),
+            generated(settings_of(product_code, standalone=True)),
         ),
     ]
     out.extend(
-        (c.value, codec.child_context(c.value), settings_of(product_code, c))
+        (c.value, codec.child_context(c.value), generated(settings_of(product_code, c)))
         for c in ConnectType
         if c is not ConnectType.SINGLE
     )

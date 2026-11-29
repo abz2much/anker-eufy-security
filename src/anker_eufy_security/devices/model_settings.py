@@ -1866,6 +1866,29 @@ LIBRARY_ADDITIONS: Final[Mapping[str, Mapping[str, Mapping[str, Any]]]] = Mappin
                 )
             }
         ),
+        # A motion sensor reports its work mode on 1612: 1 in the app's test mode, the
+        # only mode in which it sends detections over P2P; 0 out of it (eufy-sdk, verified
+        # live on a T8910 both ways). On the app's settings page, not the card. Read only
+        # here: entering (1613) and leaving (1610) are two different commands.
+        "T8910": MappingProxyType(
+            {
+                "sensor_test_mode": MappingProxyType(
+                    {
+                        "access": "ro",
+                        "kind": "bool",
+                        "meaning": "testing",
+                        "read": {
+                            "map": {"": False, "0": False, "1": True},
+                            "no_default": True,
+                            "param": 1612,
+                        },
+                        "role": "status",
+                        "section": "detection",
+                        "shown": "page",
+                    }
+                )
+            }
+        ),
     }
 )
 
