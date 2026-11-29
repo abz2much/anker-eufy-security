@@ -74,6 +74,8 @@ _ARMING_PATHS = frozenset(
     }
 )
 _UNKNOWN_GROUP_CODE = 999_002  # a synthetic body code: the fake's refusal of an unknown group
+# A 1x1 PNG, base64: the captcha picture ``generate/captcha`` answers as ``item``.
+_CAPTCHA_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
 # The region whose cluster the current request goes to.
 _request_region: contextvars.ContextVar[str] = contextvars.ContextVar(
@@ -134,6 +136,18 @@ class _ReplaySession:
 
     def post(self, url: str, **kwargs: Any) -> _ReplayResponse:
         return _ReplayResponse(self._answer)
+
+
+class _Answered(Exception):  # noqa: N818 - a control-flow signal, not an error
+    """Raised by :meth:`FakeCloud._answer` to answer with body ``code`` and no data.
+
+    Only for a code the request accepts as an answer (its ``tolerate``), as the
+    login's challenge codes are.
+    """
+
+    def __init__(self, code: int) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 class _Refusal(Exception):  # noqa: N818 - a control-flow signal, not an error
@@ -372,6 +386,16 @@ class FakeCloud:
     for a :class:`LoginLimitedError`) and is raised as is; any other error is raised as
     is. ``dsk_keys`` holds each on-demand
     station's device session key; a station without one gets a synthetic key.
+
+    ``captcha_answer``, when set, makes a password login (after ``login_error``) need
+    a captcha, as eufy's does: it is answered "needs a captcha" (code 100032) until a
+    login carries the latest captcha's id and this answer; a login carrying another
+    answer, or an older captcha's id, is answered "wrong captcha" (100033). Once solved
+    (``captcha_solved``) no captcha is asked again. Each ``generate/captcha`` request
+    (recorded as ``"captcha"``) issues a new id (``captcha_ids``) with the picture
+    ``captcha_image`` (base64, as eufy's ``item``); ``captcha_answers`` keeps the
+    (captcha id, answer) each login carried. :func:`warm_store` seeds its session
+    without meeting the captcha.
     """
 
     devices: list[dict[str, Any]] = field(
@@ -443,6 +467,11 @@ class FakeCloud:
     pictures: dict[str, bytes] = field(default_factory=dict)
     """Picture URL -> its bytes, served by ``async_fetch_picture`` (recorded as
     ``"picture"``); another https URL is refused with HTTP 404."""
+    captcha_answer: str | None = None
+    captcha_image: str = _CAPTCHA_PNG
+    captcha_ids: list[str] = field(default_factory=list)
+    captcha_answers: list[tuple[str, str]] = field(default_factory=list)
+    captcha_solved: bool = False
     mqtt_answer: dict[str, Any] | None = None
     """The ``data`` of ``app/mqtt/register/iot`` (see
     :meth:`~.mqtt.MqttTestPki.register_answer`); None answers a success without data. A
@@ -527,8 +556,13 @@ class FakeCloud:
             note("login")
             if self.login_error is not None:
                 raise _Refusal(self.login_error)
+            self._check_captcha(payload)
             self.last_login_ab[region] = str(payload.get("ab"))
             return {"auth_token": _AUTH_TOKEN, "user_id": self.user_id}
+        if path == const.CAPTCHA_PATH:
+            note("captcha")
+            self.captcha_ids.append(f"captcha-{len(self.captcha_ids) + 1}")
+            return {"captcha_id": self.captcha_ids[-1], "item": self.captcha_image}
         if path == const.LAST_LOGIN_CODE_PATH:
             note("last_login_code")
             self._raise_call_error()
@@ -719,6 +753,22 @@ class FakeCloud:
             self.arming_logs.setdefault(group_id, []).insert(0, record)
         return None
 
+    def _check_captcha(self, payload: Mapping[str, Any]) -> None:
+        """Raise the captcha answer a login meets while ``captcha_answer`` is unsolved."""
+        if self.captcha_answer is None or self.captcha_solved:
+            return
+        given = (str(payload.get("captcha_id") or ""), str(payload.get("answer") or ""))
+        if given[0]:
+            self.captcha_answers.append(given)
+        latest = self.captcha_ids[-1] if self.captcha_ids else None
+        if given == (latest, self.captcha_answer):
+            self.captcha_solved = True
+            return
+        code = (
+            const.CloudCode.LOGIN_CAPTCHA_ERROR if given[0] else const.CloudCode.LOGIN_NEED_CAPTCHA
+        )
+        raise _Answered(int(code))
+
     def _raise_call_error(self) -> None:
         if self.call_errors:
             raise _Refusal(self.call_errors.pop(0))
@@ -847,6 +897,12 @@ class _FakeCloudApi(EufyCloudApi):
                 auth=auth,
             )
             await self._refuse(refusal.error, path, identity.region, replay)
+        except _Answered as answered:
+            if answered.code not in tolerate:
+                raise ValueError(
+                    f"{path} does not accept code {answered.code} as an answer"
+                ) from None
+            return answered.code, {"code": answered.code, "msg": "", "data": None}, None
         finally:
             _request_region.reset(token)
         return int(const.CloudCode.SUCCESS), {"code": 0, "data": data}, data
@@ -895,7 +951,12 @@ def _classify(answer: _HttpAnswer) -> EufySecurityError:
 
 async def _async_warm(api: EufyCloudApi, cache: SessionCache, cloud: FakeCloud) -> None:
     await cache.async_load()
-    await api.async_login()
+    # The warmed session was made before any captcha: it neither meets nor solves one.
+    captcha, cloud.captcha_answer = cloud.captcha_answer, None
+    try:
+        await api.async_login()
+    finally:
+        cloud.captcha_answer = captcha
     for device in await api.async_get_devices():
         if not device.is_station:
             continue

@@ -18,6 +18,7 @@ from anker_eufy_security.events import Event, SecurityEvent
 from anker_eufy_security.exceptions import (
     CloudApiError,
     CommunicationError,
+    LoginChallengeError,
     LoginLimitedError,
     ProtocolError,
     RateLimitedError,
@@ -155,6 +156,89 @@ async def test_a_login_error_without_a_throttle_code_holds_off_for_its_retry_aft
     assert raised.value is cloud.login_error
     assert status.login_hold_off is not None
     assert 0 < status.login_hold_off <= 60
+
+
+async def _captcha_challenge(
+    eufy: EufySecurity, *, captcha_id: str | None = None, captcha_answer: str | None = None
+) -> LoginChallengeError:
+    with pytest.raises(LoginChallengeError) as raised:
+        await eufy.async_login(captcha_id=captcha_id, captcha_answer=captcha_answer)
+    return raised.value
+
+
+async def test_a_captcha_login_succeeds_with_the_latest_captchas_answer() -> None:
+    """eufy's "needs a captcha" (100032), then the answer; solved, none is asked again."""
+    cloud = FakeCloud(captcha_answer="WXYZ")
+    eufy = build_eufy_security(email=SYNTHETIC.email, store=MemoryStore(), cloud=cloud)
+    try:
+        first = await _captcha_challenge(eufy)
+        await eufy.async_login(captcha_id=first.captcha_id, captcha_answer="WXYZ")
+        await eufy.async_login(force=True)
+    finally:
+        await eufy.async_close()
+    assert first.kind == "captcha"
+    assert first.code == const.CloudCode.LOGIN_NEED_CAPTCHA
+    assert first.captcha_id == "captcha-1"
+    assert first.captcha_image == f"data:image/png;base64,{cloud.captcha_image}"
+    assert cloud.captcha_answers == [("captcha-1", "WXYZ")]
+    assert cloud.captcha_solved
+    assert [c for c in cloud.calls if "@" not in c] == ["login", "captcha", "login", "login"]
+
+
+async def test_a_wrong_or_stale_captcha_answer_gets_a_new_captcha() -> None:
+    """A wrong answer, and the right answer to an older captcha, get "wrong captcha"."""
+    cloud = FakeCloud(captcha_answer="WXYZ")
+    eufy = build_eufy_security(email=SYNTHETIC.email, store=MemoryStore(), cloud=cloud)
+    try:
+        first = await _captcha_challenge(eufy)
+        wrong = await _captcha_challenge(eufy, captcha_id=first.captcha_id, captcha_answer="ABCD")
+        stale = await _captcha_challenge(eufy, captcha_id=first.captcha_id, captcha_answer="WXYZ")
+    finally:
+        await eufy.async_close()
+    assert wrong.code == stale.code == const.CloudCode.LOGIN_CAPTCHA_ERROR
+    assert [first.captcha_id, wrong.captcha_id, stale.captcha_id] == [
+        "captcha-1",
+        "captcha-2",
+        "captcha-3",
+    ]
+    assert cloud.captcha_answers == [("captcha-1", "ABCD"), ("captcha-1", "WXYZ")]
+    assert not cloud.captcha_solved
+
+
+async def test_a_login_error_is_met_before_the_captcha() -> None:
+    cloud = FakeCloud(captcha_answer="WXYZ", login_error=LoginLimitedError(retry_after=60))
+    eufy = build_eufy_security(email=SYNTHETIC.email, store=MemoryStore(), cloud=cloud)
+    try:
+        with pytest.raises(LoginLimitedError):
+            await eufy.async_login()
+    finally:
+        await eufy.async_close()
+    assert cloud.captcha_ids == []
+
+
+async def test_a_warm_store_holds_a_session_made_before_the_captcha() -> None:
+    """Warming seeds a cached session: it meets no captcha, and the captcha stays unsolved."""
+    cloud = FakeCloud(captcha_answer="WXYZ")
+    store = warm_store(email=SYNTHETIC.email, cloud=cloud)
+    eufy = build_eufy_security(email=SYNTHETIC.email, store=store, cloud=cloud)
+    try:
+        await eufy.async_login()
+    finally:
+        await eufy.async_close()
+    assert cloud.captcha_ids == []
+    assert not cloud.captcha_solved
+    assert cloud.captcha_answer == "WXYZ"
+
+
+async def test_without_a_captcha_answer_no_captcha_is_asked() -> None:
+    cloud = FakeCloud()
+    eufy = build_eufy_security(email=SYNTHETIC.email, store=MemoryStore(), cloud=cloud)
+    try:
+        await eufy.async_login()
+    finally:
+        await eufy.async_close()
+    assert "captcha" not in cloud.calls
+    assert not cloud.captcha_solved
 
 
 async def _warm_cloud_client(cloud: FakeCloud) -> EufySecurity:
