@@ -4,6 +4,20 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.11](https://github.com/abz2much/anker-eufy-security/compare/v0.1.10...v0.1.11) (2026-11-29)
+
+
+### Features
+
+* **devices:** a motion sensor T8910 reads whether it is in test mode ([4b955a8](https://github.com/abz2much/anker-eufy-security/commit/4b955a84e07533b5e7972eeaa21f08addb47b6b7))
+* **devices:** Wall Light Cam S100 lighting: daily white and themes ([597d1d7](https://github.com/abz2much/anker-eufy-security/commit/597d1d701a3069c183cfe53a2068c5f9df42a346))
+
+
+### Bug Fixes
+
+* **devices:** an E340 behind a HomeBase 3 reads its volumes on 1230 and 1708 ([2b16f59](https://github.com/abz2much/anker-eufy-security/commit/2b16f59463d6b33d53416f103c193b2aba8561db))
+* **devices:** drop the blank enum choice in eufy's data ([cf5ae4f](https://github.com/abz2much/anker-eufy-security/commit/cf5ae4f6199baf77becc1fe4085c581b44169cf3))
+
 ## [0.1.10](https://github.com/abz2much/anker-eufy-security/compare/v0.1.9...v0.1.10) (2026-11-29)
 
 
