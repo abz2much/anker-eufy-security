@@ -147,6 +147,18 @@ class DetectionType(IntEnum):
     DOG_POOP = 3110
     IDENTITY_PERSON = 3111
     STRANGER_PERSON = 3112
+    # The eufy app's doorbell push events past the camera detections (its
+    # DoorbellPushEvent; eufy-sdk's names). Declared from the app, never seen live.
+    FAMILY = 3303
+    """A recognised family member at a doorbell."""
+    LOITERING = 3305
+    """Someone loitering (a doorbell's loitering detection)."""
+    RADAR_MOTION = 3306
+    """Motion by a doorbell's radar."""
+    AWAY_FROM_HOME = 3307
+    """The app's away-from-home doorbell event."""
+    RADAR = 3308
+    """A radar detection."""
 
     @property
     def evidence(self) -> Evidence:
