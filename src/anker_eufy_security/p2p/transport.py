@@ -48,7 +48,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import cast
+from typing import Protocol, cast
 
 from .._logging import Address, HexDump, Identifier, LogThrottle, Secret, wire_logger
 from ..exceptions import CommunicationError, ProtocolError, StationUnreachableError
@@ -96,6 +96,15 @@ ACKED_MEMORY = 4096
 
 #: The UDP port a station's rendezvous servers listen on for a ``P2P_REQ_DSK``.
 RENDEZVOUS_PORT = 32100
+#: The receive buffer asked of every session socket. A station sends a keyframe as one
+#: burst of datagrams; Linux's default buffer (212,992 bytes) holds only part of it, so
+#: the rest is dropped before the socket is read and live video stalls until a keyframe
+#: arrives whole (seen on a HomeBase 3 by eufy-sdk). Linux caps the request at
+#: ``net.core.rmem_max`` without an error.
+RECEIVE_BUFFER_BYTES = 4 * 1024 * 1024
+# Whether the smaller-buffer warning has been logged (once per process; later sockets log
+# at debug).
+_small_buffer_warned = False
 #: The server ports a ``P2P_REQ`` goes to on the first ``PUNCH_TO``, as the eufy app sends it.
 P2P_REQ_PORTS = (32101, 32102)
 #: ``PUNCH_PKT`` datagrams sent per ``PUNCH_TO`` address, as the eufy app bursts them.
@@ -208,6 +217,34 @@ class _Pending:
     packet: bytes
     sent_at: float
     tries: int = 0
+
+
+class _BufferedSocket(Protocol):
+    def setsockopt(self, level: int, option: int, value: int, /) -> None: ...
+    def getsockopt(self, level: int, option: int, /) -> int: ...
+
+
+def request_receive_buffer(sock: _BufferedSocket) -> int | None:
+    """Ask ``sock`` for :data:`RECEIVE_BUFFER_BYTES`; return the size granted, or None
+    when the socket refuses the option. A smaller grant is a warning naming the Linux
+    limit, once per process (Linux reports twice the size it books)."""
+    global _small_buffer_warned  # noqa: PLW0603 - one warning per process
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, RECEIVE_BUFFER_BYTES)
+        granted = int(sock.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF))
+    except OSError as err:
+        _LOGGER.debug("receive buffer not set: %s", err)
+        return None
+    if granted < RECEIVE_BUFFER_BYTES:
+        log = _LOGGER.debug if _small_buffer_warned else _LOGGER.warning
+        _small_buffer_warned = True
+        log(
+            "UDP receive buffer is %d bytes, not the %d asked: a camera's keyframe may be "
+            "dropped and live video stall. Raise net.core.rmem_max on the host to fix it",
+            granted,
+            RECEIVE_BUFFER_BYTES,
+        )
+    return granted
 
 
 class PPPPTransport(asyncio.DatagramProtocol):
@@ -584,6 +621,9 @@ class PPPPTransport(asyncio.DatagramProtocol):
 
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
         self._transport = cast(asyncio.DatagramTransport, transport)
+        sock = transport.get_extra_info("socket")
+        if sock is not None:
+            request_receive_buffer(sock)
 
     def datagram_received(self, data: bytes, addr: tuple[str | int, int]) -> None:
         host, port = str(addr[0]), int(addr[1])
