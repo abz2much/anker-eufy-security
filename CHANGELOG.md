@@ -4,6 +4,19 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.10](https://github.com/abz2much/anker-eufy-security/compare/v0.1.9...v0.1.10) (2026-11-29)
+
+
+### Features
+
+* **devices:** library additions to model data; an Entry Sensor T8900's tamper ([1e55151](https://github.com/abz2much/anker-eufy-security/commit/1e5515131001f8d5736e76ad0a6f6a7ef56cb259))
+* **station:** talkback and quick replies at an E340 doorbell ([9693a13](https://github.com/abz2much/anker-eufy-security/commit/9693a137327f6c493b83763ee1f109c1a27b7758))
+
+
+### Bug Fixes
+
+* **client:** ask again for a push picture the cloud has not published yet ([d85ffb3](https://github.com/abz2much/anker-eufy-security/commit/d85ffb315d79fcf94b75f600a4ae39182e6c7c7b))
+
 ## [0.1.9](https://github.com/abz2much/anker-eufy-security/compare/v0.1.8...v0.1.9) (2026-11-29)
 
 
