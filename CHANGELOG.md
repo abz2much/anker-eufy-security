@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.12](https://github.com/abz2much/anker-eufy-security/compare/v0.1.11...v0.1.12) (2026-11-29)
+
+
+### Bug Fixes
+
+* **devices:** name an entry sensor's tamper status Tamper ([33309a5](https://github.com/abz2much/anker-eufy-security/commit/33309a58ae3f5e43506154a6c256b40934e47a2a))
+
 ## [0.1.11](https://github.com/abz2much/anker-eufy-security/compare/v0.1.10...v0.1.11) (2026-11-29)
 
 
