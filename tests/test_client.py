@@ -4252,3 +4252,18 @@ async def test_the_login_country_decides_a_country_gated_setting_variant(
         members = ("player_model_config", "player_model_config__v1")
         assert [home.setting_in_use(k, SYNTHETIC.camera_sn) for k in members] == expected
         await eufy.async_close()
+
+
+async def test_each_account_models_cloud_description_is_kept_as_the_cloud_sent_it() -> None:
+    """Every thing description the start-up scan fetched, by product code, unchanged;
+    a code the cloud did not answer has none, and nothing before discovery."""
+    t8160 = thing_description("T8160", [], large_version=99)
+    cloud = FakeCloud(devices=[station_device(), camera_device()], things={"T8160": t8160})
+    async with aiohttp.ClientSession() as http:
+        eufy = account(http, cloud)
+        assert eufy.thing_descriptions() == {}
+        await eufy.async_discover()
+        kept = eufy.thing_descriptions()
+        await eufy.async_close()
+    assert kept == {"T8160": t8160}
+    assert "T8030" not in kept
