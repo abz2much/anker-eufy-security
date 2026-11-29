@@ -409,7 +409,7 @@ Settings: rw 43 / ro 84, see [Settings of T8410 Indoor Cam Pan&Tilt 2K](#setting
 | rssi | declared | eufy app GET_SUB1G_RSSI (param 1141), the sensor's only signal parameter (three live parameter dumps of a T8910 on a T8030 HomeBase 3 fw 3.8.7.4, from a sensor offline for months: the value never changed, so it is not proven to track) |
 | pir_event_time | declared | eufy app MOTION_SENSOR_PIR_EVT (param 1605) (epoch ms on the sensor's block only in the same dumps; whether it moves on motion past a working sensor is untested, so it is no last-seen time) |
 
-Settings: rw 2 / ro 9, see [Settings of T8910 Motion Sensor](#settings-of-t8910-motion-sensor)
+Settings: rw 2 / ro 10, see [Settings of T8910 Motion Sensor](#settings-of-t8910-motion-sensor)
 
 Kind markers (a block without a known serial): 1601, 1605, 1609
 
@@ -14074,7 +14074,7 @@ rw 0 / ro 12
 
 ### Settings of T8910 Motion Sensor
 
-rw 2 / ro 9
+rw 2 / ro 10
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -14089,6 +14089,7 @@ rw 2 / ro 9
 | `sensor_motion_detection_sensitivity_level` | enum | 0, 1, 2, 3, 4 | - | yes | select | 0=1, 1=2, 2=3, 3=4, 4=5 |
 | `sensor_motion_pet_setting` | bool | - | - | yes | switch | - |
 | `sensor_motion_trigger_time` | string | - | - | no | - | - |
+| `sensor_test_mode` | bool | - | - | no | - | - |
 
 ### Settings of T8920 Water and Freeze Sensor
 
