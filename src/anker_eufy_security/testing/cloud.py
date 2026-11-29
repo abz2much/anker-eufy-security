@@ -472,6 +472,11 @@ class FakeCloud:
     captcha_ids: list[str] = field(default_factory=list)
     captcha_answers: list[tuple[str, str]] = field(default_factory=list)
     captcha_solved: bool = False
+    enc_text: str | None = None
+    """``enc_text`` of the account check every login sends first (``"sha2"``: the login
+    wraps the password's SHA-256); None answers without it. The checks are counted in
+    ``account_checks``, not recorded in ``calls``, and consume no ``call_errors``."""
+    account_checks: int = 0
     mqtt_answer: dict[str, Any] | None = None
     """The ``data`` of ``app/mqtt/register/iot`` (see
     :meth:`~.mqtt.MqttTestPki.register_answer`); None answers a success without data. A
@@ -552,6 +557,9 @@ class FakeCloud:
         def note(call: str) -> None:
             self.calls.append(call if region == self.region else f"{call}@{region}")
 
+        if path == const.VALIDATE_EMAIL_PATH:
+            self.account_checks += 1
+            return {} if self.enc_text is None else {"enc_text": self.enc_text}
         if path == const.LOGIN_PATH:
             note("login")
             if self.login_error is not None:
