@@ -52,6 +52,7 @@ SETTING_NAMES: Final[Mapping[str, str]] = MappingProxyType(
         "nightvision_type": "Night vision",
         "playback_play_speed": "Playback speed",
         "record_resolution": "Recording quality",
+        "sensor_disassemble_status": "Tamper",
         "sensor_motion_pet_setting": "Pet setting",
         "spotlight_status": "Lighting",
         "spotlight_switch": "Spotlight",

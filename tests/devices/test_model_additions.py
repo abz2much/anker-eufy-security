@@ -69,3 +69,10 @@ def test_an_e340_ring_volume_write_behind_a_homebase_3_updates_the_value_it_read
     wire = ring.encode(40, ctx)
     assert wire.cmd == 1708
     assert (1708, "40") in wire.updates
+
+
+def test_an_entry_sensors_tamper_is_named_tamper() -> None:
+    """The eufy app gives sensor_disassemble_status no title; the mechanical name
+    ("Sensor disassemble") reads as an instruction, not a state."""
+    for code in ("T8900", "T90E0"):
+        assert ms.settings_of(code)["sensor_disassemble_status"].name == "Tamper"
