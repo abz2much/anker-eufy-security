@@ -22,7 +22,7 @@ _ALLOWED: dict[tuple[str, str], int] = {
     ("storage.py", "MemoryStore.async_save"): 1,
     ("devices/timezones.py", "_table"): 1,  # bundled package data
     ("devices/model_settings.py", "bundled_codes"): 1,
-    ("devices/model_settings.py", "_load"): 1,
+    ("devices/model_settings.py", "_bundled_file"): 1,
     ("testing/station.py", "_stored_report"): 1,  # fakes reading what the client sends
 }
 
