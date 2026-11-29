@@ -1837,20 +1837,74 @@ class _Model:
 _NO_MODEL: Final = _Model(MappingProxyType({}), None)
 
 
-@functools.cache
-def _load(code: str) -> _Model:
-    if code not in bundled_codes():
-        return _NO_MODEL
+#: Settings the library adds to a model where the device reports a value its bundled data
+#: (the eufy app's thing description and settings bundle) does not list, in the bundled
+#: files' schema, by product code then identifier. Each is used only where the bundled
+#: data lacks that identifier (an update of the bundled data that lists it wins), and each
+#: entry names its evidence. **[library addition]**
+LIBRARY_ADDITIONS: Final[Mapping[str, Mapping[str, Mapping[str, Any]]]] = MappingProxyType(
+    {
+        # A T8900 behind a HomeBase 3 reports 61015 in its parameter dump (seen live,
+        # 29 November 2026), though its description (version 60) lists no tamper: read as
+        # the newer entry sensors' (T90E0, T90G0, T90M0) sensor_disassemble_status.
+        "T8900": MappingProxyType(
+            {
+                "sensor_disassemble_status": MappingProxyType(
+                    {
+                        "access": "ro",
+                        "kind": "bool",
+                        "meaning": "tamper",
+                        "read": {
+                            "map": {"": False, "0": False, "1": True},
+                            "no_default": True,
+                            "param": 61015,
+                        },
+                        "role": "status",
+                        "section": "system",
+                        "shown": "card",
+                    }
+                )
+            }
+        ),
+    }
+)
+
+
+def _plain(value: Any) -> Any:
+    """``value`` with every mapping a fresh dict (the parsers take the file's own types)."""
+    if isinstance(value, Mapping):
+        return {k: _plain(v) for k, v in value.items()}
+    return value
+
+
+def _bundled_file(code: str) -> Any:
+    """The parsed bundled settings file of ``code`` (raises :class:`ModelDataError`)."""
     name = f"{code}.json"
     resource = _root().joinpath(name)
     if not resource.is_file():
         raise ModelDataError(f"{name}: listed in {_INDEX} but missing")
     try:
-        data = json.loads(resource.read_text(encoding="utf-8"))
+        return json.loads(resource.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
         raise ModelDataError(f"{name}: {err}") from err
+
+
+def _bundled_entries(code: str) -> dict[str, dict[str, Any]]:
+    """The bundled file's own entries of ``code``, without :data:`LIBRARY_ADDITIONS`."""
+    return _entries(code, _bundled_file(code))
+
+
+@functools.cache
+def _load(code: str) -> _Model:
+    if code not in bundled_codes():
+        return _NO_MODEL
+    name = f"{code}.json"
+    data = _bundled_file(code)
     try:
         entries = _entries(code, data)
+        for key, added in LIBRARY_ADDITIONS.get(code, {}).items():
+            if key not in entries:
+                entries[key] = _plain(added)
         for context in (None, *_context_names(entries)):
             _parse(code, entries, context)
         battery = _battery_of(data.get("battery", []))

@@ -14055,7 +14055,7 @@ rw 0 / ro 6
 
 ### Settings of T8900 Entry Sensor
 
-rw 0 / ro 11
+rw 0 / ro 12
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -14068,6 +14068,7 @@ rw 0 / ro 11
 | `firmware_main_version` | string | - | - | no | - | - |
 | `firmware_main_version_time` | string | - | - | no | - | - |
 | `is_device_upgrade` | bool | - | - | no | - | - |
+| `sensor_disassemble_status` | bool | - | - | no | - | - |
 | `sensor_door_status` | bool | - | - | no | - | - |
 | `sensor_is_low_power` | bool | - | - | no | - | - |
 
