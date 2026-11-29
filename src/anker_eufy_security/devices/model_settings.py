@@ -1900,6 +1900,34 @@ def _plain(value: Any) -> Any:
     return value
 
 
+def _without_blank_choice(entry: dict[str, Any]) -> dict[str, Any]:
+    """``entry`` without the blank choice eufy's own data gives some enums (a value
+    ``""``, e.g. the doorbells' ``device_snooze_time``): it is no option, and an empty
+    report reads as the default, as the S340 (T8170)'s own data reads its empty snooze
+    report (Off). The generator keeps the blank from the thing description; until a
+    regeneration drops it at source, the loader does. Other entries come back as they
+    are."""
+    values = entry.get("values")
+    if entry.get("kind") != "enum" or not isinstance(values, list) or "" not in values:
+        return entry
+    kept = [v for v in values if v != ""]
+    out = dict(entry, values=kept)
+    if isinstance(labels := entry.get("labels"), Mapping):
+        out["labels"] = {k: v for k, v in labels.items() if k != ""}
+    read = entry.get("read")
+    if isinstance(read, Mapping):
+        raw_map = read.get("map")
+        if isinstance(raw_map, Mapping):
+            decode = {k: v for k, v in raw_map.items() if v != ""}
+        else:
+            decode = {str(v): v for v in kept}
+        default = entry.get("default")
+        if default in kept:
+            decode.setdefault("", default)
+        out["read"] = dict(read, map=decode)
+    return out
+
+
 def _bundled_file(code: str) -> Any:
     """The parsed bundled settings file of ``code`` (raises :class:`ModelDataError`)."""
     name = f"{code}.json"
@@ -2056,7 +2084,7 @@ def _entries(code: str, data: Any) -> dict[str, dict[str, Any]]:
         raise TypeError("settings is not an object")
     if not all(isinstance(e, dict) for e in entries.values()):
         raise TypeError("a setting is not an object")
-    return {k: e for k, e in entries.items() if IDENTIFIER.fullmatch(k)}
+    return {k: _without_blank_choice(e) for k, e in entries.items() if IDENTIFIER.fullmatch(k)}
 
 
 def _context_names(entries: Mapping[str, Mapping[str, Any]]) -> set[str]:

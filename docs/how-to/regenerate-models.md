@@ -36,6 +36,15 @@ refuse any other major with an error that names the version in use. `gen_models.
 keeps the handler's replies in an [answer store](#the-answer-store) and asks Node only
 for batches it has not seen.
 
+## Known source quirks
+
+- **A blank enum choice.** Some thing descriptions list `""` as an enum value (the
+  doorbells' `device_snooze_time`, T82xx; `view_mode` on T6310, T8352, T8354, T8416;
+  `watermark_set` on T8419, T8W11), and the generator keeps it. The loader drops it
+  (`model_settings._without_blank_choice`): it is no option, and an empty report reads
+  as the default, as the S340 (T8170)'s own data reads its empty snooze report. A
+  regeneration should drop it at source; the loader's correction then does nothing.
+
 ## Fetch
 
 `fetch` uses a cached cloud session (log in with `anker-eufy-security login` first; the
