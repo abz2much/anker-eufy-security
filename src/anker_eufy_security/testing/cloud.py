@@ -465,6 +465,9 @@ class FakeCloud:
     ``"faces"``, its body in ``face_requests``) is answered with those it names."""
     face_requests: list[dict[str, Any]] = field(default_factory=list)
     pictures: dict[str, bytes] = field(default_factory=dict)
+    picture_404s: dict[str, int] = field(default_factory=dict)
+    """URL -> how many more asks for it answer HTTP 404 before ``pictures`` serves it (a
+    picture not published yet)."""
     """Picture URL -> its bytes, served by ``async_fetch_picture`` (recorded as
     ``"picture"``); another https URL is refused with HTTP 404."""
     captcha_answer: str | None = None
@@ -858,6 +861,9 @@ class _FakeCloudApi(EufyCloudApi):
         if not url.startswith("https://"):
             return await super().async_fetch_picture(url, region=region)
         self._fake.calls.append("picture")
+        if self._fake.picture_404s.get(url, 0) > 0:
+            self._fake.picture_404s[url] -= 1
+            raise CloudApiError(404, "picture download refused (HTTP 404)", endpoint="picture")
         data = self._fake.pictures.get(url)
         if data is None:
             raise CloudApiError(404, "picture download refused (HTTP 404)", endpoint="picture")
