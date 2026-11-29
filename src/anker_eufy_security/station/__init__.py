@@ -1620,6 +1620,18 @@ class Station:
             )
         return channel
 
+    def rtsp_url(self, device_sn: str) -> str | None:
+        """The RTSP URL ``device_sn`` last pushed once it publishes its stream
+        (``rtsp://user:pass@host/path``, as the device sends it); None before one arrived
+        or for a device without a channel here. It carries live credentials, regenerated
+        each time publishing is switched on, and is not withdrawn when it is switched off.
+        **[declared: eufy-sdk, seen live on a HomeBase-attached doorbell]**"""
+        try:
+            channel = self.channel_for(device_sn)
+        except UnsupportedError:
+            return None
+        return self.session.rtsp_url(channel)
+
     # ── lifecycle and events ─────────────────────────────────────────────────
 
     def subscribe(self, callback: EventCallback) -> Unsubscribe:

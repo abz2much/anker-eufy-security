@@ -106,7 +106,7 @@ from anker_eufy_security.images import (
     CameraImage,
     ImageSource,
 )
-from anker_eufy_security.models import STATION_CHANNEL, GuardMode, ValueSource
+from anker_eufy_security.models import STATION_CHANNEL, FrameCipher, GuardMode, ValueSource
 from anker_eufy_security.network import HostSource
 from anker_eufy_security.p2p import session as session_module
 from anker_eufy_security.p2p.did import static_key
@@ -6684,3 +6684,32 @@ def test_lights_for_resolves_the_context_as_settings_for() -> None:
     (own,) = _standalone_t8170().lights_for()
     assert own.on_off_writable
     assert own.evidence.support is Support.VERIFIED
+
+
+_RTSP_URL = "rtsp://freshuser:freshpass@10.0.0.5/live0"
+
+
+async def test_a_pushed_rtsp_url_is_the_cameras_and_its_password_never_logged(
+    child: Station, fake: FakeStation, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Once publishing, the station pushes a 1145 frame whose body is the camera's RTSP
+    URL (NUL-ended); it is that camera's, by the frame's channel, and its credentials
+    never reach the log."""
+    caplog.set_level(logging.DEBUG, logger="anker_eufy_security")
+    assert child.rtsp_url(CAMERA_CH1.device_sn) is None
+    channel_one = bytes([FrameCipher.GCM, 0, 1, FrameCipher.GCM, 0, 0])
+    fake.send_frame(
+        1145, fake._seal(b"not a url\x00"), cipher=FrameCipher.GCM, subheader=channel_one
+    )
+    fake.send_frame(
+        1145,
+        fake._seal(_RTSP_URL.encode() + b"\x00\x00"),
+        cipher=FrameCipher.GCM,
+        subheader=channel_one,
+    )
+    async with asyncio.timeout(5):
+        while child.rtsp_url(CAMERA_CH1.device_sn) is None:
+            await asyncio.sleep(0.02)
+    assert child.rtsp_url(CAMERA_CH1.device_sn) == _RTSP_URL
+    assert child.rtsp_url(SYNTHETIC.station_sn) is None
+    assert "freshpass" not in caplog.text

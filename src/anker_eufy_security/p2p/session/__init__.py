@@ -49,7 +49,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from ipaddress import IPv4Network
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Final, Protocol, cast
 
 from ..._logging import (
     Address,
@@ -627,6 +627,8 @@ class StationSession:
         able to complete or fail on the other's receipt."""
         self._bus = EventBus()
         self._notify_listeners: list[Callable[[Mapping[str, Any], FrameCipher], None]] = []
+        # The RTSP URL each camera channel last pushed (a 1145 frame); holds credentials.
+        self._rtsp_urls: dict[int, str] = {}
         self._alarm_listeners: list[Callable[[AlarmFrame], None]] = []
         self._alarming = False
         """Whether the last alarm-tone frame started the alarm (see :meth:`_handle_alarm`)."""
@@ -3521,6 +3523,9 @@ class StationSession:
 
         if receipt is not None:
             return  # not ciphertext: nothing for the built-in handlers
+        if inbound.type == _CMD_NAS_STREAM:
+            self._take_rtsp_url(inbound.frame)
+            return
         if inbound.type == FrameType.PARAM_NOTIFY:
             self._handle_params(inbound)
         elif inbound.type == FrameType.ALARM_MODE_NOTIFY:
@@ -3826,6 +3831,13 @@ class StationSession:
             # JSON under the ECB tag. Replies, not state: each
             # binds to its request by cmd, transaction or path.
             return self._counted_json(payload)
+        plain = self._decode_sealed(frame)
+        return None if plain is None else self._counted_json(plain)
+
+    def _decode_sealed(self, frame: Frame) -> bytes | None:
+        """A frame's body opened under its cipher tag (ECB or GCM); None when it does
+        not open (an unknown tag or key, a command receipt, a failed authentication)."""
+        payload = frame.payload
         if frame.cipher == FrameCipher.ECB:
             key = self._keys.ecb_key(frame)
             if key is None:
@@ -3833,14 +3845,14 @@ class StationSession:
             if len(payload) < 16 or len(payload) % 16:
                 self._health.dropped_undecodable += 1
                 return None
-            return self._counted_json(ecb_decrypt(key, payload))
+            return ecb_decrypt(key, payload)
         if frame.cipher == FrameCipher.GCM:
             if self._keys.session_key is None or len(payload) < 29:
                 return None
             if decode_command_receipt(frame) is not None:
                 return None  # a command receipt: GCM-tagged, but not ciphertext
             try:
-                return self._counted_json(gcm_decrypt_broadcast(self._keys.session_key, payload))
+                return gcm_decrypt_broadcast(self._keys.session_key, payload)
             except ProtocolError:
                 self._health.dropped_undecodable += 1
                 if self._throttle.should_log(("gcm-auth", frame.type)):
@@ -3849,6 +3861,24 @@ class StationSession:
                     )
                 return None
         return None
+
+    def _take_rtsp_url(self, frame: Frame) -> None:
+        """Keep the RTSP URL a camera pushes once it publishes (a 1145 frame whose body is
+        ``rtsp://user:pass@host/path``, NUL-ended), under the frame's channel. Never
+        logged: it carries the stream's credentials."""
+        plain = frame.payload if self._keys.plain_rsa_frame(frame) else self._decode_sealed(frame)
+        channel = _frame_camera(frame)
+        if plain is None or channel is None:
+            return
+        text = plain.split(b"\0", 1)[0].decode("latin-1")
+        if text.startswith("rtsp://"):
+            self._rtsp_urls[channel] = text
+            _LOGGER.debug("%s: an RTSP URL arrived for channel %d", self._log_name, channel)
+
+    def rtsp_url(self, channel: int) -> str | None:
+        """The RTSP URL the camera on ``channel`` last pushed, credentials included;
+        None before one arrived. It is not withdrawn when publishing stops."""
+        return self._rtsp_urls.get(channel)
 
     def _counted_json(self, plain: bytes) -> dict[str, Any] | None:
         """The JSON object in ``plain``; one that has none counts as undecodable."""
@@ -4281,6 +4311,10 @@ def _log_camera_push(log_name: str, event: SecurityEvent, cipher: FrameCipher) -
 
 def _list_len(value: object) -> int:
     return len(value) if isinstance(value, list) else 0
+
+
+#: The RTSP publish command: a station pushes the published stream's URL under it.
+_CMD_NAS_STREAM: Final = 1145
 
 
 def _frame_camera(frame: Frame) -> int | None:
