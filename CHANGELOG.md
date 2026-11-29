@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.4](https://github.com/abz2much/anker-eufy-security/compare/v0.1.3...v0.1.4) (2026-11-29)
+
+
+### Features
+
+* **testing:** FakeCloud answers a login with eufy's captcha ([#12](https://github.com/abz2much/anker-eufy-security/issues/12)) ([5924535](https://github.com/abz2much/anker-eufy-security/commit/5924535542be72e932dd882c20b732b3a9166c2f))
+
 ## [0.1.3](https://github.com/abz2much/anker-eufy-security/compare/v0.1.2...v0.1.3) (2026-11-27)
 
 
