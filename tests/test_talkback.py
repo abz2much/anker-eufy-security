@@ -115,12 +115,22 @@ async def test_talk_starts_sends_paced_frames_and_ends_on_the_doorbells_channel(
     assert sum(waited) == pytest.approx(3 * 1024 / 16000)
 
 
-async def test_talk_sends_at_most_60_seconds(station: Station, fake: FakeStation) -> None:
+def test_the_cap_is_60_seconds_of_64_ms_frames() -> None:
+    assert talkback.MAX_FRAMES == 937
+
+
+async def test_talk_sends_at_most_the_capped_frames(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A small cap, so the test sends no unpaced burst of 937 frames.
+    monkeypatch.setattr(talkback, "MAX_FRAMES", 5)
+
     async def sleep(_seconds: float) -> None:
         return None
 
-    await station.async_talk(_DOORBELL_SN, [_adts(b"x")] * 2000, clock=lambda: 0.0, sleep=sleep)
-    assert len(fake.audio_frames_received) == 937  # 60 s of 64 ms frames
+    await station.async_talk(_DOORBELL_SN, [_adts(b"x")] * 20, clock=lambda: 0.0, sleep=sleep)
+    assert len(fake.audio_frames_received) == 5
+    assert [p["commandType"] for p in fake.doorbell_payloads] == [1001, 1002]
 
 
 async def test_talk_and_quick_replies_are_only_for_a_doorbell_that_has_them(
