@@ -438,6 +438,8 @@ class EufySecurity:
         self._account_models: tuple[str, ...] = ()
         self._listed: dict[str, tuple[Setting, ...]] = {}
         self._cloud_td: dict[str, int] = {}
+        # The account's thing descriptions as the start-up scan fetched them, by code.
+        self._cloud_things: dict[str, Mapping[str, Any]] = {}
         # One line per (product code, reason) of the scan and per newer TD version.
         self._scan_throttle = LogThrottle(interval=math.inf)
 
@@ -887,6 +889,8 @@ class EufySecurity:
         found = _by_code(things, codes)
         for code in codes:
             td = found.get(code)
+            if td is not None:
+                self._cloud_things[code] = td
             if td is None:
                 if code in missing:
                     self._scan_note((code,), "not in the cloud's reply", logging.INFO)
@@ -948,6 +952,13 @@ class EufySecurity:
             version = _bundled_version(code) if code in bundled else None
             out.append(ModelStatus(code, state, version, self._cloud_td.get(code)))
         return tuple(out)
+
+    def thing_descriptions(self) -> Mapping[str, Mapping[str, Any]]:
+        """The thing description of each account model the cloud answered the start-up
+        scan with (``app/things/get_things_list``), by product code, unchanged; ``{}``
+        before the first :meth:`async_discover`. Product data, no account data: what a
+        report of a model's settings needs (the integration's diagnostics carry it)."""
+        return MappingProxyType(dict(self._cloud_things))
 
     def _listed_settings(self, product_code: str) -> tuple[Setting, ...]:
         """The settings listed from the cloud TD for ``product_code``; ``()`` for none."""
