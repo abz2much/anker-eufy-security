@@ -156,6 +156,9 @@ class Recipe:
     the T8170 handler names none, so the notify carries the sub-command itself."""
     result_from: ResultFrom = ResultFrom.CALLBACK
     timeout: float | None = None
+    data: int | None = None
+    """A 1700 recipe's ``data`` as a bare number, in place of :attr:`params` (bropat sends
+    the wall light's lighting choices so: ``{"commandType": 6366, "data": 2}``)."""
 
     @property
     def answer_cmd(self) -> int | None:
@@ -167,8 +170,8 @@ class Recipe:
     def plaintext(self, channel: int = 0) -> bytes:
         """The bytes the executor encrypts into a frame of type :attr:`cmd`.
 
-        A 1700 recipe is ``{"commandType": sub_cmd, "data": params}`` (``data``
-        omitted without params); a bare 1004 is the camera's ``channel`` as u32le, as
+        A 1700 recipe is ``{"commandType": sub_cmd, "data": params}`` (``data`` the bare
+        :attr:`data` without params, omitted without either); a bare 1004 is the camera's ``channel`` as u32le, as
         the app sends it (four zero bytes on a standalone device).
         Raises :class:`~..exceptions.UnsupportedError` for a recipe shape the library
         does not send this way (1350 recipes go through ``async_send_command``).
@@ -177,6 +180,8 @@ class Recipe:
             body: dict[str, Any] = {"commandType": self.sub_cmd}
             if self.params is not None:
                 body["data"] = dict(self.params)
+            elif self.data is not None:
+                body["data"] = self.data
             return json.dumps(body, separators=(",", ":")).encode()
         if self.cmd == RecipeCommand.STOP_LIVE_STREAM and self.params is None:
             return struct.pack("<I", channel)

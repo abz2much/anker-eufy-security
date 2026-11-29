@@ -1666,6 +1666,9 @@ Restart and sound/stop the alarm are calls on `Station`, not settings:
 | call | does | refuses |
 |---|---|---|
 | `async_restart()` | reboots the station; returns after its answer | `config_support(StationFeature.RESTART)` is `UNKNOWN` |
+| `wall_lighting(device_sn)` | a Wall Light Cam S100 (T84A1)'s palette, themes and, per context (manual, schedule, motion), mode, daily white, colour and theme (**unverified**: bropat's wire) | None for any other device |
+| `async_set_wall_daily_lighting(device_sn, context, daily)` | shows daily white (cold, warm, very warm) in a context, making it that context's mode; manual through the eufy app's own write | `UnsupportedError` for any other device |
+| `async_set_wall_dynamic_lighting(device_sn, context, theme)` | shows the theme at place `theme` of the theme list in a context, making dynamic its mode; the colour is read only | `UnsupportedError` for any other device; `ValueError` outside the list |
 | `async_talk(device_sn, frames)` | speaks AAC-LC ADTS `frames` through an E340 doorbell (live stream, start and end talkback; at most 60 s) | `UnsupportedError` for any other model |
 | `async_quick_response(device_sn, reply_id)` | plays an E340 doorbell's quick reply (1-3 built in, 100+ recorded) | `UnsupportedError` for any other model; `ValueError` outside 1 to 255 |
 | `async_trigger_alarm(seconds=30)` | sounds the station's siren (**alarm-affecting**) | `config_support(StationFeature.SOUND_ALARM)` is `UNKNOWN`; `ValueError` for seconds that are not a whole number from 1 to `SOUND_ALARM_MAX_SECONDS` (180) |
