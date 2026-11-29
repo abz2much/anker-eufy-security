@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.9](https://github.com/abz2much/anker-eufy-security/compare/v0.1.8...v0.1.9) (2026-11-29)
+
+
+### Features
+
+* **client:** keep each account model's thing description from the start-up scan ([#22](https://github.com/abz2much/anker-eufy-security/issues/22)) ([abd5123](https://github.com/abz2much/anker-eufy-security/commit/abd5123c697abfa01070de2f91fc1e709c749d1e))
+
 ## [0.1.8](https://github.com/abz2much/anker-eufy-security/compare/v0.1.7...v0.1.8) (2026-11-29)
 
 
