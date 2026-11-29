@@ -4267,3 +4267,38 @@ async def test_each_account_models_cloud_description_is_kept_as_the_cloud_sent_i
         await eufy.async_close()
     assert kept == {"T8160": t8160}
     assert "T8030" not in kept
+
+
+async def test_a_pic_url_not_published_yet_is_asked_again_after_2_then_4_seconds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A push can arrive before its picture is published: a 404 is asked again after 2 s
+    and then 4 s (eufy-sdk saw the image 2.7 s after the push), then given up."""
+    waits: list[float] = []
+
+    async def no_wait(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(client_module, "_sleep", no_wait)
+    cloud = FakeCloud(pictures={_PIC_URL: _JPEG}, picture_404s={_PIC_URL: 2})
+    eufy = _picture_client(cloud)
+    push = _face_push(fetch_id=None, pic_url=_PIC_URL)
+    image = await eufy.async_push_image(push)
+    assert image.data == _JPEG
+    assert waits == [2.0, 4.0]
+    assert cloud.calls.count("picture") == 3
+
+
+async def test_a_pic_url_still_missing_after_the_retries_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_wait(seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(client_module, "_sleep", no_wait)
+    cloud = FakeCloud(pictures={_PIC_URL: _JPEG}, picture_404s={_PIC_URL: 5})
+    eufy = _picture_client(cloud)
+    with pytest.raises(CloudApiError) as err:
+        await eufy.async_push_image(_face_push(fetch_id=None, pic_url=_PIC_URL))
+    assert err.value.code == 404
+    assert cloud.calls.count("picture") == 3

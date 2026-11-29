@@ -18,9 +18,10 @@ import logging
 import math
 from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
+from http import HTTPStatus
 from ipaddress import IPv4Network
 from types import MappingProxyType, TracebackType
-from typing import TYPE_CHECKING, Any, Literal, Self, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, Self, cast
 
 from ._logging import Identifier, LogThrottle, Secret, redact_serial, register_secret_bytes
 from .cloud import arming
@@ -65,6 +66,7 @@ from .exceptions import (
     AuthenticationError,
     CipherKeyMissingError,
     CipherUnavailableError,
+    CloudApiError,
     CloudError,
     CommunicationError,
     EmptyResponseError,
@@ -114,6 +116,11 @@ if TYPE_CHECKING:
     from .push.fcm import PushListener
 
 _LOGGER = logging.getLogger(__name__)
+#: How long to wait before asking again for a push picture the cloud has not published
+#: yet (HTTP 404), in order; the last 404 is raised.
+PICTURE_RETRY_DELAYS: Final = (2.0, 4.0)
+# The wait between picture asks; a test replaces it.
+_sleep = asyncio.sleep
 
 RENDEZVOUS_PROBE_TIMEOUT = 5.0
 """Seconds a setup probe waits for one station's punch through its rendezvous servers
@@ -1706,6 +1713,21 @@ class EufySecurity:
                 failure = err
         raise cast(EufySecurityError, failure)
 
+    async def _fetch_published_picture(self, url: str, region: str | None) -> bytes:
+        """The push picture at ``url``, asked again after each of
+        :data:`PICTURE_RETRY_DELAYS` while the cloud answers 404: a push can arrive
+        before its picture is published (seen 404 at 0.4 s and served at 2.7 s after a
+        push by eufy-sdk). Any other failure, and the last 404, is raised."""
+        for delay in (*PICTURE_RETRY_DELAYS, None):
+            try:
+                return await self.cloud.async_fetch_picture(url, region=region)
+            except CloudApiError as err:
+                if err.code != HTTPStatus.NOT_FOUND or delay is None:
+                    raise
+                _LOGGER.debug("push picture not published yet; asking again in %.0f s", delay)
+                await _sleep(delay)
+        raise AssertionError("unreachable")  # pragma: no cover - the loop returns or raises
+
     async def _push_image(self, event: SecurityEvent, source: PushPictureSource) -> PushImage:
         serial = event.device_sn or event.station_sn
         region = self.cloud.device_region(serial) if serial else None
@@ -1722,7 +1744,7 @@ class EufySecurity:
         elif source is PushPictureSource.PIC_URL and event.pic_url is not None:
             face_id = None
             if pic_url_kind(event.pic_url) == "https":
-                data = await self.cloud.async_fetch_picture(event.pic_url, region=region)
+                data = await self._fetch_published_picture(event.pic_url, region)
                 data = self._decode_push_picture(data, source)
             else:
                 station = self.stations.get(event.station_sn or "")
