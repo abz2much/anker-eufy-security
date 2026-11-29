@@ -797,6 +797,8 @@ class FakeStation:
         self._late_writes: list[tuple[int, int, int]] = []
         self._mode_in_force: str | None = None  # 1151 of a station whose dump lacks it
         """ECB writes taken under :attr:`ecb_apply_late`, applied at the next dump."""
+        self.audio_frames_received: list[bytes] = []
+        """Every talkback audio frame (XZYH 1301) received, whole, in arrival order."""
         self.doorbell_payloads: list[dict[str, Any]] = []
         """Every 1700 body received (``{"commandType", "data"}``), in arrival order."""
         self.doorbell_subheaders: list[bytes] = []
@@ -1014,6 +1016,9 @@ class FakeStation:
         if ftype == FrameType.DEV_STATUS and not payload:
             self.pings += 1
             self._last_ping = asyncio.get_running_loop().time()
+            return
+        if ftype == FrameType.AUDIO_FRAME:
+            self.audio_frames_received.append(encode_frame(ftype, payload, subheader))
             return
         if ftype == FrameType.CONN_INIT:
             self.conn_inits += 1
