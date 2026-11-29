@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.5](https://github.com/abz2much/anker-eufy-security/compare/v0.1.4...v0.1.5) (2026-11-29)
+
+
+### Features
+
+* sound the HomeBase siren for any length up to 180 s ([#14](https://github.com/abz2much/anker-eufy-security/issues/14)) ([c7eeefe](https://github.com/abz2much/anker-eufy-security/commit/c7eeefe60465a62a7f453e09e7d46fb494875893))
+
 ## [0.1.4](https://github.com/abz2much/anker-eufy-security/compare/v0.1.3...v0.1.4) (2026-11-29)
 
 
