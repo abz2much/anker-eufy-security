@@ -4,6 +4,20 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.1.7](https://github.com/abz2much/anker-eufy-security/compare/v0.1.6...v0.1.7) (2026-11-29)
+
+
+### Features
+
+* **media:** decode end-to-end encrypted recordings under the owner's cloud cipher ([c2e3665](https://github.com/abz2much/anker-eufy-security/commit/c2e36659bc450f498539cca412425d54359ff0c7))
+* **station:** find the recording of a detection that names none ([c77551f](https://github.com/abz2much/anker-eufy-security/commit/c77551f7fb89a438e43fcae138e93b53794a5393))
+
+
+### Bug Fixes
+
+* **media:** refuse version-9 recordings as the PIN key; stop a wrong-key unwrap passing as a key string ([b5e3955](https://github.com/abz2much/anker-eufy-security/commit/b5e39555c6170f1c760e6e25e1c0ac6d203beb7e))
+* **station:** group storage_ok by the station model's SD status table ([0eb6e41](https://github.com/abz2much/anker-eufy-security/commit/0eb6e41f2b874f576c8f50069cf363a055c2614d))
+
 ## [0.1.6](https://github.com/abz2much/anker-eufy-security/compare/v0.1.5...v0.1.6) (2026-11-29)
 
 
