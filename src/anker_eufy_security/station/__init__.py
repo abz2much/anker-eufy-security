@@ -25,6 +25,7 @@ from ..detection_delivery import (
     DetectionDeliveryReport,
     detection_delivery,
 )
+from ..devices import wall_light
 from ..devices.capabilities import (
     Capability,
     DeviceProfile,
@@ -1661,6 +1662,70 @@ class Station:
         channel = self.channel_for(device_sn)
         await self.session.async_send_ecb_scalar(talkback.QUICK_RESPONSE, reply_id, channel=channel)
         return CommandOutcome.APPLIED
+
+    def wall_lighting(self, device_sn: str) -> wall_light.WallLighting | None:
+        """The Wall Light Cam S100 (T84A1) ``device_sn``'s lighting as last reported: its
+        palette, themes and each context's mode, daily white, colour and theme; None for
+        any other device. **[unverified: bropat's eufy-security-client]**"""
+        if not wall_light.has_wall_lighting(self._product_code(device_sn)):
+            return None
+        try:
+            device = self.sub_device(device_sn)
+        except UnsupportedError:
+            return None
+        params: dict[int, str] = {}
+        for param_id in wall_light.read_params():
+            report = self._param_report(device, param_id)
+            if report is not None:
+                params[param_id] = report.value
+        return wall_light.lighting(params)
+
+    def _wall_light_device(self, device_sn: str) -> wall_light.WallLighting:
+        lighting = self.wall_lighting(device_sn)
+        if lighting is None:
+            raise UnsupportedError(
+                "wall lighting is only on a Wall Light Cam S100 (T84A1)", device_sn=device_sn
+            )
+        return lighting
+
+    async def async_set_wall_daily_lighting(
+        self,
+        device_sn: str,
+        context: wall_light.LightingContext,
+        daily: wall_light.DailyLighting,
+    ) -> CommandOutcome:
+        """Show daily white ``daily`` in ``context`` of the wall light ``device_sn``,
+        which also makes daily white that context's mode. Manual goes through the eufy
+        app's own write; schedule and motion as bropat sends them. ``UnsupportedError``
+        for another device, nothing sent. **[unverified: bropat's eufy-security-client]**"""
+        self._wall_light_device(device_sn)
+        daily = wall_light.DailyLighting(daily)
+        ctx = self._write_context(device_sn, None)
+        if context is wall_light.LightingContext.MANUAL:
+            outcome = await self.async_set_setting(
+                wall_light.MANUAL_DAILY_SETTING, int(daily), device_sn=device_sn
+            )
+            self.session.apply_local_params(ctx.channel, wall_light.mode_set_by_daily(context))
+            return outcome
+        recipe, sets = wall_light.daily_recipe(context, daily)
+        outcome = (await self.session.async_run_recipe(recipe, channel=ctx.channel)).outcome
+        self.session.apply_local_params(ctx.channel, sets)
+        return outcome
+
+    async def async_set_wall_dynamic_lighting(
+        self, device_sn: str, context: wall_light.LightingContext, theme: int
+    ) -> CommandOutcome:
+        """Show the theme at place ``theme`` of the theme list in ``context`` of the wall
+        light ``device_sn``, which also makes dynamic that context's mode.
+        ``ValueError`` for a place outside the list (or while it is unreported) and
+        ``UnsupportedError`` for another device, nothing sent.
+        **[unverified: bropat's eufy-security-client]**"""
+        lighting = self._wall_light_device(device_sn)
+        recipe, sets = wall_light.theme_recipe(context, theme, len(lighting.themes))
+        ctx = self._write_context(device_sn, None)
+        outcome = (await self.session.async_run_recipe(recipe, channel=ctx.channel)).outcome
+        self.session.apply_local_params(ctx.channel, sets)
+        return outcome
 
     def rtsp_url(self, device_sn: str) -> str | None:
         """The RTSP URL ``device_sn`` last pushed once it publishes its stream
