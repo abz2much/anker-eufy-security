@@ -1,0 +1,1127 @@
+from __future__ import annotations
+
+import base64
+import dataclasses
+import json
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
+
+import pytest
+
+from anker_eufy_security.devices.support import Evidence, Support
+from anker_eufy_security.events import (
+    ALARM_PUSH_MAX_AGE_SECONDS,
+    EVENT_TIME_MAX_MS,
+    EVENT_TIME_MIN_MS,
+    GUARD_PUSH_MAX_AGE_SECONDS,
+    GUARD_REPORT_SLACK_SECONDS,
+    MEDIA_PATH_PREFIX,
+    PUSH_KIND_EVIDENCE,
+    RECORDING_SUFFIX,
+    AlarmChanged,
+    AlarmStopSource,
+    AlarmTracker,
+    ArmingSource,
+    CloudProblem,
+    ConnectionChanged,
+    DetectionType,
+    DisconnectCause,
+    Event,
+    EventBus,
+    EventDeduplicator,
+    EventSource,
+    GuardModeChanged,
+    GuardModeOrigin,
+    GuardModeTracker,
+    HistoryRecord,
+    PushChanged,
+    PushMessageType,
+    PushPictureSource,
+    SecurityEvent,
+    coerce_int,
+    coerce_str,
+    is_event_time_ms,
+    is_station_recording_path,
+)
+from anker_eufy_security.exceptions import (
+    AuthenticationError,
+    CipherUnusableError,
+    CommunicationError,
+    DeviceTimeoutError,
+    EufySecurityError,
+    HandshakeError,
+    KeyRejectedError,
+    LoginLimitedError,
+    ProtocolError,
+    RateLimitedError,
+    RefreshCooldownError,
+    SessionReplacedError,
+    StationUnreachableError,
+)
+from anker_eufy_security.models import FrameCipher, GuardMode
+from anker_eufy_security.p2p.notify import decode_camera_push
+from anker_eufy_security.push.decode import decode_push
+from anker_eufy_security.testing import SYNTHETIC
+
+
+def test_connection_changed_equality_ignores_the_error() -> None:
+    up = ConnectionChanged(station_sn=SYNTHETIC.station_sn, connected=True)
+    assert up == ConnectionChanged(station_sn=SYNTHETIC.station_sn, connected=True)
+    down = ConnectionChanged(
+        station_sn=SYNTHETIC.station_sn,
+        connected=False,
+        cause=DisconnectCause.UNREACHABLE,
+        error=StationUnreachableError("a"),
+    )
+    assert down == dataclasses.replace(down, error=StationUnreachableError("b"))
+    assert hash(down) == hash(dataclasses.replace(down, error=None))
+
+
+def test_push_changed_equality_ignores_the_error() -> None:
+    down = PushChanged(running=False, error=CommunicationError("a"))
+    assert down == PushChanged(running=False)
+    assert down != PushChanged(running=True)
+
+
+@pytest.mark.parametrize(
+    ("error", "cause"),
+    [
+        (HandshakeError("x"), DisconnectCause.KEY_REJECTED),
+        (KeyRejectedError("x"), DisconnectCause.KEY_REJECTED),
+        (
+            CipherUnusableError("x", cipher_id=40, reason="rsa_unparsable"),
+            DisconnectCause.KEY_UNUSABLE,
+        ),
+        (RateLimitedError(), DisconnectCause.CREDENTIALS_UNAVAILABLE),
+        (RefreshCooldownError(), DisconnectCause.CREDENTIALS_UNAVAILABLE),
+        (DeviceTimeoutError("x"), DisconnectCause.PROBE_UNANSWERED),
+        (StationUnreachableError("x"), DisconnectCause.UNREACHABLE),
+        (ProtocolError("x"), DisconnectCause.PROTOCOL),
+        (EufySecurityError("x"), DisconnectCause.PROTOCOL),
+    ],
+)
+def test_disconnect_cause_for_error(error: EufySecurityError, cause: DisconnectCause) -> None:
+    assert DisconnectCause.for_error(error) is cause
+
+
+@pytest.mark.parametrize(
+    ("error", "covered"),
+    [
+        (AuthenticationError("x"), True),
+        (SessionReplacedError(), True),
+        (RateLimitedError(code=26145), True),
+        (LoginLimitedError(), True),  # the login budget is the cloud's limit, applied locally
+        (RefreshCooldownError(), False),  # the library's own cooldown
+        (KeyRejectedError("x"), False),
+        (None, False),
+    ],
+)
+def test_cloud_problem_covers_cloud_errors_but_not_the_local_cooldown(
+    error: EufySecurityError | None, covered: bool
+) -> None:
+    assert CloudProblem.covers(error) is covered
+
+
+def test_security_event_enums() -> None:
+    ev = SecurityEvent(source=EventSource.P2P, msg_type=18, event_type=3102)
+    assert ev.message_type is PushMessageType.INDOOR
+    assert ev.detection is DetectionType.PERSON
+    assert SecurityEvent(source=EventSource.CLOUD, event_type=9999).detection is None
+
+
+@pytest.mark.parametrize(
+    ("source", "cipher", "authenticated"),
+    [
+        (EventSource.P2P, FrameCipher.GCM, True),  # tag verified under the session key
+        (EventSource.P2P, FrameCipher.ECB, False),  # static key: derivable on the LAN
+        (EventSource.CLOUD, None, True),  # not a P2P frame: TLS from eufy's servers
+    ],
+)
+def test_security_event_authenticated_follows_the_frame_cipher(
+    source: EventSource, cipher: FrameCipher | None, authenticated: bool
+) -> None:
+    event = SecurityEvent(source=source, frame_cipher=cipher)
+    assert event.authenticated is authenticated
+
+
+def test_history_record_parses_str_extra() -> None:
+    row = {
+        "record_id": 2026091400034,
+        "device_sn": "T8030P2000012345",
+        "station_sn": "T8030P2000012345",
+        "start_time": "2026-09-14 15:14:43",  # hygiene: ok
+        "end_time": "2026-09-14 15:14:43",  # hygiene: ok
+        "storage_type": 5,
+        "thumb_path": "",
+        "storage_path": "/zx/rec.zxvideo",
+        "str_extra": '{"arm_mode":63,"cur_mode":63,"msg_type":9,"user":2,"user_name":"someone"}',
+    }
+    rec = HistoryRecord.from_row(row)
+    assert rec.record_id == 2026091400034
+    assert rec.storage_type == 5
+    assert rec.thumb_path is None  # empty string normalises to None
+    assert rec.storage_path == "/zx/rec.zxvideo"
+    assert (rec.msg_type, rec.arm_mode, rec.user_name) == (9, 63, "someone")
+    assert rec.message_type is PushMessageType.ARMING
+    assert rec.raw == row  # the whole row is preserved
+    assert rec.raw is not row  # as a defensive copy
+
+
+def test_history_record_tolerates_missing_and_bad_extra() -> None:
+    rec = HistoryRecord.from_row({"str_extra": "not json"})
+    assert rec.record_id == 0
+    assert rec.arm_mode is None
+    assert rec.msg_type is None
+    assert rec.device_sn is None
+
+
+def test_a_history_record_compares_without_its_ref() -> None:
+    """The same row compares equal whether or not a listing set its reference."""
+    rec = HistoryRecord.from_row({"record_id": 2818, "device_sn": SYNTHETIC.camera_sn})
+    listed = dataclasses.replace(rec, ref="v1.k.20260916.2818.00000000")
+    assert rec.ref is None
+    assert listed == rec
+    assert hash(listed) == hash(rec)
+
+
+def _clip_row(**extra: object) -> dict[str, object]:
+    return {
+        "record_id": 2026100100010,
+        "device_sn": "T8160P2000067890",
+        "start_time": "2026-10-01 07:24:14",  # hygiene: ok
+        "end_time": "2026-10-01 07:24:20",  # hygiene: ok
+        "time_zone": "+0300",
+        "storage_path": "/zx/hdd_data0/Camera01/202610/20261001072414/20261001072414.zxvideo",
+        "frame_num": 90,
+        "folder_size": 1717081,
+        **extra,
+    }
+
+
+def test_a_homebase2_row_exposes_native_dat_recording_path() -> None:
+    """The trigger-frame/media path scan must recognise validated native clips."""
+    path = "/media/mmcblk0p1/Camera05/A123_20310203112233.dat"
+    record = HistoryRecord.from_row(_clip_row(storage_path=path))
+    assert record.video_path == path
+    assert record.frame_count == 90
+
+
+def test_a_history_record_names_its_recording_times_and_size() -> None:
+    rec = HistoryRecord.from_row(_clip_row())
+    assert rec.video_path == rec.storage_path
+    plus3 = timezone(timedelta(hours=3))
+    assert rec.started_at == datetime(2026, 10, 1, 7, 24, 14, tzinfo=plus3)
+    assert rec.ended_at == datetime(2026, 10, 1, 7, 24, 20, tzinfo=plus3)
+    assert rec.started_at is not None
+    assert rec.started_at.utcoffset() == timedelta(hours=3)
+    assert rec.duration_s == 6.0
+    assert (rec.frame_count, rec.size_bytes) == (90, 1717081)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["", "/zx/../etc/x.zxvideo", "/zx/hdd_data0/Camera01/x.jpg", "/var/x.zxvideo", 5],
+)
+def test_a_history_record_without_a_valid_recording_has_no_video_path(path: object) -> None:
+    assert HistoryRecord.from_row(_clip_row(storage_path=path)).video_path is None
+
+
+@pytest.mark.parametrize(
+    ("time_zone", "offset"),
+    [("-0530", timedelta(hours=-5, minutes=-30)), ("+02:00", timedelta(hours=2))],
+)
+def test_a_history_record_reads_its_times_in_its_own_offset(
+    time_zone: str, offset: timedelta
+) -> None:
+    started = HistoryRecord.from_row(_clip_row(time_zone=time_zone)).started_at
+    assert started is not None
+    assert started.utcoffset() == offset
+
+
+@pytest.mark.parametrize("time_zone", [None, "", "Europe/Tallinn", "+2500"])
+def test_a_history_record_without_a_usable_offset_is_read_in_the_host_zone(
+    time_zone: object,
+) -> None:
+    started = HistoryRecord.from_row(_clip_row(time_zone=time_zone)).started_at
+    assert started == datetime(2026, 10, 1, 7, 24, 14).astimezone()
+
+
+@pytest.mark.parametrize(
+    ("start", "expected"),
+    [
+        (1_759_292_654, datetime(2025, 10, 1, 4, 24, 14, tzinfo=UTC)),
+        (1_759_292_654_000, datetime(2025, 10, 1, 4, 24, 14, tzinfo=UTC)),
+        ("not a time", None),
+        ("2026-13-01 00:00:00", None),  # hygiene: ok
+    ],
+)
+def test_a_history_record_time_is_epoch_or_formatted(start: object, expected: object) -> None:
+    assert HistoryRecord.from_row(_clip_row(start_time=start)).started_at == expected
+
+
+def test_a_history_record_without_times_or_counts_reports_none() -> None:
+    rec = HistoryRecord.from_row(
+        _clip_row(start_time="", end_time=None, frame_num=-1, folder_size="x")
+    )
+    assert (rec.started_at, rec.ended_at, rec.duration_s) == (None, None, None)
+    assert (rec.frame_count, rec.size_bytes) == (None, None)
+    backwards = HistoryRecord.from_row(_clip_row(end_time="2026-10-01 07:24:00"))  # hygiene: ok
+    assert backwards.duration_s is None
+
+
+def test_bus_isolates_failing_subscribers() -> None:
+    bus = EventBus()
+    seen: list[Event] = []
+
+    def boom(_: Event) -> None:
+        raise RuntimeError("subscriber bug")
+
+    bus.subscribe(boom)
+    unsub = bus.subscribe(seen.append)
+    ev = SecurityEvent(source=EventSource.P2P)
+    bus.emit(ev)
+    unsub()
+    bus.emit(ev)
+    assert seen == [ev]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (5, 5),
+        (" 7 ", 7),
+        ("12.0", 12),
+        (3.0, 3),
+        (3.5, None),
+        ("3.5", None),
+        (True, None),
+        (float("nan"), None),
+        ("x", None),
+        (None, None),
+        ([1], None),
+    ],
+)
+def test_coerce_int(value: object, expected: int | None) -> None:
+    assert coerce_int(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("a ", "a"), ("", None), ("  ", None), (5, "5"), (True, None), ({"k": 1}, None)],
+)
+def test_coerce_str(value: object, expected: str | None) -> None:
+    assert coerce_str(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("value_ms", "expected"),
+    [
+        (EVENT_TIME_MIN_MS - 1, False),
+        (EVENT_TIME_MIN_MS, True),
+        (EVENT_TIME_MAX_MS - 1, True),
+        (EVENT_TIME_MAX_MS, False),
+    ],
+)
+def test_the_event_time_range_includes_its_lower_bound_only(value_ms: int, expected: bool) -> None:
+    assert is_event_time_ms(value_ms) is expected
+
+
+def test_history_record_normalises_field_types() -> None:
+    rec = HistoryRecord.from_row(
+        {
+            "record_id": True,
+            "start_time": 1_700_000_000_000,
+            "storage_type": "5",
+            "str_extra": '{"user_name": 5, "msg_type": true, "arm_mode": "63"}',
+        }
+    )
+    assert rec.record_id == 0  # a bool is not an id
+    assert rec.start_time == "1700000000000"  # time fields are always strings
+    assert rec.storage_type == 5
+    assert rec.user_name == "5"
+    assert rec.msg_type is None
+    assert rec.arm_mode == 63
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda raw: SecurityEvent(source=EventSource.CLOUD, station_sn="T8030X", raw=raw),
+        lambda raw: HistoryRecord(record_id=1, raw=raw),
+    ],
+)
+def test_raw_is_a_read_only_snapshot_ignored_by_equality_and_hash(make: Any) -> None:
+    source: dict[str, Any] = {"k": 1}
+    event = make(source)
+    source["k"] = 2
+    assert event.raw == {"k": 1}  # a snapshot, not the caller's dict
+    with pytest.raises(TypeError):
+        event.raw["k"] = 3
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        event.raw = {}
+    twin = make({"other": True})
+    assert event == twin
+    assert hash(event) == hash(twin)
+    assert len({event, twin}) == 1
+    assert "raw" not in repr(event)
+
+
+def test_bus_same_callback_twice_is_two_subscriptions() -> None:
+    bus = EventBus()
+    seen: list[Event] = []
+    first = bus.subscribe(seen.append)
+    bus.subscribe(seen.append)
+    first()
+    first()  # idempotent: must not remove the second subscription
+    ev = SecurityEvent(source=EventSource.P2P)
+    bus.emit(ev)
+    assert seen == [ev]
+
+
+def test_bus_skips_subscribers_removed_during_emit() -> None:
+    bus = EventBus()
+    seen: list[str] = []
+    unsubs: list[Any] = []
+
+    def remover(_: Event) -> None:
+        seen.append("remover")
+        unsubs[0]()
+        bus.subscribe(lambda _e: seen.append("late"))  # added mid-emit: next event only
+
+    bus.subscribe(remover)
+    unsubs.append(bus.subscribe(lambda _e: seen.append("removed")))
+    bus.emit(SecurityEvent(source=EventSource.P2P))
+    assert seen == ["remover"]
+
+
+def test_push_enum_members_carry_their_evidence() -> None:
+    assert PushMessageType.INDOOR.evidence.support is Support.VERIFIED
+    assert PushMessageType.ARMING.evidence.support is Support.VERIFIED
+    assert PushMessageType.ALARM.evidence.support is Support.VERIFIED
+    assert PushMessageType.ALARM_DELAY.evidence.support is Support.DECLARED
+    assert PushMessageType.ALARM_DELAY.evidence.source == "eufy app CusPushMode"
+    assert DetectionType.PERSON.evidence.support is Support.VERIFIED
+    assert DetectionType.DOG_POOP.evidence.support is Support.DECLARED
+    assert AlarmStopSource.APP.evidence.support is Support.VERIFIED
+    for member in (AlarmStopSource.KEYPAD, AlarmStopSource.HOMEBASE, *ArmingSource):
+        assert member.evidence.support is Support.DECLARED
+        assert member.evidence.source == "eufy app CusPushMode"
+
+
+@pytest.mark.parametrize(
+    ("user", "source"),
+    [(1, ArmingSource.KEYPAD), (5, ArmingSource.KEY_FOB), (2, ArmingSource.APP), (None, None)],
+)
+def test_arming_source_for_user(user: int | None, source: ArmingSource | None) -> None:
+    assert ArmingSource.for_user(user) is source
+
+
+def test_arming_source_needs_an_arming_push_that_is_authenticated() -> None:
+    arm = SecurityEvent(source=EventSource.P2P, msg_type=9, arming_user=1)
+    assert arm.arming_source is ArmingSource.KEYPAD
+    assert dataclasses.replace(arm, frame_cipher=FrameCipher.ECB).arming_source is None
+    assert dataclasses.replace(arm, msg_type=10).arming_source is None
+    assert dataclasses.replace(arm, arming_user=None).arming_source is None
+
+
+def test_rejected_fields_are_frozen() -> None:
+    event = SecurityEvent(source=EventSource.CLOUD, rejected_fields={"thumb_path"})  # type: ignore[arg-type]
+    assert isinstance(event.rejected_fields, frozenset)
+    assert hash(event) == hash(
+        SecurityEvent(source=EventSource.CLOUD, rejected_fields=frozenset({"thumb_path"}))
+    )
+
+
+# ── de-duplication ───────────────────────────────────────────────────────────
+
+_P2P = SecurityEvent(
+    source=EventSource.P2P,
+    device_sn="camera-a",
+    msg_type=18,
+    event_type=3102,
+    event_time_ms=1_700_000_000_400,  # P2P trigger_time: true milliseconds
+    frame_cipher=FrameCipher.GCM,
+    thumb_path="/zx/Camera00/thumb.jpg",
+)
+_CLOUD = SecurityEvent(
+    source=EventSource.CLOUD,
+    device_sn="camera-a",
+    msg_type=18,
+    event_type=3102,
+    event_time_ms=1_700_000_000_000,  # FCM event_time: whole seconds
+    push_id="span-1",
+)
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_the_dedupe_key_is_second_granular_and_names_a_detection_not_its_kind() -> None:
+    assert _P2P.dedupe_key == _CLOUD.dedupe_key == "camera-a:1700000000:detection"
+    motion = dataclasses.replace(_P2P, event_type=DetectionType.MOTION)
+    assert motion.dedupe_key == _P2P.dedupe_key
+    doorbell = dataclasses.replace(_P2P, event_type=DetectionType.DOORBELL_PRESS)
+    assert doorbell.dedupe_key == "camera-a:1700000000:3103"
+    assert dataclasses.replace(_P2P, event_type=None).dedupe_key == "camera-a:1700000000:"
+    assert dataclasses.replace(_P2P, device_sn=None).dedupe_key is None
+    assert dataclasses.replace(_P2P, event_time_ms=None).dedupe_key is None
+
+
+def test_the_dedupe_key_is_the_unique_id_when_there_is_one() -> None:
+    p2p = dataclasses.replace(_P2P, unique_id="u-1")
+    cloud = dataclasses.replace(_CLOUD, unique_id="u-1", event_time_ms=1_700_000_003_300)
+    assert p2p.dedupe_key == cloud.dedupe_key == "unique:u-1:detection"
+    dedupe = EventDeduplicator()
+    assert dedupe.admit(cloud) is cloud
+    enrichment = dedupe.admit(p2p)  # a later second, still the same occurrence
+    assert enrichment is not None
+    assert enrichment.enriches
+    other = dataclasses.replace(p2p, unique_id="u-2")
+    assert dedupe.admit(other) is other  # another occurrence in the same second
+
+
+def test_a_unique_id_shared_by_two_kinds_is_two_occurrences() -> None:
+    # A detection reclassified under one unique_id is still one occurrence...
+    person = dataclasses.replace(_P2P, unique_id="u-1")
+    face = dataclasses.replace(_CLOUD, unique_id="u-1", event_type=DetectionType.IDENTITY_PERSON)
+    # ...but a press or a crying alert under that unique_id is an occurrence of its own.
+    press = dataclasses.replace(_P2P, unique_id="u-1", event_type=DetectionType.DOORBELL_PRESS)
+    crying = dataclasses.replace(_P2P, unique_id="u-1", event_type=DetectionType.CRYING)
+    dedupe = EventDeduplicator()
+    assert dedupe.admit(person) is person
+    face_copy = dedupe.admit(face)
+    assert face_copy is None or face_copy.enriches
+    assert dedupe.admit(press) is press
+    assert dedupe.admit(crying) is crying
+    assert dedupe.admit(dataclasses.replace(press, source=EventSource.CLOUD)) is None
+
+
+def test_the_cloud_copy_after_the_p2p_copy_is_dropped() -> None:
+    dedupe = EventDeduplicator()
+    assert dedupe.admit(_P2P) is _P2P
+    assert dedupe.admit(_CLOUD) is None
+    assert dedupe.admit(_P2P) is None
+    assert (dedupe.dropped_duplicates, dedupe.dropped_repeats) == (2, 0)
+
+
+def test_a_p2p_copy_with_new_media_after_the_cloud_copy_is_an_enrichment() -> None:
+    dedupe = EventDeduplicator()
+    assert dedupe.admit(_CLOUD) is _CLOUD
+    enrichment = dedupe.admit(_P2P)
+    assert enrichment == _P2P  # enriches is delivery metadata, not identity
+    assert enrichment is not None
+    assert enrichment.enriches
+    assert enrichment.thumb_path == _P2P.thumb_path
+    assert dedupe.admit(_P2P) is None  # no media the earlier copies lacked
+    crop = dataclasses.replace(_P2P, crop_path="/zx/Camera00/crop.jpg")
+    enriched = dedupe.admit(crop)
+    assert enriched is not None
+    assert enriched.enriches
+    assert dedupe.dropped_duplicates == 1
+
+
+def test_a_repeat_is_dropped_only_when_its_occurrence_was_seen() -> None:
+    dedupe = EventDeduplicator()
+    repeat = dataclasses.replace(_P2P, push_count=2)
+    assert dedupe.admit(repeat) is repeat  # its first copy was lost: the only copy
+    assert dedupe.admit(repeat) is None
+    assert (dedupe.dropped_repeats, dedupe.dropped_duplicates) == (1, 0)
+
+
+def test_station_events_and_events_without_a_key_are_always_admitted() -> None:
+    dedupe = EventDeduplicator()
+    alarm = dataclasses.replace(_P2P, msg_type=PushMessageType.ALARM, alarm_type=3)
+    stop = dataclasses.replace(alarm, alarm_type=AlarmStopSource.APP)  # same trigger_time
+    keyless = SecurityEvent(source=EventSource.CLOUD, msg_type=18)
+    for event in (alarm, stop, alarm, keyless, keyless):
+        assert dedupe.admit(event) is event
+    assert (dedupe.dropped_duplicates, dedupe.dropped_repeats) == (0, 0)
+
+
+def test_the_dedupe_key_is_the_session_without_a_unique_id() -> None:
+    first = dataclasses.replace(_CLOUD, session_id="s-1")
+    later = dataclasses.replace(first, event_time_ms=1_700_000_004_000, fetch_id="1a2b")
+    assert first.dedupe_key == later.dedupe_key == "session:camera-a:s-1:detection"
+    assert dataclasses.replace(first, unique_id="u-1").dedupe_key == "unique:u-1:detection"
+    assert dataclasses.replace(first, event_time_ms=None).dedupe_key == first.dedupe_key
+
+
+def _short(event_type: int | None = DetectionType.MOTION, **fields: Any) -> SecurityEvent:
+    """A short-key (``a`` 1) cloud push of camera-a."""
+    return SecurityEvent(
+        source=EventSource.CLOUD,
+        device_sn="camera-a",
+        msg_type=PushMessageType.SECURITY,
+        event_type=event_type,
+        event_time_ms=1_700_000_000_000,
+        **fields,
+    )
+
+
+@pytest.mark.parametrize(
+    ("event_type", "fetch_id", "person_name", "detection"),
+    [
+        (3101, None, None, DetectionType.MOTION),
+        (3102, None, None, DetectionType.PERSON),  # no face id: the station's verdict
+        (3101, "1a2b3c", None, DetectionType.PERSON),
+        (None, "1a2b3c", None, DetectionType.PERSON),
+        (3101, "3107", None, DetectionType.VEHICLE),
+        (3107, "1a2b3c", None, DetectionType.VEHICLE),
+        (3101, "3106", None, DetectionType.PET),
+        (3106, "1a2b3c", None, DetectionType.PET),
+        (3112, "1a2b3c", None, DetectionType.STRANGER_PERSON),
+        (3101, "1a2b3c", "Alice", DetectionType.IDENTITY_PERSON),
+        (3101, None, "Alice", DetectionType.IDENTITY_PERSON),
+        # a doorbell press stays a press, as the app's doorbell and lock pushes show it
+        (3103, "1a2b3c", None, DetectionType.DOORBELL_PRESS),
+        (3103, "3107", "Alice", DetectionType.DOORBELL_PRESS),
+        (None, None, None, None),
+    ],
+)
+def test_a_security_push_is_classified_as_the_eufy_app_names_it(
+    event_type: int | None,
+    fetch_id: str | None,
+    person_name: str | None,
+    detection: DetectionType | None,
+) -> None:
+    event = _short(event_type, fetch_id=fetch_id, person_name=person_name)
+    assert event.detection is detection
+    assert event.event_type == event_type  # the wire value stays
+    changed = detection is not None and detection != event_type
+    expected = PUSH_KIND_EVIDENCE if changed else (detection.evidence if detection else None)
+    assert event.detection_evidence == expected
+
+
+def test_a_motion_sensor_push_is_classified_as_the_eufy_app_names_it() -> None:
+    """Type 14 means motion without model or payload-field gating."""
+
+    event = SecurityEvent(
+        source=EventSource.CLOUD,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        msg_type=PushMessageType.MOTION_SENSOR,
+    )
+    assert event.detection is DetectionType.MOTION
+    assert event.detection_evidence == Evidence(
+        Support.DECLARED, "eufy app notification text of a msg_type 14 push"
+    )
+
+    other = SecurityEvent(
+        source=EventSource.CLOUD,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        msg_type=3,
+    )
+    assert other.detection is None
+
+
+def test_fetch_id_and_person_name_classify_only_a_security_push() -> None:
+    indoor = dataclasses.replace(_CLOUD, event_type=3101, fetch_id="1a2b3c", person_name="Al")
+    assert indoor.detection is DetectionType.MOTION
+
+
+@pytest.mark.parametrize(
+    ("fetch_id", "face_id"),
+    [
+        ("1a2b3c", 0x1A2B3C),
+        ("3107", None),
+        ("3106", None),
+        ("0", None),
+        ("ffffffffffffffff", None),  # past a signed 64-bit long
+        (None, None),
+    ],
+)
+def test_the_face_id_is_the_hex_fetch_id_unless_it_names_a_kind(
+    fetch_id: str | None, face_id: int | None
+) -> None:
+    event = _short(fetch_id=fetch_id)
+    assert event.face_id == face_id
+
+
+def test_a_later_push_that_names_a_face_enriches_the_motion_it_upgrades() -> None:
+    dedupe = EventDeduplicator()
+    motion = _short()
+    assert dedupe.admit(motion) is motion
+    person = dataclasses.replace(motion, fetch_id="1a2b3c")
+    upgraded = dedupe.admit(person)
+    assert upgraded is not None
+    assert upgraded.enriches
+    assert upgraded.detection is DetectionType.PERSON
+    assert dedupe.admit(person) is None  # nothing new
+    assert dedupe.admit(motion) is None  # less specific: adds nothing
+    named = dataclasses.replace(person, person_name="Alice")
+    identified = dedupe.admit(named)
+    assert identified is not None
+    assert identified.enriches
+    assert dedupe.dropped_duplicates == 2
+
+
+def test_a_kind_change_in_one_second_is_one_detection_enriched() -> None:
+    dedupe = EventDeduplicator()
+    motion = dataclasses.replace(_P2P, event_type=DetectionType.MOTION)
+    assert dedupe.admit(motion) is motion
+    person = dedupe.admit(_P2P)
+    assert person is not None
+    assert person.enriches
+    vehicle = dedupe.admit(dataclasses.replace(_P2P, event_type=DetectionType.VEHICLE))
+    assert vehicle is not None
+    assert vehicle.enriches  # another kind as specific as the person
+    assert dedupe.admit(motion) is None
+
+
+def test_pushes_of_one_session_are_one_detection() -> None:
+    dedupe = EventDeduplicator()
+    first = _short(session_id="s-1")
+    assert dedupe.admit(first) is first
+    later = dataclasses.replace(
+        first, event_time_ms=1_700_000_005_000, pic_url="https://example.invalid/p.jpg"
+    )
+    pictured = dedupe.admit(later)
+    assert pictured is not None
+    assert pictured.enriches  # a picture source the first push lacked
+    assert dedupe.admit(later) is None
+    other = dataclasses.replace(first, session_id="s-2")
+    assert dedupe.admit(other) is other
+
+
+def test_a_detection_is_keyed_by_its_session_and_a_press_by_its_own_time() -> None:
+    """A session spans one detection's pushes, but a doorbell can be pressed more than
+    once in it: a press is keyed by its device, its own event second and 3103."""
+    detection = dataclasses.replace(_P2P, session_id="s-1")
+    press = dataclasses.replace(detection, event_type=DetectionType.DOORBELL_PRESS)
+    assert detection.dedupe_key == "session:camera-a:s-1:detection"
+    assert press.dedupe_key == "camera-a:1700000000:3103"
+
+
+# A doorbell ring seconds after a face detection of the same doorbell: live on an E340
+# (T8214) on a HomeBase 3, the ring came 6 s and 62 s after the 3102, in its session.
+_FACE = SecurityEvent(
+    source=EventSource.P2P,
+    device_sn="doorbell-a",
+    msg_type=18,
+    event_type=DetectionType.PERSON,
+    event_time_ms=1_700_000_000_000,
+    frame_cipher=FrameCipher.GCM,
+    push_count=1,
+)
+_RING = dataclasses.replace(
+    _FACE, event_type=DetectionType.DOORBELL_PRESS, event_time_ms=1_700_000_006_000
+)
+
+
+@pytest.mark.parametrize(
+    ("face_fields", "ring_fields", "ring_after"),
+    [
+        pytest.param({}, {}, 6.0, id="A-no-ids"),
+        pytest.param({"session_id": "s-1"}, {"session_id": "s-2"}, 6.0, id="B-other-session"),
+        pytest.param({"session_id": "s-1"}, {"session_id": "s-1"}, 6.0, id="C-same-session"),
+        pytest.param(
+            {"session_id": "s-1"},
+            {"session_id": "s-1", "thumb_path": "/zx/Camera00/snapshort.jpg"},
+            6.0,
+            id="D-same-session-new-media",
+        ),
+        pytest.param({"session_id": "s-1"}, {"session_id": "s-1"}, 62.0, id="E-same-session-62s"),
+    ],
+)
+def test_a_ring_after_a_face_detection_is_delivered_as_a_new_occurrence(
+    face_fields: dict[str, Any], ring_fields: dict[str, Any], ring_after: float
+) -> None:
+    clock = _Clock()
+    dedupe = EventDeduplicator(clock=clock)
+    face = dataclasses.replace(_FACE, **face_fields)
+    assert dedupe.admit(face) is face
+    clock.now = ring_after
+    ring = dataclasses.replace(
+        _RING, event_time_ms=1_700_000_000_000 + int(ring_after * 1000), **ring_fields
+    )
+    admitted = dedupe.admit(ring)
+    assert admitted is ring  # the ring itself, never dropped
+    assert not admitted.enriches  # nor an enrichment, which the integration fires nothing for
+    assert dedupe.dropped_duplicates == 0
+    assert dedupe.admit(ring) is None  # its own second copy is still a duplicate
+    assert dedupe.dropped_duplicates == 1
+
+
+@pytest.mark.parametrize("gap", [60.0, 3.0], ids=["60s-apart", "3s-apart"])
+def test_every_press_in_a_detections_session_rings(gap: float) -> None:
+    """3102, then 3103, then another 3103 ``gap`` seconds later, all in one session: both
+    presses are delivered as themselves (Home Assistant fires one event per device event)."""
+    clock = _Clock()
+    dedupe = EventDeduplicator(clock=clock)
+    face = dataclasses.replace(_FACE, session_id="s-1")
+    assert dedupe.admit(face) is face
+    clock.now = 6.0
+    first = dataclasses.replace(_RING, session_id="s-1")
+    clock.now = 6.0 + gap
+    second = dataclasses.replace(first, event_time_ms=1_700_000_006_000 + int(gap * 1000))
+    for press in (first, second):
+        admitted = dedupe.admit(press)
+        assert admitted is press
+        assert not admitted.enriches
+    assert dedupe.dropped_duplicates == 0
+
+
+_PRESS_INNER: dict[str, Any] = {
+    "msg_type": 18,
+    "event_type": 3103,
+    "device_sn": "doorbell-a",
+    "station_sn": "station-a",
+    "channel": 0,
+    "trigger_time": 1_700_000_006_123,
+    "create_time": 1_700_000_006_123,
+    "session_id": "s-1",
+    "push_count": 1,
+}
+
+
+def _press_now() -> int:
+    return 1_700_000_010_000
+
+
+def _press_copies() -> tuple[SecurityEvent, SecurityEvent]:
+    """One press as both channels deliver it: the P2P cmd 2037 frame, and the FCM message
+    whose inner payload is the same object, with an outer event_time about 3 s later."""
+    local = decode_camera_push(
+        {"cmd": 2037, "payload": json.dumps(_PRESS_INNER)},
+        station_sn="station-a",
+        frame_cipher=FrameCipher.GCM,
+        now_ms=_press_now,
+    )
+    assert local is not None
+    cloud = decode_push(
+        {
+            "payload": base64.b64encode(json.dumps(_PRESS_INNER).encode()).decode(),
+            "event_time": "1700000009",
+            "station_sn": "station-a",
+            "device_sn": "doorbell-a",
+            "span_id": "span-press",
+        },
+        now_ms=_press_now,
+    )
+    return local, cloud
+
+
+def test_both_channels_copies_of_one_press_share_a_key() -> None:
+    local, cloud = _press_copies()
+    assert local.detection is cloud.detection is DetectionType.DOORBELL_PRESS
+    assert local.event_time_ms == cloud.event_time_ms == 1_700_000_006_123
+    assert local.dedupe_key == cloud.dedupe_key
+
+
+@pytest.mark.parametrize("local_first", [True, False], ids=["local-first", "cloud-first"])
+def test_both_channels_copies_of_one_press_are_delivered_once(local_first: bool) -> None:
+    local, cloud = _press_copies()
+    dedupe = EventDeduplicator()
+    copies = (local, cloud) if local_first else (cloud, local)
+    delivered = [e for e in map(dedupe.admit, copies) if e is not None and not e.enriches]
+    assert delivered == [copies[0]]
+
+
+@pytest.mark.parametrize(
+    ("fields", "sources"),
+    [
+        ({"fetch_id": "1a2b3c", "pic_url": "https://example.invalid/p.jpg"},
+         (PushPictureSource.FACE, PushPictureSource.PIC_URL)),
+        ({"pic_url": "/zx/hdd_data0/Camera00/snapshort.jpg"}, (PushPictureSource.PIC_URL,)),
+        ({"fetch_id": "3106", "pic_url": "ftp://example.invalid/p.jpg"}, ()),
+        ({}, ()),
+    ],
+)  # fmt: skip
+def test_a_push_names_its_fetchable_pictures_face_first(
+    fields: dict[str, Any], sources: tuple[PushPictureSource, ...]
+) -> None:
+    assert _short(**fields).picture_sources == sources
+
+
+# ── guard-mode ordering ──────────────────────────────────────────────────────
+
+_NOW_MS = 1_789_130_470_000
+_OTHER_STATION_SN = "T8030P2000000002"
+
+
+def _guard_push(
+    at_ms: int, *, station: str = SYNTHETIC.station_sn, source: EventSource = EventSource.CLOUD
+) -> SecurityEvent:
+    return SecurityEvent(
+        source=source, station_sn=station, msg_type=9, guard_mode=1, event_time_ms=at_ms
+    )
+
+
+def _tracker() -> GuardModeTracker:
+    return GuardModeTracker(now_ms=lambda: _NOW_MS)
+
+
+def test_stale_and_out_of_order_guard_pushes_are_dropped() -> None:
+    tracker = _tracker()
+    admitted = [
+        tracker.admit_push(_guard_push(_NOW_MS - (GUARD_PUSH_MAX_AGE_SECONDS + 60) * 1000)),
+        tracker.admit_push(_guard_push(_NOW_MS - 10_000)),
+        tracker.admit_push(_guard_push(_NOW_MS - 60_000)),  # older than the one applied
+        tracker.admit_push(_guard_push(_NOW_MS - 60_000, station=_OTHER_STATION_SN)),  # own order
+    ]
+    assert admitted == [False, True, False, True]
+
+
+def test_guard_pushes_are_ordered_in_whole_seconds() -> None:
+    tracker = _tracker()
+    p2p_ms = _NOW_MS - 2_300
+    assert tracker.admit_push(_guard_push(p2p_ms, source=EventSource.P2P))
+    cloud_ms = p2p_ms // 1000 * 1000  # the cloud copy of the same change: whole seconds
+    assert tracker.admit_push(_guard_push(cloud_ms))
+    assert tracker.stamps == {SYNTHETIC.station_sn: p2p_ms}  # a stamp never moves back
+    assert not tracker.admit_push(_guard_push(cloud_ms - 1))
+
+
+def test_a_report_orders_the_pushes_after_it() -> None:
+    tracker = _tracker()
+    tracker.note_report(SYNTHETIC.station_sn)
+    slack_ms = GUARD_REPORT_SLACK_SECONDS * 1000
+    assert tracker.stamps == {SYNTHETIC.station_sn: _NOW_MS - slack_ms}
+    assert not tracker.admit_push(_guard_push(_NOW_MS - slack_ms - 1000))  # an earlier change
+    assert tracker.admit_push(_guard_push(_NOW_MS - 1000))  # the push for the reported change
+
+
+def test_a_guard_push_without_a_time_is_admitted_and_stamps_nothing() -> None:
+    tracker = _tracker()
+    assert tracker.admit_push(
+        SecurityEvent(source=EventSource.CLOUD, station_sn=SYNTHETIC.station_sn, guard_mode=1)
+    )
+    assert tracker.stamps == {}
+
+
+def test_a_mode_is_a_change_only_when_the_pair_differs() -> None:
+    tracker = _tracker()
+    station = SYNTHETIC.station_sn
+    assert tracker.changed(station, GuardMode.HOME, GuardMode.HOME)
+    assert not tracker.changed(station, 1, 1)  # the same codes
+    assert tracker.changed(station, GuardMode.AWAY, GuardMode.AWAY)
+    assert tracker.changed(_OTHER_STATION_SN, GuardMode.AWAY, GuardMode.AWAY)
+    # a schedule boundary moves only the effective mode: one change per boundary
+    assert tracker.changed(station, GuardMode.SCHEDULE, GuardMode.AWAY)
+    assert tracker.changed(station, GuardMode.SCHEDULE, GuardMode.HOME)
+    assert not tracker.changed(station, GuardMode.SCHEDULE, GuardMode.HOME)
+
+
+def test_the_effective_mode_of_a_push() -> None:
+    tracker = _tracker()
+    station = SYNTHETIC.station_sn
+    assert tracker.active_mode(station, GuardMode.SCHEDULE, 1) is GuardMode.HOME  # pushed
+    assert tracker.active_mode(station, GuardMode.AWAY, None) is GuardMode.AWAY
+    assert tracker.active_mode(station, GuardMode.SCHEDULE, None) is None  # nothing known
+    tracker.changed(station, GuardMode.SCHEDULE, GuardMode.DISARMED)
+    assert tracker.active_mode(station, GuardMode.SCHEDULE, None) is GuardMode.DISARMED
+
+
+# ── alarm lifecycle ───────────────────────────────────────────────────────────
+
+
+def _alarm_push(
+    alarm_type: int, at_ms: int | None, *, cipher: FrameCipher | None = None
+) -> SecurityEvent:
+    return SecurityEvent(
+        source=EventSource.CLOUD if cipher is None else EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        channel=1,
+        msg_type=PushMessageType.ALARM,
+        alarm_type=alarm_type,
+        event_time_ms=at_ms,
+        frame_cipher=cipher,
+    )
+
+
+def _utc(ms: int) -> datetime:
+    return datetime.fromtimestamp(ms / 1000, UTC)
+
+
+def _p2p_alarm(alarming: bool) -> AlarmChanged:
+    return AlarmChanged(station_sn=SYNTHETIC.station_sn, alarming=alarming, source=EventSource.P2P)
+
+
+class _MsClock:
+    def __init__(self) -> None:
+        self.now = _NOW_MS
+
+    def __call__(self) -> int:
+        return self.now
+
+
+def test_an_alarm_on_both_channels_is_one_start_and_one_end() -> None:
+    clock = _MsClock()
+    alarms = AlarmTracker(now_ms=clock)
+    assert alarms.report(_p2p_alarm(True))
+    assert alarms.alarming(SYNTHETIC.station_sn)
+    assert alarms.push(_alarm_push(3, _NOW_MS - 20)) is None  # its cloud copy
+    assert alarms.push(_alarm_push(25, _NOW_MS - 10)) is None  # the siren's
+    clock.now += 12_000
+    assert alarms.report(_p2p_alarm(False))  # stopped from the app
+    assert not alarms.report(_p2p_alarm(False))
+    assert alarms.push(_alarm_push(AlarmStopSource.APP, clock.now - 5)) is None
+    assert alarms.push(_alarm_push(3, _NOW_MS + 300)) is None  # a late trigger copy
+    assert not alarms.alarming(SYNTHETIC.station_sn)
+    assert alarms.alarming(_OTHER_STATION_SN) is False
+
+
+def test_a_cloud_only_alarm() -> None:
+    clock = _MsClock()
+    alarms = AlarmTracker(now_ms=clock)
+    started = alarms.push(_alarm_push(25, _NOW_MS - 1_000))
+    assert started == AlarmChanged(
+        station_sn=SYNTHETIC.station_sn,
+        alarming=True,
+        source=EventSource.CLOUD,
+        channel=1,
+        event_type=25,
+        event_time=_utc(_NOW_MS - 1_000),  # the push's own time
+    )
+    assert started.at == _utc(_NOW_MS)  # when the tracker saw it
+    clock.now += 5_000
+    stopped = alarms.push(_alarm_push(AlarmStopSource.KEYPAD, _NOW_MS))
+    assert stopped is not None
+    assert (stopped.alarming, stopped.stop_source) == (False, AlarmStopSource.KEYPAD)
+    assert (stopped.at, stopped.event_time) == (_utc(clock.now), _utc(_NOW_MS))
+    untimed = alarms.push(_alarm_push(3, None))  # no time: now
+    assert untimed is not None
+    assert untimed.event_time is None
+    clock.now += 1_000
+    disarm = alarms.disarmed(SYNTHETIC.station_sn, EventSource.CLOUD)
+    assert disarm == AlarmChanged(
+        station_sn=SYNTHETIC.station_sn, alarming=False, source=EventSource.CLOUD
+    )
+    assert (disarm.at, disarm.event_time) == (_utc(clock.now), None)
+    assert alarms.disarmed(SYNTHETIC.station_sn, EventSource.CLOUD) is None
+
+
+def test_an_alarm_change_built_without_a_time_is_stamped_now_in_utc() -> None:
+    before = datetime.now(UTC)
+    change = _p2p_alarm(True)
+    assert change.at.tzinfo is UTC
+    assert before <= change.at <= datetime.now(UTC)
+    assert change == dataclasses.replace(change, at=before - timedelta(days=1))  # not compared
+
+
+@pytest.mark.parametrize(
+    "push",
+    [
+        _alarm_push(3, _NOW_MS - (ALARM_PUSH_MAX_AGE_SECONDS + 1) * 1000),  # a redelivery
+        _alarm_push(3, _NOW_MS, cipher=FrameCipher.ECB),  # forgeable
+        dataclasses.replace(_alarm_push(3, _NOW_MS), msg_type=PushMessageType.ALARM_DELAY),
+        dataclasses.replace(_alarm_push(3, _NOW_MS), msg_type=PushMessageType.ARMING),
+        dataclasses.replace(_alarm_push(3, _NOW_MS), station_sn=None),
+    ],
+)
+def test_pushes_that_move_no_alarm(push: SecurityEvent) -> None:
+    alarms = AlarmTracker(now_ms=lambda: _NOW_MS)
+    assert alarms.push(push) is None
+    assert not alarms.alarming(SYNTHETIC.station_sn)
+
+
+def test_persisted_stamps_merge_forward_and_skip_malformed_entries() -> None:
+    tracker = _tracker()
+    tracker.admit_push(_guard_push(_NOW_MS - 1000))
+    tracker.load(
+        {
+            SYNTHETIC.station_sn: _NOW_MS - 5000,
+            _OTHER_STATION_SN: _NOW_MS - 7000,
+            "b": True,
+            "s": "1",
+        }
+    )
+    tracker.load([["not", "a mapping"]])
+    assert tracker.stamps == {
+        SYNTHETIC.station_sn: _NOW_MS - 1000,
+        _OTHER_STATION_SN: _NOW_MS - 7000,
+    }
+
+
+def test_a_key_is_forgotten_after_max_age_or_when_the_ring_is_full() -> None:
+    clock = _Clock()
+    dedupe = EventDeduplicator(max_entries=2, max_age=10.0, clock=clock)
+    assert dedupe.admit(_P2P) is _P2P
+    clock.now = 9.9
+    assert dedupe.admit(_P2P) is None
+    clock.now = 10.0
+    assert dedupe.admit(_P2P) is _P2P
+    for event_type in (DetectionType.VEHICLE, DetectionType.DOG):
+        dedupe.admit(dataclasses.replace(_P2P, event_type=event_type))
+    assert dedupe.admit(_P2P) is _P2P  # the oldest key made room
+
+
+@pytest.mark.parametrize("limits", [{"max_entries": 0}, {"max_age": 0.0}])
+def test_the_ring_limits_must_be_positive(limits: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="positive"):
+        EventDeduplicator(**limits)
+
+
+# HomeBase 2 native .dat paths used by history rows and push trigger frames.
+
+
+def test_existing_zxvideo_path_is_preserved() -> None:
+    assert is_station_recording_path(f"{MEDIA_PATH_PREFIX}record{RECORDING_SUFFIX}")
+
+
+@pytest.mark.parametrize("camera", ["00", "03", "05", "99"])
+def test_homebase2_recording_path(camera: str) -> None:
+    assert is_station_recording_path(f"/media/mmcblk0p1/Camera{camera}/20310203112233.dat")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        None,
+        9,
+        "",
+        "/media/mmcblk0p1/Camera05/../20310203112233.dat",
+        "/media/mmcblk0p1/Camera05/20310203112233.dat/another",
+        "/media/mmcblk0p1/Camera5/20310203112233.dat",
+        "/media/mmcblk0p1/Camera005/20310203112233.dat",
+        "/media/mmcblk0p1/Camera05/2031020311223.dat",
+        "/media/mmcblk0p1/Camera05/20310203112233.mp4",
+        "/media/mmcblk0p1/CameraAB/20310203112233.dat",
+        "/media/mmcblk0p1/Camera05/203102031122334.dat",
+        "/media/mmcblk0p1/video/20310203112233.dat",
+        "/media/mmcblk0p1/Camera05/2031020311223é.dat",
+        "/media/mmcblk0p1/Camera05/20310203112233.dat\n",
+        "/media/sda1/Camera05/20310203112233.dat",
+    ],
+)
+def test_reject_other_homebase2_shapes(path: object) -> None:
+    assert not is_station_recording_path(path)
+
+
+@pytest.mark.parametrize("camera", ["00", "05", "12", "99"])
+@pytest.mark.parametrize("prefix", ["A123", "F001", "z987"])
+def test_homebase2_doorbell_prefixed_recording_path(camera: str, prefix: str) -> None:
+    assert is_station_recording_path(f"/media/mmcblk0p1/Camera{camera}/{prefix}_20310203112233.dat")
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "1234_20310203112233.dat",  # prefix must start with a letter
+        "A12_20310203112233.dat",
+        "A1234_20310203112233.dat",
+        "A123-20310203112233.dat",
+        "A123_2031020311223.dat",
+        "A123_203102031122332.dat",
+        "A123_20310203112233.mp4",
+        "A123_20310203112233.dat/extra",
+        "../A123_20310203112233.dat",
+        "A123_20310203112233.dat\n",
+        "A12é_20310203112233.dat",
+    ],
+)
+def test_reject_bad_doorbell_recording_filename(filename: str) -> None:
+    assert not is_station_recording_path(f"/media/mmcblk0p1/Camera05/{filename}")
+
+
+def test_a_guard_mode_change_is_a_report_unless_named_a_push() -> None:
+    event = GuardModeChanged(
+        station_sn=SYNTHETIC.station_sn, mode=GuardMode.HOME, source=EventSource.P2P
+    )
+    assert event.origin is GuardModeOrigin.REPORT

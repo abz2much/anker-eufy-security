@@ -1,0 +1,360 @@
+{
+ "battery": [
+  {
+   "levels": {
+    "0": null,
+    "255": null
+   },
+   "param": 1101
+  }
+ ],
+ "lock": {
+  "contexts": {
+   "standalone": 6000
+  },
+  "param": 1912
+ },
+ "product_code": "T85P0",
+ "schema_version": 3,
+ "settings": {
+  "backup_battery_level": {
+   "access": "ro",
+   "default": " 4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power"
+  },
+  "backup_battery_value": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "page": "SLPowerDuoPowerSupplySystemScreen",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "battery_level": {
+   "access": "ro",
+   "default": " 4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power"
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "100",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_backup_battery_type": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Lithium Battery",
+    "1": "Dry Battery"
+   },
+   "read": null,
+   "role": "diagnostic",
+   "section": "power",
+   "values": [
+    0,
+    1
+   ]
+  },
+  "device_is_battery_device": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "page"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_name": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1217
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_power_saving_mode": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 6063
+   },
+   "role": "setting",
+   "section": "power"
+  },
+  "device_silent_ota_switch": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 6287
+   },
+   "role": "setting",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_text_event_data_type": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_wifi_signal_strength": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "is_support_live_entry_open_smart_lock": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "is_support_mqtt": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "is_support_silent_ota_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_add_fingerprint_nums": {
+   "access": "ro",
+   "default": "8",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_auto_lock_type": {
+   "access": "ro",
+   "default": "3",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_calibrate_ui_show_type": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_connect_to_wifi_bridge": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "smart_lock_get_event_type": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_integrate_with_doorbell_or_camera": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_is_support_new_schedule_ui": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_is_support_one_time_user": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_is_support_temporary_pw": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_notification_locked_switch": {
+   "access": "ro",
+   "default": "true",
+   "kind": "other",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
+  "smart_lock_notification_switch": {
+   "access": "ro",
+   "default": "true",
+   "kind": "other",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications"
+  },
+  "smart_lock_notification_unlocked_switch": {
+   "access": "ro",
+   "default": "true",
+   "kind": "other",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
+  "smart_lock_one_touch_locking_type": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_onoff_status": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler rejects the probed values",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card"
+  },
+  "smart_lock_scramble_password_type": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_set_timezone": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "system"
+  },
+  "smart_lock_setting_manage_access": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T85P0Handle.mix.js",
+  "handler_date": "2026-07-09",
+  "td_version": 28
+ }
+}

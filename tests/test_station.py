@@ -1,0 +1,6519 @@
+from __future__ import annotations
+
+import asyncio
+import base64
+import dataclasses
+import functools
+import json
+import logging
+import math
+import time
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+import anker_eufy_security.devices.ptz as devices_ptz
+import anker_eufy_security.p2p.session as session_mod
+import anker_eufy_security.station as station_mod
+import anker_eufy_security.station.ptz as station_ptz
+from anker_eufy_security import MediumState
+from anker_eufy_security._logging import redact_serial
+from anker_eufy_security.cloud.models import CloudDevice
+from anker_eufy_security.devices import model_settings
+from anker_eufy_security.devices._live_open_data import LIVE_OPEN
+from anker_eufy_security.devices._ptz_data import PTZ
+from anker_eufy_security.devices._webrtc_routing_data import ROUTE_PROPERTIES
+from anker_eufy_security.devices.capabilities import (
+    PTZ_ACTION_NEEDS,
+    PTZ_ACTIONS,
+    Capability,
+    DeviceProfile,
+)
+from anker_eufy_security.devices.live_open import NVR_OPENS, LiveOpen, has_live_open, live_open
+from anker_eufy_security.devices.live_view import (
+    LENS_LIST_PARAM,
+    Lens,
+    LensReport,
+    LensSource,
+    LensView,
+)
+from anker_eufy_security.devices.model_settings import (
+    PARENTLESS_ONLY,
+    SdStatusGroups,
+    SettingMeaning,
+    bundled_codes,
+    mode_table_settings,
+    settings_of,
+    sort_settings,
+)
+from anker_eufy_security.devices.ptz import ptz_form
+from anker_eufy_security.devices.recipes import (
+    MAX_PRESET_SLOTS,
+    PARENT_CONNECT_TYPES,
+    ConnectType,
+    PanTilt,
+    PresetPosition,
+    PtzAction,
+    Recipe,
+    pan_tilt,
+    set_picture_zoom,
+)
+from anker_eufy_security.devices.sections import MODES_SECTION
+from anker_eufy_security.devices.settings import Scope
+from anker_eufy_security.devices.station_config_support import StationFeature
+from anker_eufy_security.devices.support import Evidence, Support
+from anker_eufy_security.devices.timezones import encode_zone, zone_ids
+from anker_eufy_security.devices.types import MODELS, DeviceKind
+from anker_eufy_security.events import (
+    CameraBusyChanged,
+    DevicesChanged,
+    Event,
+    EventSource,
+    ParamChanged,
+    PresetsChanged,
+    SecurityEvent,
+    StationStateChanged,
+    ZoomChanged,
+)
+from anker_eufy_security.exceptions import (
+    AccountRejectedError,
+    CameraWakeError,
+    CommandNotAppliedError,
+    CommandRejectedError,
+    CommandUnsupportedError,
+    CommunicationError,
+    ConfigChangedError,
+    DeviceBusyError,
+    DeviceTimeoutError,
+    LiveStreamLimitError,
+    PresetSlotsFullError,
+    PtzActionUnsupportedError,
+    RecordNotFoundError,
+    StationUnreachableError,
+    StillNotWrittenError,
+    UnsupportedError,
+)
+from anker_eufy_security.images import (
+    HEVC_CONTENT_TYPE,
+    JPEG_CONTENT_TYPE,
+    CameraImage,
+    ImageSource,
+)
+from anker_eufy_security.models import STATION_CHANNEL, GuardMode, ValueSource
+from anker_eufy_security.network import HostSource
+from anker_eufy_security.p2p import session as session_module
+from anker_eufy_security.p2p.did import static_key
+from anker_eufy_security.p2p.media import (
+    MediaFrame,
+    MediaKeyType,
+    MediaKind,
+    StillFormat,
+    VideoCodec,
+)
+from anker_eufy_security.p2p.messages import HISTORY_RECORD_COUNTER, STANDALONE_RECEIPT_LEN
+from anker_eufy_security.p2p.params import ParamDump
+from anker_eufy_security.p2p.session import (
+    PARAM_SETTLE,
+    CommandOutcome,
+    P2PCredentials,
+    RecipeReply,
+    StationSession,
+)
+from anker_eufy_security.p2p.session.media_stream import MediaStream
+from anker_eufy_security.p2p.xzyh import FrameType
+from anker_eufy_security.station import (
+    Station,
+    StationState,
+    _still_time,
+    station_block_aliases,
+    station_channels,
+)
+from anker_eufy_security.storage import MemoryStore, SessionCache
+from anker_eufy_security.testing import SYNTHETIC
+from anker_eufy_security.testing.station import (
+    MEDIA_GOP,
+    MEDIA_KEYFRAME,
+    MEDIA_RECORDING_PFRAME,
+    FakeStation,
+    synthetic_hub_storage,
+    v1_still,
+)
+from tests.test_station_config import _cloud_entry, mode_list
+
+STATION = CloudDevice(
+    device_sn=SYNTHETIC.station_sn,
+    device_type=18,
+    name="Home Base",
+    p2p_did=SYNTHETIC.did,
+    main_sw_version="3.8.7.4",
+)
+CAMERA = CloudDevice(
+    device_sn=SYNTHETIC.camera_sn,
+    device_type=19,
+    name="Front",
+    station_sn=SYNTHETIC.station_sn,
+    channel=0,
+)
+
+
+@pytest.fixture
+async def fake() -> AsyncIterator[FakeStation]:
+    station = FakeStation()
+    station.params[255][1224] = "63"
+    await station.start()
+    yield station
+    station.stop()
+
+
+@pytest.fixture
+async def station(fake: FakeStation) -> AsyncIterator[Station]:
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(
+        SYNTHETIC.station_sn, credentials, host="127.0.0.1", port=fake.discovery_port
+    )
+    st = Station(STATION, session, sub_devices=[CAMERA])
+    yield st
+    await st.async_close()
+
+
+async def test_update_builds_a_snapshot(station: Station, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert station.channels == {0}
+    await station.session.async_connect()
+    # Returns once the camera's channel reported, not after the settle time.
+    monkeypatch.setattr(session_module, "PARAM_SETTLE", 30.0)
+    async with asyncio.timeout(10.0):
+        state = await station.async_update()
+    assert state.guard_mode is GuardMode.DISARMED
+    assert state.firmware == "3.8.7.4"
+    camera = state.devices[0]
+    assert (camera.serial, camera.name, camera.battery, camera.rssi) == (
+        SYNTHETIC.camera_sn,
+        "Front",
+        87,
+        -52,
+    )
+    assert station.model is not None
+    assert station.model.name.startswith("HomeBase 3")
+
+
+async def test_state_carries_the_selected_and_the_effective_mode(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.params[255][1224] = "1"
+    assert (await station.async_update()).active_mode is GuardMode.HOME  # no 1151: the same
+    fake.params[255] |= {1224: "2", 1151: "63"}
+    state = await station.async_update()
+    assert (state.guard_mode, state.active_mode) == (GuardMode.SCHEDULE, GuardMode.DISARMED)
+
+
+async def test_reported_off_is_a_disarm(station: Station, fake: FakeStation) -> None:
+    fake.params[255][1224] = "6"
+    state = await station.async_update()
+    assert state.guard_mode is GuardMode.OFF
+    assert state.guard_mode.is_disarmed
+
+
+async def test_connected_follows_the_connection_events(station: Station) -> None:
+    before = station.connected
+    await station.async_update()
+    up = station.connected
+    error = station.last_error
+    await station.async_close()
+    assert (before, up, station.connected) == (False, True, False)
+    assert error is None
+
+
+async def test_stats_are_json_safe_and_carry_no_identifier(
+    station: Station, fake: FakeStation
+) -> None:
+    await station.async_update()
+    fake.push_camera_event()
+    async with asyncio.timeout(3):
+        while not station.stats().events_by_type:
+            await asyncio.sleep(0.02)
+    text = json.dumps(dataclasses.asdict(station.stats()))
+    for identifier in (
+        SYNTHETIC.station_sn,
+        SYNTHETIC.camera_sn,
+        SYNTHETIC.did,
+        SYNTHETIC.account_id,
+        SYNTHETIC.station_ip,
+        "127.0.0.1",
+    ):
+        assert identifier not in text
+
+
+async def test_guard_mode_accepts_names(station: Station, fake: FakeStation) -> None:
+    assert await station.async_set_guard_mode("home") is GuardMode.HOME
+    assert fake.guard_mode == GuardMode.HOME
+    # The HomeBase's own form: its paired camera's model (a bare-1224 handler) is no input.
+    assert fake.received[-1]["payload"]["mode_type"] == GuardMode.HOME
+    assert fake.ecb_received == []
+
+
+# ── settings: writes ──────────────────────────────────────────────────────────────
+
+CAMERA_CH1 = dataclasses.replace(CAMERA, channel=1)
+
+
+async def _child_station(fake: FakeStation, camera: CloudDevice) -> Station:
+    """A T8030 with ``camera`` paired on channel 1 (the fake's camera block moved
+    there); settings writes answered."""
+    fake.params[1] = fake.params.pop(0)
+    fake.reply_to_settings = True
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(
+        SYNTHETIC.station_sn, credentials, host="127.0.0.1", port=fake.discovery_port
+    )
+    st = Station(STATION, session, sub_devices=[camera])
+    await st.async_update()
+    return st
+
+
+@pytest.fixture
+async def child(fake: FakeStation) -> AsyncIterator[Station]:
+    """A T8030 with the synthetic T8160 paired on channel 1; settings writes answered."""
+    st = await _child_station(fake, CAMERA_CH1)
+    yield st
+    await st.async_close()
+
+
+@pytest.fixture
+async def paired_t8170(fake: FakeStation) -> AsyncIterator[Station]:
+    """A T8030 with a T8170 paired on channel 1; settings writes answered."""
+    st = await _child_station(fake, dataclasses.replace(CAMERA_CH1, device_sn=_T8170_SN))
+    yield st
+    await st.async_close()
+
+
+async def test_a_write_takes_the_view_mode_the_device_reports(
+    paired_t8170: Station, fake: FakeStation
+) -> None:
+    """The T8170's 2731 write carries ``mode`` = the camera's 6243, as the app sends it."""
+    fake.params[1][6243] = "12"
+    await paired_t8170.async_update()
+    await paired_t8170.async_set_setting("record_resolution", 1, device_sn=_T8170_SN)
+    last = fake.received[-1]
+    assert (last["cmd"], last["mChannel"]) == (2731, 1)
+    assert last["payload"] == {"quality": 3, "mode": 12, "primary_view": 0}
+
+
+async def test_a_snooze_write_is_the_json_text_frame_on_the_device_s_channel(
+    paired_t8170: Station, fake: FakeStation
+) -> None:
+    """1271 goes out as the eufy app sends it: a JSON-text frame of its own type, the
+    device's channel in the header, the owner's account id first in the body."""
+    outcome = await paired_t8170.async_set_setting("device_snooze_time", 0, device_sn=_T8170_SN)
+    body = b'{"account_id":"%s","snooze_time":1800}' % fake.account_id.encode()
+    assert fake.json_frames_received[-1] == (1271, 1, body)
+    assert all(r["cmd"] != 1271 for r in fake.received)
+    assert outcome is CommandOutcome.APPLIED
+
+
+async def test_a_json_text_write_without_a_receipt_is_delivered_not_applied(
+    paired_t8170: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_mod, "COMMAND_TIMEOUT", 0.3)
+    fake.unanswered_commands = {1271}
+    outcome = await paired_t8170.async_set_setting("device_snooze_time", 0, device_sn=_T8170_SN)
+    assert fake.json_frames_received[-1][:2] == (1271, 1)
+    assert outcome is CommandOutcome.DELIVERED
+
+
+async def test_a_floodlight_s_light_writes_go_out_in_its_screen_s_frames(
+    fake: FakeStation,
+) -> None:
+    """A T8420 on channel 1: night vision as the eight-byte channel + value frame, the
+    schedule as a JSON-text frame on header channel 255 with the owner id, dusk to dawn
+    as a string frame whose number is the switch."""
+    serial = "T8420P0000000000"
+    st = await _child_station(fake, dataclasses.replace(CAMERA_CH1, device_sn=serial))
+    try:
+        await st.async_set_setting("nightvision_type", True, device_sn=serial)
+        assert fake.ecb_received[-1] == (1013, 1, 1)
+        assert fake.ecb_bodies[-1][:8] == bytes([1, 0, 0, 0, 1, 0, 0, 0])
+        entry = {"cross_day": 0, "enable": 1, "end_h": 8, "end_m": 0, "start_h": 7,
+                 "start_m": 0, "week": [{"day": 2}]}  # fmt: skip
+        value = {"schedules": {"loop": [entry]}}
+        await st.async_set_setting("ambient_light_schedule_config", value, device_sn=serial)
+        ftype, header, body = fake.json_frames_received[-1]
+        assert (ftype, header) == (1404, 0xFF)
+        assert json.loads(body) == {
+            "account_id": fake.account_id,
+            "schedules": {"loop": [{**entry, "interval": 0}]},
+        }
+        dusk = {"enable": 1, "lat": "1.5", "lng": "2.5"}
+        await st.async_set_setting(
+            "ambient_light_schedule_sunset_to_sunrise", dusk, device_sn=serial
+        )
+        assert fake.string_commands_received[-1] == (1414, 1, '{"lat": "1.5","lng": "2.5"}')
+        assert fake.string_numbers[-1] == 1
+    finally:
+        await st.async_close()
+
+
+async def test_a_write_reads_a_view_mode_the_session_lacks(
+    paired_t8170: Station, fake: FakeStation
+) -> None:
+    fake.params[1][6243] = "0"  # reported only after the session's last dump
+    await paired_t8170.async_set_setting("record_resolution", 2, device_sn=_T8170_SN)
+    assert fake.received[-1]["payload"] == {"quality": 2, "mode": 0, "primary_view": 0}
+
+
+async def test_a_write_whose_view_mode_is_not_reported_sends_nothing(
+    paired_t8170: Station, fake: FakeStation
+) -> None:
+    fake.params[1].pop(6243, None)
+    sent = len(fake.received)
+    with pytest.raises(CommandNotAppliedError, match="parameter 6243"):
+        await paired_t8170.async_set_setting("record_resolution", 1, device_sn=_T8170_SN)
+    assert all(r["cmd"] != 2731 for r in fake.received[sent:])
+
+
+def _cached(station: Station, channel: int, param: int) -> str | None:
+    state = station.state
+    assert state is not None
+    block = state.params if channel == STATION_CHANNEL else state.devices[channel].params
+    return block.get(param)
+
+
+@pytest.mark.parametrize(
+    ("write", "sent", "cached"),
+    [
+        (("power_manager_mode", 3), ((1246, 1, 2), None), (1246, "2")),
+        (("speaker_volume", 2), ((1230, 1, 100), None), (1230, "100")),
+        (("nightvision_type", 2), (None, (1277, {"night_sion": 2, "channel": 1})), (1277, "2")),
+    ],
+    ids=["ecb", "ecb-mapped", "1350"],
+)
+async def test_a_paired_device_write_goes_out_on_its_codecs_path(
+    child: Station,
+    fake: FakeStation,
+    write: tuple[str, object],
+    sent: tuple[tuple[int, int, int] | None, tuple[int, dict[str, int]] | None],
+    cached: tuple[int, str],
+) -> None:
+    ecb, gcm = sent
+    fake.apply_settings = False  # only the library's own cache update can show the value
+    outcome = await child.async_set_setting(*write, device_sn=SYNTHETIC.camera_sn)
+    assert outcome is CommandOutcome.APPLIED
+    assert fake.ecb_received[-1:] == ([ecb] if ecb else [])
+    commands = [(r["cmd"], r["payload"]) for r in fake.received if r["cmd"] != 1224]
+    assert commands == ([gcm] if gcm else [])
+    if gcm:
+        assert fake.received[-1]["mChannel"] == 1
+    assert _cached(child, 1, cached[0]) == cached[1]
+
+
+async def test_a_lamp_reads_the_written_state_after_the_light_frame_before_the_result(
+    child: Station, fake: FakeStation
+) -> None:
+    """A HomeBase 3 sends a light frame reading 0 before an ECB 1400 write's result: the
+    lamp's read ends at the written value, the frame's 0 only in between."""
+    fake.apply_settings = False  # only the library's own cache update can show the value
+    fake.scalar_state_frames = True
+    (light,) = child.lights_for(SYNTHETIC.camera_sn)
+    seen: list[str | None] = []
+    child.session.subscribe(
+        lambda e: seen.append(e.new) if isinstance(e, ParamChanged) and e.param_id == 1400 else None
+    )
+    await child.async_set_setting(light.on_off, True, device_sn=SYNTHETIC.camera_sn)
+    assert fake.ecb_received[-1] == (1400, 1, 1)
+    assert seen[-2:] == ["0", "1"]
+    assert _cached(child, 1, 1400) == "1"
+
+
+async def test_a_shared_bit_write_keeps_the_other_bits(child: Station, fake: FakeStation) -> None:
+    """notification_ignore_switch is bit 256 of 1283, whose other bits hold the
+    mode-switch notifications: the write reads the mask and sends it with one bit moved."""
+    fake.params[STATION_CHANNEL][1283] = "208"
+    await child.async_set_setting("notification_ignore_switch", True)
+    last = fake.received[-1]
+    assert (last["cmd"], last["payload"]) == (1283, {"arm_push_mode": 464})
+    fake.params[STATION_CHANNEL][1283] = "464"
+    await child.async_set_setting("notification_ignore_switch", False)
+    assert fake.received[-1]["payload"] == {"arm_push_mode": 208}
+
+
+async def test_a_shared_bit_write_without_the_current_mask_sends_nothing(
+    child: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(station_mod, "READBACK_DELAY", 0.0)
+    monkeypatch.setattr(session_mod, "PARAM_SETTLE", 0.05)  # each read is quick
+    fake.params[STATION_CHANNEL].pop(1283, None)
+    sent = len(fake.received)
+    async with asyncio.timeout(1):  # the real delay would wait 0.8 s between reads
+        with pytest.raises(CommandNotAppliedError, match="blind"):
+            await child.async_set_setting("notification_ignore_switch", True)
+    assert all(r["cmd"] != 1283 for r in fake.received[sent:])
+
+
+async def test_a_flag_write_moves_one_member(child: Station, fake: FakeStation) -> None:
+    """detection_type_set members are bits of 1298; 196623 = human, vehicle, pet plus
+    the face bits no member of this key names, which stay."""
+    camera: dict[str, Any] = {"device_sn": SYNTHETIC.camera_sn}
+    fake.params[1][1298] = "196623"
+    state = await child.async_update()
+    setting = child.setting("detection_type_set", **camera)
+    assert setting.decode_flags(state.devices[1].params[1298])[0] == frozenset({"1", "2", "3"})
+    mask = await child.async_set_flag("detection_type_set", "3", False, **camera)
+    assert mask == 196615
+    assert fake.received[-1]["payload"] == {"ai_detect_type": 196615, "channel": 1}
+    with pytest.raises(ValueError, match="unknown flag"):
+        await child.async_set_flag("detection_type_set", "9", True, **camera)
+    with pytest.raises(UnsupportedError, match="not a writable flags"):
+        await child.async_set_flag("power_manager_mode", "1", True, **camera)
+
+
+async def test_the_hubs_own_setting_goes_out_on_255(child: Station, fake: FakeStation) -> None:
+    for target in ({}, {"channel": STATION_CHANNEL}, {"device_sn": SYNTHETIC.station_sn}):
+        outcome = await child.async_set_setting("prompt_volume_value", 20, **target)
+        assert outcome is CommandOutcome.APPLIED
+        last = fake.received[-1]
+        assert (last["cmd"], last["mChannel"], last["payload"]) == (1292, 255, {"value": 20})
+    assert _cached(child, STATION_CHANNEL, 1292) == "20"
+
+
+async def test_refused_writes_send_nothing(child: Station, fake: FakeStation) -> None:
+    camera: dict[str, Any] = {"device_sn": SYNTHETIC.camera_sn}
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        await child.async_set_setting("party_mode", 1, **camera)
+    with pytest.raises(UnsupportedError, match=r"not writable: .*cloud request"):
+        await child.async_set_setting("device_name", "Porch", **camera)
+    with pytest.raises(UnsupportedError, match="not writable: guard mode"):
+        await child.async_set_setting("arming_selected_mode", 1)
+    with pytest.raises(ValueError, match="not one of"):
+        await child.async_set_setting("power_manager_mode", 2, **camera)
+    with pytest.raises(ValueError, match="at most one"):
+        await child.async_set_setting("power_manager_mode", 3, channel=1, **camera)
+    with pytest.raises(UnsupportedError, match="not paired"):
+        await child.async_set_setting("power_manager_mode", 3, device_sn="T8160P2000099999")
+    with pytest.raises(UnsupportedError, match="no paired device on channel 7"):
+        await child.async_set_setting("power_manager_mode", 3, channel=7)
+    assert fake.ecb_received == []
+    assert [r for r in fake.received if r["cmd"] != 1224] == []
+
+
+async def test_a_rejected_write_raises_and_leaves_the_cache(
+    child: Station, fake: FakeStation
+) -> None:
+    camera: dict[str, Any] = {"device_sn": SYNTHETIC.camera_sn}
+    fake.unhandled_commands = {1277}
+    with pytest.raises(CommandUnsupportedError):
+        await child.async_set_setting("nightvision_type", 2, **camera)
+    fake.account_id = "another-account"  # the ECB result code is then -104
+    with pytest.raises(CommandRejectedError):
+        await child.async_set_setting("power_manager_mode", 3, **camera)
+    assert _cached(child, 1, 1277) is None
+    assert _cached(child, 1, 1246) is None
+
+
+async def test_snapshot_is_one_keyframe_live_or_recorded(
+    station: Station, fake: FakeStation
+) -> None:
+    assert await station.async_snapshot(SYNTHETIC.camera_sn) == MEDIA_KEYFRAME
+    assert await station.async_snapshot(channel=0, recording="/zx/clip.zxvideo") == MEDIA_KEYFRAME
+    opens = [o for o in fake.received if o["cmd"] in (1003, 1025)]
+    assert [(o["cmd"], o["mChannel"]) for o in opens] == [(1003, 0), (1025, 0)]
+    assert fake.conn_inits == 2  # the recording played on a short-lived session
+    assert station.stats().trigger_frame_sessions == 1
+
+
+async def test_overlapping_snapshots_each_return_a_keyframe(
+    station: Station, fake: FakeStation
+) -> None:
+    both = await asyncio.gather(
+        station.async_snapshot(SYNTHETIC.camera_sn, wait=True),
+        station.async_snapshot(channel=0, wait=True),
+    )
+    assert list(both) == [MEDIA_KEYFRAME, MEDIA_KEYFRAME]
+    assert fake.opened_while_streaming == [False, False]
+
+
+@pytest.mark.parametrize(
+    ("camera_info", "offered"),
+    [
+        (None, MediaKeyType.RSA),
+        ("-43", MediaKeyType.RSA),
+        ("127", MediaKeyType.RSA),
+        ("128", MediaKeyType.ECC),
+    ],
+)
+async def test_the_live_open_offers_the_key_the_app_picks_from_param_1103(
+    station: Station, fake: FakeStation, camera_info: str | None, offered: MediaKeyType
+) -> None:
+    params = [] if camera_info is None else [{"param_type": 1103, "param_value": camera_info}]
+    camera = dataclasses.replace(CAMERA, raw={"params": params})
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    assert hub.media_key_type(0) is offered
+    async with await hub.async_open_live(SYNTHETIC.camera_sn) as view:
+        async for frame in view:
+            if frame.is_keyframe:
+                assert frame.data == MEDIA_KEYFRAME
+                break
+    assert fake.media_keys_offered == [offered]
+
+
+async def test_media_key_overrides_the_apps_pick(station: Station, fake: FakeStation) -> None:
+    async with await station.async_open_live(
+        SYNTHETIC.camera_sn, media_key=MediaKeyType.ECC
+    ) as view:
+        async for frame in view:
+            if frame.is_keyframe:
+                break
+    assert fake.media_keys_offered == [MediaKeyType.ECC]
+
+
+async def test_a_live_still_beside_a_live_view_takes_an_extra_session(
+    station: Station, fake: FakeStation
+) -> None:
+    """On a HomeBase a live still is a live open: the view keeps the slot and streams on."""
+    async with await station.async_open_live(SYNTHETIC.camera_sn) as view:
+        async for frame in view:
+            if frame.is_keyframe:
+                break
+        assert station.media_slot_camera == SYNTHETIC.camera_sn
+        assert await station.async_snapshot(SYNTHETIC.camera_sn) == MEDIA_KEYFRAME
+        stats = station.stats()
+        assert (stats.extra_live_sessions, stats.media_slot_channel) == (1, 0)
+        sent = fake.media_frames_sent
+        async with asyncio.timeout(3):
+            async for _frame in view:
+                if fake.media_frames_sent > sent:
+                    break
+        assert fake.live_opens == [0, 0]
+
+
+async def test_a_live_still_at_the_session_budget_raises_or_waits(
+    station: Station, fake: FakeStation
+) -> None:
+    station.max_sessions = session_module.MIN_STATION_SESSIONS  # one live stream
+    view = await station.async_open_live(SYNTHETIC.camera_sn)
+    with pytest.raises(LiveStreamLimitError):
+        await station.async_snapshot(SYNTHETIC.camera_sn)
+    waiting = asyncio.create_task(station.async_snapshot(SYNTHETIC.camera_sn, wait=True))
+    await asyncio.sleep(0.1)
+    assert not waiting.done()
+    await view.aclose()
+    assert await asyncio.wait_for(waiting, 5) == MEDIA_KEYFRAME
+    assert station.stats().extra_live_sessions == 0
+
+
+async def test_a_live_camera_image_at_the_session_budget_waits_unless_told_not_to(
+    station: Station, fake: FakeStation
+) -> None:
+    """``async_camera_image(LIVE)`` waits for a stream to end by default; with
+    ``wait=False`` it raises at once and leaves the camera free."""
+    station.max_sessions = session_module.MIN_STATION_SESSIONS  # one live stream
+    view = await station.async_open_live(SYNTHETIC.camera_sn)
+    with pytest.raises(LiveStreamLimitError):
+        async with asyncio.timeout(1):  # well under the first-frame timeout
+            await station.async_camera_image(SYNTHETIC.camera_sn, ImageSource.LIVE, wait=False)
+    assert not station.is_capturing(SYNTHETIC.camera_sn)
+    assert station.stats().extra_live_sessions == 0
+    waiting = asyncio.create_task(station.async_camera_image(SYNTHETIC.camera_sn, ImageSource.LIVE))
+    await asyncio.sleep(0.1)
+    assert not waiting.done()
+    await view.aclose()
+    image = await asyncio.wait_for(waiting, 5)
+    assert (image.source, image.data) == (ImageSource.LIVE, MEDIA_KEYFRAME)
+    assert fake.live_opens == [0, 0]
+
+
+async def test_a_preset_image_at_the_session_budget_raises_unless_told_to_wait(
+    station: Station, fake: FakeStation
+) -> None:
+    """``async_preset_image`` raises at the budget by default, after its go-to; with
+    ``wait=True`` it waits for a stream to end."""
+    ptz = dataclasses.replace(CAMERA, device_sn=_T8170_SN, device_type=18)
+    hub = Station(station.device, station.session, sub_devices=[ptz])
+    hub.max_sessions = session_module.MIN_STATION_SESSIONS  # one live stream
+    view = await hub.async_open_live(_T8170_SN)
+    with pytest.raises(LiveStreamLimitError):
+        async with asyncio.timeout(1):  # well under the first-frame timeout
+            await hub.async_preset_image(_T8170_SN, 1, settle=0)
+    assert not hub.is_capturing(_T8170_SN)
+    assert hub.stats().extra_live_sessions == 0
+    waiting = asyncio.create_task(hub.async_preset_image(_T8170_SN, 1, settle=0, wait=True))
+    await asyncio.sleep(0.1)
+    assert not waiting.done()
+    await view.aclose()
+    image = await asyncio.wait_for(waiting, 5)
+    assert (image.preset, image.data) == (1, MEDIA_KEYFRAME)
+    assert fake.preset_gotos == [1, 1]
+
+
+async def test_event_trigger_frame_addresses_the_events_camera(
+    station: Station, fake: FakeStation
+) -> None:
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        channel=5,  # the paired serial's channel wins
+        video_path="/zx/clip.zxvideo",
+    )
+    assert await station.async_event_trigger_frame(event) == MEDIA_KEYFRAME
+    by_channel = dataclasses.replace(event, device_sn=None, channel=0)
+    assert await station.async_event_trigger_frame(by_channel, trailing_frames=1) == (
+        MEDIA_KEYFRAME + MEDIA_RECORDING_PFRAME
+    )
+    opens = [(o["cmd"], o["mChannel"]) for o in fake.received]
+    for unusable, reason in (
+        (dataclasses.replace(event, video_path=None), "no recording"),
+        (dataclasses.replace(event, station_sn="T8030P2000099999"), "belongs to"),
+        (dataclasses.replace(event, device_sn=None, channel=None), "no camera"),
+    ):
+        with pytest.raises(UnsupportedError, match=reason):
+            await station.async_event_trigger_frame(unusable)
+    assert opens == [(1025, 0), (1025, 0)]
+    assert [(o["cmd"], o["mChannel"]) for o in fake.received] == opens  # nothing sent
+
+
+async def test_fetch_still_labels_the_format(station: Station, fake: FakeStation) -> None:
+    fake.images["/zx/t.jpg"] = b"v8_eufysecurity" + b"\x00" * 8
+    still = await station.async_fetch_still("/zx/t.jpg")
+    assert (still.format, still.is_image) == (StillFormat.V8, False)
+
+
+async def test_event_thumbnail_fetches_thumb_path_without_history_queries(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.images["/zx/push.jpg"] = b"\xff\xd8JFIF\x00\x01\x02"
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        thumb_path="/zx/push.jpg",
+    )
+    still = await station.async_event_thumbnail(event)
+    assert (still.path, still.is_image) == ("/zx/push.jpg", True)
+    assert fake.history_queries == []
+
+
+async def test_event_thumbnail_fetches_thumb_path_from_history_by_record_id(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.images["/zx/hdd_data0/Camera00/20260916/snapshort.jpg"] = b"\xff\xd8JFIF..."
+    fake.rows = [
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 43,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/hdd_data0/Camera00/20260916/other1.jpg",
+        },
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 42,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/hdd_data0/Camera00/20260916/snapshort.jpg",
+        },
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 41,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/hdd_data0/Camera00/20260916/other2.jpg",
+        },
+    ]
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        record_id=20260916 * HISTORY_RECORD_COUNTER + 42,
+    )
+    still = await station.async_event_thumbnail(event)
+    assert (still.path, still.is_image) == ("/zx/hdd_data0/Camera00/20260916/snapshort.jpg", True)
+    assert len(fake.history_queries) == 1
+    q = fake.history_queries[0]
+    assert (q["start_date"], q["start_id"], q["count"]) == ("20260916", event.record_id, 2)
+
+
+async def test_event_thumbnail_rejects_unsupported_events_without_sending(
+    station: Station, fake: FakeStation
+) -> None:
+    sent_before = len(fake.received)
+    for kwargs in (
+        {"station_sn": "T8030P2000099999", "thumb_path": "/zx/t.jpg"},
+        {"station_sn": SYNTHETIC.station_sn, "thumb_path": None, "record_id": None},
+        {"station_sn": SYNTHETIC.station_sn, "thumb_path": None, "record_id": 0},
+        {"station_sn": SYNTHETIC.station_sn, "thumb_path": None, "record_id": 42},
+        {"station_sn": SYNTHETIC.station_sn, "thumb_path": None, "record_id": 2026139900001},
+        {"station_sn": SYNTHETIC.station_sn, "thumb_path": None, "record_id": 2026023000001},
+    ):
+        event = SecurityEvent(source=EventSource.P2P, **kwargs)
+        with pytest.raises(UnsupportedError):
+            await station.async_event_thumbnail(event)
+    assert len(fake.received) == sent_before
+    assert fake.history_queries == []
+
+
+async def test_event_thumbnail_reports_record_not_found(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.rows = [
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 42,
+            "device_sn": "T8160P2000099999",
+            "thumb_path": "/zx/t.jpg",
+        },
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 43,
+            "device_sn": SYNTHETIC.camera_sn,
+        },
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 44,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/etc/passwd",
+        },
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 45,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/../../t.jpg",
+        },
+        {
+            "record_id": 20260916 * HISTORY_RECORD_COUNTER + 46,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/t.mp4",
+        },
+    ]
+    for counter, not_yet in (
+        (41, True),  # missing: the row comes later
+        (42, False),  # wrong device
+        (43, True),  # no thumb_path: the still comes later
+        (44, False),  # invalid path
+        (45, False),  # path traversal
+        (46, False),  # not .jpg
+    ):
+        event = SecurityEvent(
+            source=EventSource.P2P,
+            station_sn=SYNTHETIC.station_sn,
+            device_sn=SYNTHETIC.camera_sn,
+            record_id=20260916 * HISTORY_RECORD_COUNTER + counter,
+        )
+        with pytest.raises(RecordNotFoundError) as info:
+            await station.async_event_thumbnail(event)
+        assert isinstance(info.value, StillNotWrittenError) is not_yet, counter
+    assert not [o for o in fake.received if o["cmd"] == 1308]  # no still was fetched
+
+
+async def test_media_needs_exactly_one_target(station: Station) -> None:
+    with pytest.raises(ValueError, match="exactly one"):
+        await station.async_open_live()
+    with pytest.raises(ValueError, match="exactly one"):
+        await station.async_open_recording("/zx/clip.zxvideo", SYNTHETIC.camera_sn, channel=0)
+
+
+async def test_media_slot_camera_names_the_camera_holding_the_slot(
+    station: Station, fake: FakeStation
+) -> None:
+    """media_slot_camera resolves the slot channel to a camera serial; None when free."""
+    await station.async_update()
+    free = station.media_slot_camera  # local snapshot: asserting the property is None
+    assert free is None  # would poison every later read of it (mypy)
+    stream = await station.async_open_live(SYNTHETIC.camera_sn)
+    try:
+        async for frame in stream:
+            if frame.is_keyframe:
+                break
+        assert station.media_slot_camera == SYNTHETIC.camera_sn
+    finally:
+        await stream.aclose()
+    async with asyncio.timeout(3.0):
+        while station.media_slot_camera is not None:
+            await asyncio.sleep(0.02)
+
+
+async def test_storage_is_the_sessions_record(station: Station) -> None:
+    before = station.storage
+    info = await station.async_get_storage(timeout=3.0)
+    assert (before, station.storage) == (None, info)
+    emmc = info.emmc
+    assert emmc is not None
+    assert emmc.wear_percent == 2
+
+
+def _snapshots(events: list[Event]) -> list[StationState]:
+    return [e.state for e in events if isinstance(e, StationStateChanged)]
+
+
+# Station block first, then the sub-device block after the settle window would have
+# closed on the first frame alone: still one snapshot, after the second frame.
+@pytest.mark.parametrize("sub_blocks_after", [None, PARAM_SETTLE + 0.3])
+async def test_a_pushed_dump_emits_one_snapshot_only_when_it_changes(
+    station: Station, fake: FakeStation, sub_blocks_after: float | None
+) -> None:
+    await station.async_update()
+    events: list[Event] = []
+    station.subscribe(events.append)
+    fake.sub_blocks_after = sub_blocks_after
+    fake.params[0][1101] = "55"
+    fake.send_param_dump()
+    await asyncio.sleep(0.3)
+    assert _snapshots(events) == []  # the dump is still settling
+    await asyncio.sleep(PARAM_SETTLE + 1.6)
+    fake.send_param_dump()  # identical: nothing to report
+    await asyncio.sleep(PARAM_SETTLE + 1.6)
+    snapshots = _snapshots(events)
+    assert len(snapshots) == 1
+    assert snapshots[0].devices[0].battery == 55
+    assert station.state == snapshots[0]
+
+
+async def test_a_full_read_without_a_device_block_drops_that_device(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.params[1] = {1101: "40"}
+    assert set((await station.async_update()).devices) == {0, 1}
+    events: list[Event] = []
+    station.subscribe(events.append)
+    del fake.params[1]
+    state = await station.async_update()
+    assert set(state.devices) == {0}
+    assert _snapshots(events) == [state]
+
+
+def _unconnected_station(*, host: str | None, local_ip: str | None, local_port: int) -> Station:
+    async def no_credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        raise AssertionError("not connecting")
+
+    session = StationSession(SYNTHETIC.station_sn, no_credentials, host=host, local_port=local_port)
+    device = CloudDevice(
+        device_sn=SYNTHETIC.station_sn,
+        device_type=18,
+        name="HB",
+        p2p_did=SYNTHETIC.did,
+        local_ip=local_ip,
+    )
+    return Station(device, session)
+
+
+@pytest.mark.parametrize(
+    ("host", "local_ip", "source"),
+    [
+        ("192.168.1.20", "192.168.1.20", HostSource.CLOUD),
+        ("192.168.1.21", "192.168.1.20", HostSource.CONFIGURED),
+        (None, "192.88.99.9", HostSource.BROADCAST),  # a WAN local_ip is no LAN address
+    ],
+)
+def test_lan_path_says_where_the_address_came_from(
+    host: str | None, local_ip: str, source: HostSource
+) -> None:
+    path = _unconnected_station(host=host, local_ip=local_ip, local_port=32109).lan_path
+    assert path.host_source is source
+    assert path.host == host
+    assert path.local_port == 32109
+    assert path.observed_ip is None
+
+
+# ── typed diagnostics from a synthetic dump (Station._state) ─────────────────
+
+SENSOR_SN = "T8910P0000000001"
+DAY_MS = 86_400_000
+NOW_MS = 1_780_000_000_000
+
+
+def _state_of(
+    blocks: dict[int, dict[int, str]],
+    *,
+    sub_devices: tuple[CloudDevice, ...] = (),
+    meta: dict[str, str] | None = None,
+    cloud_sec_firmware: str | None = None,
+) -> StationState:
+    station = _unconnected_station(host=None, local_ip=None, local_port=0)
+    device = dataclasses.replace(station.device, sec_sw_version=cloud_sec_firmware)
+    return Station(device, station.session, sub_devices=sub_devices)._state(_dump_of(blocks, meta))
+
+
+def _dump_of(blocks: dict[int, dict[int, str]], meta: dict[str, str] | None = None) -> ParamDump:
+    dump = ParamDump()
+    dump.ingest(
+        {
+            **(meta or {}),
+            "params": [
+                {"dev_type": dev, "param_type": pid, "param_value": value}
+                for dev, params in blocks.items()
+                for pid, value in params.items()
+            ],
+        }
+    )
+    return dump
+
+
+def _sub_device_blocks() -> dict[int, dict[int, str]]:
+    return {
+        0: {1142: "-58", 1141: "0", 1400: "0"},
+        16: {1141: "-76", 1605: str(NOW_MS - 8 * DAY_MS), 1601: "1"},
+        255: {1224: "0"},
+    }
+
+
+CAM_A, CAM_B, CAM_C = SYNTHETIC.camera_sn, "T8160P2000067891", "T8160P2000067892"
+
+
+def _camera(serial: str, channel: int) -> CloudDevice:
+    return CloudDevice(
+        device_sn=serial,
+        device_type=19,
+        name="Cam",
+        station_sn=SYNTHETIC.station_sn,
+        channel=channel,
+    )
+
+
+def _listed_blocks(listed: list[str]) -> dict[int, dict[int, str]]:
+    """Three camera blocks, a sensor block, and station param 1072 = ``listed``."""
+    blob = base64.b64encode(json.dumps(listed).encode()).decode()
+    return {
+        0: {1400: "0"},
+        1: {1400: "0"},
+        2: {1400: "0"},
+        16: {1601: "1"},
+        255: {1224: "0", 1072: blob},
+    }
+
+
+def test_1072_assigns_no_serial_to_a_channel_the_cloud_lacks() -> None:
+    """1072 is the cross-camera tracking camera selection: serials come from the cloud only."""
+    state = _state_of(
+        _listed_blocks([CAM_A, CAM_B, CAM_C]), sub_devices=(_camera(CAM_A, 0), _camera(CAM_C, 2))
+    )
+    assert [(d.serial, d.serial_source) for d in state.devices.values()] == [
+        (CAM_A, "cloud"),
+        (None, None),
+        (CAM_C, "cloud"),
+        (None, None),
+    ]
+
+
+def test_two_cloud_devices_on_one_channel_leave_its_serial_unknown(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    base = _unconnected_station(host=None, local_ip=None, local_port=0)
+    station = Station(base.device, base.session, sub_devices=[_camera(CAM_A, 0), _camera(CAM_B, 0)])
+    dump = ParamDump()
+    dump.ingest({"params": [{"dev_type": 0, "param_type": 1101, "param_value": "80"}]})
+    with caplog.at_level("WARNING", logger="anker_eufy_security.station"):
+        first = station._state(dump)
+        station._state(dump)
+    assert (first.devices[0].serial, first.devices[0].serial_source) == (None, None)
+    warnings = [r for r in caplog.records if "more than one device on channel 0" in r.getMessage()]
+    assert len(warnings) == 1
+
+
+def test_updating_paired_devices_reports_what_was_added_removed_or_moved() -> None:
+    base = _unconnected_station(host=None, local_ip=None, local_port=0)
+    station = Station(base.device, base.session, sub_devices=[_camera(CAM_A, 0), _camera(CAM_B, 1)])
+    events: list[Event] = []
+    station.subscribe(events.append)
+    assert station.update_sub_devices([_camera(CAM_A, 0), _camera(CAM_B, 1)]) is None
+    changed = station.update_sub_devices([_camera(CAM_B, 2), _camera(CAM_C, 1)])
+    assert changed == DevicesChanged(
+        station_sn=station.serial, added=(CAM_C,), removed=(CAM_A,), moved=(CAM_B,)
+    )
+    assert events == [changed]
+    assert station.session.expect_channels == {1, 2}
+
+
+def test_camera_signal_is_wifi_and_kind_comes_from_markers() -> None:
+    camera = _state_of(_sub_device_blocks()).devices[0]
+    assert (camera.rssi, camera.wifi_rssi, camera.sub1g_rssi) == (-58, -58, None)
+    assert camera.kind is DeviceKind.CAMERA
+    assert camera.pir_event_ms is None
+    assert not camera.pir_quiet_for(now_ms=NOW_MS, max_age_s=0)
+
+
+def test_sensor_signal_is_sub1g_and_pir_time_is_opt_in() -> None:
+    sensor = _state_of(_sub_device_blocks()).devices[16]
+    assert (sensor.rssi, sensor.wifi_rssi, sensor.sub1g_rssi) == (-76, None, -76)
+    assert sensor.kind is DeviceKind.SENSOR
+    assert sensor.pir_event_ms == NOW_MS - 8 * DAY_MS
+    assert sensor.pir_quiet_for(now_ms=NOW_MS, max_age_s=7 * 86400)
+    assert not sensor.pir_quiet_for(now_ms=NOW_MS, max_age_s=9 * 86400)
+    with pytest.raises(ValueError, match="negative"):
+        sensor.pir_quiet_for(now_ms=NOW_MS, max_age_s=-1)
+
+
+_LOCK_A_SN, _LOCK_B_SN = "T85V0P0000000001", "T8503P0000000001"
+
+
+@pytest.mark.parametrize(
+    ("block", "battery"),
+    [
+        ({1: {1101: "255"}, 2: {6001: "40"}}, (None, 40, None)),
+        ({1: {1101: "57"}, 2: {1101: "30", 6001: "40"}}, (57, 30, None)),
+        ({1: {1101: "0"}, 2: {1101: "0"}, 3: {1101: "255", 6001: "40"}}, (None, 0, 255)),
+    ],
+)
+def test_a_sub_device_battery_reads_the_parameters_its_model_names(
+    block: dict[int, dict[int, str]], battery: tuple[int | None, ...]
+) -> None:
+    """Channel 1 reads 0 and 255 as no level, channel 2 also reads 6001, channel 3 (a
+    device the cloud does not list) reads 1101 as reported."""
+    subs = (_sub(_LOCK_A_SN, 203, 1), _sub(_LOCK_B_SN, 54, 2))
+    devices = _state_of({**block, 255: {1224: "0"}}, sub_devices=subs).devices
+    assert tuple(devices[ch].battery if ch in devices else None for ch in (1, 2, 3)) == battery
+
+
+@pytest.mark.parametrize(
+    ("raw", "online", "code"),
+    [("1", True, None), ("0", False, None), ("3", False, 3), ("255", False, 255)],
+)
+def test_param_1131_says_whether_a_sub_device_still_reports(
+    raw: str, online: bool, code: int | None
+) -> None:
+    device = _state_of({0: {1131: raw}}).devices[0]
+    assert (device.online, device.offline_code) == (online, code)
+
+
+def test_a_block_without_1131_says_nothing_about_being_online() -> None:
+    device = _state_of({0: {1101: "50"}}).devices[0]
+    assert (device.online, device.offline_code) == (None, None)
+
+
+def test_camera_power_manager_figures_come_from_the_block() -> None:
+    blocks = {0: {1400: "0", 1138: "21", 1191: "1041", 1192: "39209", 1193: "20192"}}
+    camera = _state_of(blocks).devices[0]
+    assert camera.battery_temperature == 21
+    assert (camera.working_days, camera.detected_events, camera.recorded_events) == (
+        1041,
+        39209,
+        20192,
+    )
+
+
+@pytest.mark.parametrize(("raw", "health"), [("94", 94), ("0", 0), ("250", None), ("x", None)])
+def test_param_1198_is_the_battery_health_whatever_the_model_data_says(
+    raw: str, health: int | None
+) -> None:
+    """Read off any block (the T8162's app data leaves it unread, the T8170's omits it)."""
+    camera = _state_of({0: {1198: raw}}).devices[0]
+    assert camera.battery_health == health
+
+
+def test_a_block_without_1198_has_no_battery_health() -> None:
+    assert _state_of({0: {1101: "50"}}).devices[0].battery_health is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "charging", "solar"),
+    [
+        ("0", False, False),
+        ("1", True, False),  # USB
+        ("2", False, False),
+        ("3", True, False),  # AC
+        ("4", True, True),  # built-in solar
+        ("5", True, True),  # USB and built-in solar
+        ("6", True, True),  # external panel (T8160 thing description)
+        ("8", True, True),  # external panel (other models)
+        ("12", True, True),  # external and built-in solar
+    ],
+)
+def test_power_source_says_whether_and_how_a_camera_charges(
+    raw: str, charging: bool, solar: bool
+) -> None:
+    camera = _state_of({0: {1400: "0", 2111: raw, 1309: "7"}}).devices[0]
+    assert camera.power_source == int(raw)
+    assert (camera.charging, camera.solar_charging) == (charging, solar)
+    assert camera.solar_intensity == 7
+
+
+def test_unreported_power_source_says_nothing_about_charging() -> None:
+    camera = _state_of({0: {1400: "0", 2111: "x"}}).devices[0]
+    assert (camera.power_source, camera.charging, camera.solar_charging) == (None, None, None)
+
+
+def test_siren_actions_are_keyed_by_mode_and_keep_only_reported_modes() -> None:
+    camera = _state_of({0: {1400: "0", 1509: "1", 1510: "0", 1513: "x"}}).devices[0]
+    assert camera.siren_actions == {GuardMode.AWAY: 1, GuardMode.HOME: 0}
+
+
+@pytest.mark.parametrize(("raw", "low"), [("0", False), ("1", True), ("2", None), ("x", None)])
+def test_sensor_low_battery_flag(raw: str, low: bool | None) -> None:
+    sensor = _state_of({16: {1601: raw, 1609: "8"}}).devices[16]
+    assert sensor.low_battery is low
+    assert sensor.pir_sensitivity_raw == 8
+
+
+@pytest.mark.parametrize(("raw", "upgrading"), [("0", False), ("1", True), ("", None)])
+def test_the_upgrade_flag_of_a_device_and_of_its_station(raw: str, upgrading: bool | None) -> None:
+    state = _state_of({0: {1400: "0", 1134: raw}, 255: {1133: raw}})
+    assert state.devices[0].upgrading is upgrading
+    assert state.upgrading is upgrading
+
+
+def test_a_station_s_upgrade_flag_is_its_hub_flag_then_its_device_flag() -> None:
+    """A standalone device reports its own flag on the station block."""
+    assert _state_of({255: {1134: "1"}}).upgrading is True
+    assert _state_of({255: {1133: "0", 1134: "1"}}).upgrading is False
+    assert _state_of({255: {1224: "0"}}).upgrading is None
+
+
+def test_a_station_s_upgrade_flag_falls_back_to_the_cloud_copy() -> None:
+    station = _unconnected_station(host=None, local_ip=None, local_port=0)
+    station.apply_cloud_device(_cloud_entry({1133: "1"}))
+    assert station._state(ParamDump()).upgrading is True
+
+
+def test_an_offline_sensor_keeps_serving_its_last_battery_and_signal() -> None:
+    """The shape verified on hardware: the station answers for a sensor that stopped
+    reporting long ago, still quoting 30 % and -76 dBm, and only 1131 separates it from
+    the two cameras that are present."""
+    state = _state_of(
+        {
+            0: {1131: "1", 1142: "-61", 1101: "90", 1400: "0"},
+            1: {1131: "1", 1142: "-59", 1101: "97", 1400: "0"},
+            16: {1131: "0", 1141: "-76", 1101: "30", 1601: "1"},
+        }
+    )
+    assert [state.devices[c].online for c in (0, 1, 16)] == [True, True, False]
+    sensor = state.devices[16]
+    assert (sensor.battery, sensor.rssi) == (30, -76)  # the frozen last report
+
+
+def test_coverage_names_a_setting_the_block_never_reported() -> None:
+    """Pinned on the T8030's `time_format_set` (1253), left out of the station block."""
+    state = _state_of({255: {1224: "0", 1216: "Hub", 1292: "20"}})
+    station = state.coverage()[0]
+    assert station.channel == STATION_CHANNEL
+    assert station.has_settings
+    assert "time_format_set" in station.unreported
+    assert "prompt_volume_value" in station.reported
+    assert not station.complete
+
+
+def test_coverage_counts_a_reported_setting_and_ignores_parsed_state() -> None:
+    state = _state_of(
+        {0: {1131: "1", 1101: "80", 1214: "0", 9999: "x"}},
+        sub_devices=(_camera(CAM_A, 0),),
+    )
+    camera = next(c for c in state.coverage() if c.channel == 0)
+    assert "watermark_set" in camera.reported
+    # 1131 and 1101 are read into the state itself, so only the unread 9999 is left.
+    assert camera.unread == (9999,)
+    assert camera.online is True
+
+
+def test_coverage_counts_the_active_mode_as_parsed_state() -> None:
+    state = _state_of({255: {1224: "2", 1151: "1", 9999: "x"}})
+    station = state.coverage()[0]
+    assert state.active_mode is GuardMode.HOME
+    assert station.unread == (9999,)
+
+
+def test_coverage_claims_nothing_for_an_unknown_model() -> None:
+    state = _state_of({3: {1101: "50", 1214: "0"}})
+    block = next(c for c in state.coverage() if c.channel == 3)
+    assert not block.has_settings
+    assert (block.reported, block.unreported) == ((), ())
+    assert block.unread == (1214,)  # 1101 is parsed state; 1214 is read nowhere
+
+
+def test_catalogued_serial_decides_kind_over_markers() -> None:
+    sensor = CloudDevice(
+        device_sn=SENSOR_SN, device_type=10, name="Path", station_sn=SYNTHETIC.station_sn, channel=0
+    )
+    state = _state_of(_sub_device_blocks(), sub_devices=(sensor,))
+    assert state.devices[0].kind is DeviceKind.SENSOR  # the camera markers are ignored
+
+
+@pytest.mark.parametrize("raw", ["1780000000", "0", "-5", "soon", "99999999999999"])
+def test_implausible_pir_time_is_dropped(raw: str) -> None:
+    assert _state_of({16: {1605: raw}}).devices[16].pir_event_ms is None
+
+
+def test_unmarked_block_has_no_kind() -> None:
+    assert _state_of({3: {1101: "50"}}).devices[3].kind is None
+
+
+def test_station_diagnostics_without_a_disk() -> None:
+    state = _state_of(
+        {255: {1189: "0", 1190: "12", 1176: "192.0.2.10", 1216: " Home "}},
+        meta={"sec_sw_version": "1.4.0.8"},
+        cloud_sec_firmware="1.0.0.0",
+    )
+    assert state.emmc_used_percent == 12
+    assert state.lan_ip == "192.0.2.10"
+    assert state.name == "Home"
+    assert state.sec_firmware == "1.4.0.8"
+
+
+def test_station_diagnostics_fall_back_or_stay_unknown() -> None:
+    state = _state_of(
+        {255: {1189: "45", 1190: "0", 1176: "host.example/x"}}, cloud_sec_firmware="1.0.0.0"
+    )
+    assert state.emmc_used_percent == 0  # a real value, not "none"
+    assert state.lan_ip is None
+    assert state.name == "HB"  # the cloud name
+    assert state.sec_firmware == "1.0.0.0"
+    bare = _state_of({255: {1189: "250", 1176: "::"}})
+    assert bare.emmc_used_percent is None
+    assert bare.lan_ip is None
+
+
+def _sensor(firmware: str | None) -> CloudDevice:
+    return CloudDevice(
+        device_sn=SENSOR_SN,
+        device_type=10,
+        name="Hall",
+        station_sn=SYNTHETIC.station_sn,
+        channel=16,
+        main_sw_version=firmware,
+    )
+
+
+def test_a_paired_device_without_7013_shows_its_cloud_firmware() -> None:
+    """A block without 7013 (a motion sensor's) takes the device's cloud record."""
+    state = _state_of({16: {1601: "0"}}, sub_devices=(_sensor("2.0.1.1"),))
+    assert state.devices[16].firmware == "2.0.1.1"
+
+
+@pytest.mark.parametrize("reported", ["", "  "])
+def test_a_blank_7013_is_no_firmware(reported: str) -> None:
+    state = _state_of({16: {1601: "0", 7013: reported}}, sub_devices=(_sensor("2.0.1.1"),))
+    assert state.devices[16].firmware == "2.0.1.1"
+
+
+def test_a_paired_device_s_7013_wins_over_its_cloud_record_and_the_dump_field() -> None:
+    """The station's live report beats a cached record; the dump's own field is the station's."""
+    state = _state_of(
+        {0: {1400: "0", 7013: "3.4.3.0"}},
+        sub_devices=(dataclasses.replace(_camera(CAM_A, 0), main_sw_version="3.4.2.9"),),
+        meta={"main_sw_version": "3.8.8.0"},
+    )
+    assert state.devices[0].firmware == "3.4.3.0"
+    assert state.firmware == "3.8.8.0"
+
+
+def test_a_device_with_no_firmware_anywhere_has_none() -> None:
+    assert _state_of({16: {1601: "0"}}, sub_devices=(_sensor(None),)).devices[16].firmware is None
+    assert _state_of({3: {1101: "50"}}).devices[3].firmware is None  # no cloud record
+
+
+@pytest.mark.parametrize(
+    ("meta", "block", "cloud", "expected"),
+    [
+        ({"main_sw_version": "3.3.5.5"}, {7013: "3.3.5.4"}, "3.3.5.3", "3.3.5.5"),
+        ({}, {7013: "3.3.5.4"}, "3.3.5.3", "3.3.5.4"),
+        ({}, {}, "3.3.5.3", "3.3.5.3"),
+        ({"main_sw_version": " "}, {7013: "3.3.5.4"}, "3.3.5.3", "3.3.5.4"),
+    ],
+)
+def test_a_standalone_device_shows_the_dump_s_own_firmware_first(
+    meta: dict[str, str], block: dict[int, str], cloud: str, expected: str
+) -> None:
+    """The device that sent the dump shows its frame-level ``main_sw_version``, as the
+    station does, then its block's 7013, then its cloud record."""
+    base = _standalone_t8170()
+    station = Station(dataclasses.replace(base.device, main_sw_version=cloud), base.session)
+    state = station._state(_dump_of({0: {1400: "0", **block}}, meta))
+    assert state.devices[0].serial == _T8170_SN
+    assert state.devices[0].firmware == expected
+
+
+@pytest.mark.parametrize(("raw", "ok"), [("0", True), ("25", True), ("1", False), ("x", None)])
+def test_station_storage_status_and_subsystem_firmware(raw: str, ok: bool | None) -> None:
+    state = _state_of({255: {1135: raw, 1102: "9752", 5006: "0.0.6.0", 5012: " ", 5010: "0.0.5.7"}})
+    assert state.storage_ok is ok
+    assert state.sd_info == 9752
+    assert state.subsystem_firmware == {5006: "0.0.6.0", 5010: "0.0.5.7"}
+
+
+def test_coverage_counts_the_power_and_storage_fields_as_parsed_state() -> None:
+    state = _state_of(
+        {
+            0: {1400: "0", 1138: "21", 1191: "1", 1192: "2", 1193: "3", 2111: "4", 1309: "0"},
+            16: {1601: "0", 1609: "8", 1509: "0", 1513: "0", 1134: "0"},
+            255: {1224: "0", 1102: "1", 1135: "0", 5006: "1", 5012: "1", 1134: "0", 1133: "0"},
+        }
+    )
+    # 1400 only marks the block as a camera; nothing reads its value.
+    assert [(cov.channel, cov.unread) for cov in state.coverage()] == [
+        (STATION_CHANNEL, ()),
+        (0, (1400,)),
+        (16, ()),
+    ]
+
+
+# ── settings: what applies, current values ─────────────────────────────────────
+
+_T8170_SN = "T8170P0000000000"
+
+
+def _hub_with(*devices: CloudDevice) -> Station:
+    station = _unconnected_station(host=None, local_ip=None, local_port=0)
+    return Station(station.device, station.session, sub_devices=devices)
+
+
+def _standalone_t8170() -> Station:
+    device = CloudDevice(
+        device_sn=_T8170_SN,
+        station_sn=_T8170_SN,
+        p2p_did=SYNTHETIC.did,
+        device_type=48,
+        channel=0,
+        name="standalone",
+    )
+    station = _unconnected_station(host=None, local_ip=None, local_port=0)
+    return Station(device, station.session)
+
+
+def test_a_paired_device_lacks_the_settings_the_app_offers_only_without_a_parent() -> None:
+    """Time zone, time format, switching notification and NAS: the station and a
+    standalone device keep them, a paired device's list leaves them out."""
+    hub = _hub_with(CAMERA)
+    t8160 = set(settings_of("T8160"))
+    assert t8160 & PARENTLESS_ONLY  # the model file lists some of them
+    camera = {s.key for s in hub.settings_for(SYNTHETIC.camera_sn)}
+    assert not camera & PARENTLESS_ONLY
+    assert t8160 - PARENTLESS_ONLY <= camera
+    assert set(settings_of("T8030")) & PARENTLESS_ONLY <= {s.key for s in hub.settings_for()}
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        hub.setting("time_format_set", device_sn=SYNTHETIC.camera_sn)
+    standalone = _standalone_t8170()
+    assert set(settings_of("T8170")) & PARENTLESS_ONLY <= {s.key for s in standalone.settings_for()}
+
+
+def test_settings_for_lists_the_model_then_the_mode_tables() -> None:
+    sensor = CloudDevice(
+        device_sn=SENSOR_SN,
+        device_type=10,
+        name="Path",
+        station_sn=SYNTHETIC.station_sn,
+        channel=16,
+    )
+    unknown = dataclasses.replace(sensor, device_sn="T9999P0000000002", channel=3)
+    hub = _hub_with(CAMERA, sensor, unknown)
+    camera = hub.settings_for(SYNTHETIC.camera_sn)
+    own = {k: v for k, v in settings_of("T8160").items() if k not in PARENTLESS_ONLY}
+    modes = mode_table_settings(Scope.CAMERA)
+    assert camera == sort_settings((*own.values(), *modes))
+    assert {s.key for s in camera} == set(own) | {s.key for s in modes}
+    assert {s.section for s in modes} == {MODES_SECTION}
+    assert camera[0].section == "picture"
+    assert {s.key for s in hub.settings_for()} == set(settings_of("T8030"))  # no mode tables
+    assert hub.settings_for(SYNTHETIC.station_sn) == hub.settings_for()
+    sensor_list = hub.settings_for(SENSOR_SN)
+    assert {s.key for s in mode_table_settings(Scope.SENSOR)} <= {s.key for s in sensor_list}
+    assert hub.settings_for("T9999P0000000002") == ()  # no settings file
+    with pytest.raises(UnsupportedError, match="not paired"):
+        hub.settings_for("T8160P2000099999")
+    standalone = _standalone_t8170()
+    assert {s.key for s in standalone.settings_for()} == set(settings_of("T8170"))
+    assert standalone.settings_for(_T8170_SN) == standalone.settings_for()
+
+
+def test_has_battery_follows_the_models_thing_description() -> None:
+    """A camera model declaring battery_value has a battery; a bundled mains model
+    (floodlight, wired doorbell) has none although its block may report charging;
+    a sensor, a station and a model without settings answer None."""
+    floodlight = CloudDevice(
+        device_sn="T8425P2000000005",
+        device_type=47,
+        name="Drive",
+        station_sn=SYNTHETIC.station_sn,
+        channel=2,
+    )
+    doorbell = dataclasses.replace(
+        floodlight, device_sn="T8200P2000000006", device_type=5, channel=4
+    )
+    sensor = dataclasses.replace(floodlight, device_sn=SENSOR_SN, device_type=10, channel=16)
+    unknown = dataclasses.replace(floodlight, device_sn="T9999P0000000002", channel=3)
+    hub = _hub_with(CAMERA, floodlight, doorbell, sensor, unknown)
+    assert hub.has_battery(SYNTHETIC.camera_sn) is True
+    assert hub.has_battery("T8425P2000000005") is False
+    assert hub.has_battery("T8200P2000000006") is False
+    assert hub.has_battery(SENSOR_SN) is None
+    assert hub.has_battery("T9999P0000000002") is None
+    assert hub.has_battery() is None
+    assert hub.has_battery(SYNTHETIC.station_sn) is None
+    with pytest.raises(UnsupportedError, match="not paired"):
+        hub.has_battery("T8160P2000099999")
+    assert hub.has_battery("T8910P2000099999") is None  # another kind: None before pairing
+    standalone = _standalone_t8170()
+    assert standalone.has_battery() is True
+    assert standalone.has_battery(_T8170_SN) is True
+
+
+def test_per_mode_settings_follow_the_station_models_support() -> None:
+    """A camera behind a pro-alarm station gets its per-mode actions but no delays (the
+    eufy app offers none there); behind a HomeBase 3, both."""
+    hub = _hub_with(CAMERA)
+    t8024 = Station(
+        dataclasses.replace(hub.device, raw={"device_new_pn": "T8024"}),
+        hub.session,
+        sub_devices=[CAMERA],
+    )
+    delays = {"alarm_delay_away", "leaving_delay_home"}
+    actions = {"camera_action_away", "camera_action_custom_1"}
+    on_hb3 = {s.key for s in hub.settings_for(SYNTHETIC.camera_sn)}
+    on_t8024 = {s.key for s in t8024.settings_for(SYNTHETIC.camera_sn)}
+    assert delays | actions <= on_hb3
+    assert actions <= on_t8024
+    assert not delays & on_t8024
+    assert t8024.has_setting("alarm_delay_away", SYNTHETIC.camera_sn) is False
+
+
+def test_has_setting_answers_from_the_device_s_own_list() -> None:
+    """True for a key of the device's list (its model's file, a paired device's per-mode
+    settings), False for a key the list lacks, None while the list is unknown."""
+    unknown = dataclasses.replace(CAMERA, device_sn="T9999P0000000002", channel=3)
+    hub = _hub_with(CAMERA, unknown)
+    assert hub.has_setting("watermark_set", SYNTHETIC.camera_sn) is True
+    assert hub.has_setting("alarm_delay_away", SYNTHETIC.camera_sn) is True
+    assert hub.has_setting("hb_connect_nas_switch", SYNTHETIC.camera_sn) is False  # parentless
+    assert hub.has_setting("detection_sensitivity_test_mode", SYNTHETIC.camera_sn) is False
+    assert hub.has_setting("time_format_set") is True
+    assert hub.has_setting("alarm_delay_away") is False  # the station has no mode tables
+    assert hub.has_setting("watermark_set", "T9999P0000000002") is None
+    with pytest.raises(UnsupportedError, match="not paired") as err:
+        hub.has_setting("watermark_set", "T8160P2000099999")
+    assert err.value.device_sn == "T8160P2000099999"
+    listed = settings_of("T8160")["watermark_set"]
+    station = _unconnected_station(host=None, local_ip=None, local_port=0)
+    scanned = Station(
+        station.device,
+        station.session,
+        sub_devices=(dataclasses.replace(unknown, raw={"device_new_pn": "T9999"}),),
+        listed_settings=lambda code: (listed,) if code == "T9999" else (),
+    )
+    assert scanned.has_setting("watermark_set", "T9999P0000000002") is True
+    assert scanned.has_setting("alarm_delay_away", "T9999P0000000002") is False
+
+
+def test_setting_returns_the_listed_object_per_target() -> None:
+    hub = _hub_with(CAMERA)
+    by_channel = hub.setting("watermark_set", channel=0)
+    listed = next(s for s in hub.settings_for(SYNTHETIC.camera_sn) if s.key == "watermark_set")
+    assert by_channel is listed
+    assert hub.setting("watermark_set", device_sn=SYNTHETIC.camera_sn) is listed
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        hub.setting("watermark_set")  # the station (T8030) has no such key
+    with pytest.raises(UnsupportedError, match="no paired device on channel 7"):
+        hub.setting("watermark_set", channel=7)
+    with pytest.raises(ValueError, match="at most one"):
+        hub.setting("watermark_set", device_sn=SYNTHETIC.camera_sn, channel=0)
+
+
+def _settings_state() -> StationState:
+    sensor = CloudDevice(
+        device_sn=SENSOR_SN,
+        device_type=10,
+        name="Path",
+        station_sn=SYNTHETIC.station_sn,
+        channel=16,
+    )
+    return _state_of(
+        {
+            0: {1246: "2", 1251: "0", 1230: "90", 1400: "0"},
+            16: {1166: "0", 1601: "1"},
+            255: {1292: "20"},
+        },
+        sub_devices=(CAMERA, sensor),
+    )
+
+
+def test_setting_reads_the_public_value_by_channel_or_serial() -> None:
+    state = _settings_state()
+    assert state.setting("power_manager_mode", channel=0) == 3
+    assert state.setting("power_manager_mode", device_sn=SYNTHETIC.camera_sn) == 3
+    assert state.devices[0].setting("power_manager_mode") == 3
+    assert state.setting("motion_stop_end_early", channel=0) is True
+    assert state.setting("speaker_volume", channel=0) == 0  # 90 is the low volume
+    assert state.setting("prompt_volume_value") == 20  # the station block, channel 255
+    assert state.setting("prompt_volume_value", channel=255) == 20
+    assert state.setting("alarm_delay_home", channel=16) == 0  # a real 0, not "absent"
+    assert state.setting("alarm_delay_home", device_sn=SENSOR_SN) == 0
+
+
+def test_setting_is_none_when_absent_never_a_default() -> None:
+    state = _settings_state()
+    assert state.setting("watermark_set", channel=0) is None
+    assert state.devices[0].setting("alarm_delay_home") is None
+    assert state.setting("device_name", channel=0) is None  # not readable
+    absent = _state_of({255: {1224: "0"}}, sub_devices=(CAMERA,))  # no block for the camera
+    assert absent.setting("watermark_set", device_sn=SYNTHETIC.camera_sn) is None
+    assert absent.setting("watermark_set", channel=0) is None
+
+
+@pytest.mark.parametrize("serial", ["T8900P0000000001", "T90E0P0000000001"])
+@pytest.mark.parametrize(("raw", "door_open"), [("1", True), ("0", False)])
+def test_an_entry_sensors_read_only_door_status_reads_its_parameter(
+    serial: str, raw: str, door_open: bool
+) -> None:
+    """``sensor_door_status`` is a read-only bool read from parameter 1550, as the handler
+    fills it: listed without a control, and decoded from the sensor's block."""
+    sensor = CloudDevice(
+        device_sn=serial, device_type=2, name="Door", station_sn=SYNTHETIC.station_sn, channel=17
+    )
+    setting = _hub_with(sensor).setting("sensor_door_status", device_sn=serial)
+    assert (setting.writable, setting.readable, setting.control) == (False, True, None)
+    assert setting.kind.value == "bool"
+    state = _state_of({17: {1550: raw}}, sub_devices=(sensor,))
+    assert state.setting("sensor_door_status", device_sn=serial) is door_open
+    assert state.setting("sensor_door_status", channel=17) is door_open
+    assert (
+        _state_of({17: {1141: "-60"}}, sub_devices=(sensor,)).setting(
+            "sensor_door_status", device_sn=serial
+        )
+        is None
+    )  # not reported: unknown, never the default
+
+
+_ENTRY_SENSOR = CloudDevice(
+    device_sn="T90E0P0000000001",
+    device_type=2,
+    name="Door",
+    station_sn=SYNTHETIC.station_sn,
+    channel=16,
+)
+
+
+async def test_an_entry_sensors_door_status_follows_the_stations_notify(
+    fake: FakeStation, station: Station
+) -> None:
+    """A door notify moves the sensor's read-only status at once, without a dump, and the
+    station announces the new state."""
+    fake.params[16] = {1550: "0", 61015: "0"}
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, _ENTRY_SENSOR])
+    serial = _ENTRY_SENSOR.device_sn
+    events: list[Event] = []
+    hub.subscribe(events.append)
+    try:
+        state = await hub.async_update()
+        assert state.setting("sensor_door_status", device_sn=serial) is False
+        fake.send_json(
+            FrameType.NOTIFY_PAYLOAD,
+            {"cmd": 1829, "payload": {"params": [{"param_type": 61015, "param_value": 1}]}},
+            device_channel=16,
+        )
+        fake.send_json(
+            FrameType.NOTIFY_PAYLOAD, {"cmd": 1550, "payload": {"status": 1}}, device_channel=16
+        )
+        async with asyncio.timeout(3):
+            while (now := hub.state) is None or not now.setting(
+                "sensor_door_status", device_sn=serial
+            ):
+                await asyncio.sleep(0.02)
+    finally:
+        await hub.async_close()
+    assert now.setting("sensor_disassemble_status", device_sn=serial) is True
+    assert _snapshots(events)[-1].setting("sensor_door_status", device_sn=serial) is True
+
+
+_SMOKE_SENSOR = CloudDevice(
+    device_sn="T90S0P0000000001",
+    device_type=2,
+    name="Smoke",
+    station_sn=SYNTHETIC.station_sn,
+    channel=16,
+)
+
+
+async def test_a_smoke_sensors_status_follows_the_stations_notify(
+    fake: FakeStation, station: Station
+) -> None:
+    """A sensor notify of the smoke status parameter moves the read-only flags status at
+    once, and its smoke meaning with it."""
+    fake.params[16] = {1823: "0"}
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, _SMOKE_SENSOR])
+    serial = _SMOKE_SENSOR.device_sn
+    setting = hub.setting("sensor_smoke_status", device_sn=serial)
+    try:
+        state = await hub.async_update()
+        assert state.setting("sensor_smoke_status", device_sn=serial) == 0
+        fake.send_json(
+            FrameType.NOTIFY_PAYLOAD,
+            {"cmd": 1829, "payload": {"params": [{"param_type": 1823, "param_value": 129}]}},
+            device_channel=16,
+        )
+        async with asyncio.timeout(3):
+            while (now := hub.state) is None or not now.setting(
+                "sensor_smoke_status", device_sn=serial
+            ):
+                await asyncio.sleep(0.02)
+    finally:
+        await hub.async_close()
+    value = now.setting("sensor_smoke_status", device_sn=serial)
+    assert value == 129
+    assert setting.meaning_on(value, SettingMeaning.SMOKE) is True
+    assert setting.meaning_on(value, SettingMeaning.TESTING) is False
+
+
+async def test_a_notify_emits_its_param_changes_then_one_snapshot(
+    fake: FakeStation, station: Station
+) -> None:
+    """A notify of several values emits a ParamChanged per value, then one
+    StationStateChanged that carries all of them."""
+    fake.params[16] = {1550: "0", 61015: "0"}
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, _ENTRY_SENSOR])
+    serial = _ENTRY_SENSOR.device_sn
+    events: list[Event] = []
+    try:
+        await hub.async_update()
+        hub.subscribe(events.append)
+        values = [{"param_type": 61015, "param_value": 1}, {"param_type": 1550, "param_value": 1}]
+        fake.send_json(
+            FrameType.NOTIFY_PAYLOAD,
+            {"cmd": 1829, "payload": {"params": values}},
+            device_channel=16,
+        )
+        async with asyncio.timeout(3):
+            while not _snapshots(events):
+                await asyncio.sleep(0.02)
+    finally:
+        await hub.async_close()
+    order = [type(e) for e in events if isinstance(e, (ParamChanged, StationStateChanged))]
+    assert order == [ParamChanged, ParamChanged, StationStateChanged]
+    (snapshot,) = _snapshots(events)
+    assert snapshot.setting("sensor_door_status", device_sn=serial) is True
+    assert snapshot.setting("sensor_disassemble_status", device_sn=serial) is True
+
+
+async def test_a_notified_station_setting_reads_as_the_notifys(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.params[255][1235] = "20"
+    await station.async_update()
+    fake.send_json(
+        FrameType.NOTIFY_PAYLOAD,
+        {"cmd": 1235, "payload": {"type": "updateCameraInfo", "value": "26"}},
+    )
+    async with asyncio.timeout(3):
+        while (state := station.state) is None or state.setting("alarm_volume_value") != 26:
+            await asyncio.sleep(0.02)
+    assert state.setting_source("alarm_volume_value") is ValueSource.NOTIFY
+
+
+def test_setting_refuses_a_key_the_device_does_not_have() -> None:
+    state = _settings_state()
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        state.setting("party_mode", channel=0)
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        state.setting("alarm_delay_home")  # the station carries no mode-table setting
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        state.setting("watermark_set", channel=16)  # a camera setting on the sensor
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        state.setting("watermark_set", channel=7)  # no device on that channel
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        state.setting("watermark_set", device_sn="T8160P2000099999")  # not paired
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        _state_of({3: {1101: "50"}}).devices[3].setting("watermark_set")  # unknown model
+    with pytest.raises(ValueError, match="at most one"):
+        state.setting("power_manager_mode", device_sn=SYNTHETIC.camera_sn, channel=0)
+
+
+def _view_report(first: int, second: int) -> str:
+    report = {"mode_0": {"quality": first}, "mode_1": {"quality": second}, "cur_mode": 0}
+    return base64.b64encode(json.dumps(report).encode()).decode()
+
+
+@pytest.mark.parametrize(
+    ("view_mode", "view", "recording"), [("0", 1, 1), ("12", 0, 2)], ids=["single", "dual"]
+)
+def test_a_t8170_behind_a_homebase_3_reads_the_app_s_paired_forms(
+    view_mode: str, view: int, recording: int
+) -> None:
+    """Behind a HomeBase 3 the app's handler reads sensitivity from 1276, the
+    notification type from 1289, the view mode from 6243 and the recording quality
+    from 2731's current view; an empty snooze is Off."""
+    hub = _hub_with(dataclasses.replace(CAMERA, device_sn=_T8170_SN, channel=2))
+    block = {
+        1276: "7",
+        6070: "4",
+        1289: "1",
+        6020: "3",
+        1271: "",
+        6243: view_mode,
+        2731: _view_report(3, 2),
+    }
+    state = hub._state(_dump_of({2: block}))
+    read = functools.partial(state.setting, device_sn=_T8170_SN)
+    assert read("detection_sensitivity") == 7
+    assert read("notification_type") == 0
+    assert read("device_snooze_time") == -1
+    assert read("view_mode") == view
+    assert read("record_resolution") == recording
+
+
+def test_a_standalone_device_reads_its_own_settings() -> None:
+    # The session files a standalone block under 255 and its own channel alike.
+    state = _standalone_t8170()._state(_dump_of({0: {6014: "1"}, 255: {6014: "1"}}))
+    assert state.devices[0].setting("led_on_off") is True
+    assert state.setting("led_on_off", device_sn=_T8170_SN) is True
+    assert state.setting("led_on_off") is True
+
+
+def test_a_standalone_devices_unreported_read_only_status_has_no_default() -> None:
+    """A read-only status only the device reports (battery level, default 100) reads
+    None while unreported, never its default; reported, it reads the report."""
+    station = _standalone_t8170()
+    battery = station.setting("battery_value")
+    assert (battery.writable, battery.readable, battery.default) == (False, True, "100")
+    state = station._state(_dump_of({0: {6014: "1"}, 255: {6014: "1"}}))
+    assert state.setting("battery_value") is None
+    assert state.setting_source("battery_value") is None
+    reported = station._state(_dump_of({0: {1101: "87"}, 255: {1101: "87"}}))
+    assert reported.setting("battery_value") == "87"
+    assert reported.setting_source("battery_value") is ValueSource.P2P
+
+
+def test_an_unreported_read_only_status_the_app_lists_keeps_its_default() -> None:
+    """A read-only status the model data lists with a default (the keypad password flag,
+    default False) reads that default while unreported."""
+    station = _station_of("T9000" + SYNTHETIC.station_sn[5:], 0)
+    flag = station.setting("hb_keypad_is_password_set")
+    assert (flag.writable, flag.readable, flag.default) == (False, True, False)
+    state = station._state(_dump_of({255: {6014: "1"}}))
+    assert state.setting("hb_keypad_is_password_set") is False
+    assert state.setting_source("hb_keypad_is_password_set") is ValueSource.APP_DEFAULT
+
+
+def _mode_table_blocks(fake: FakeStation) -> None:
+    """The synthetic camera (0) and a motion sensor known only by its markers (16)."""
+    fake.params[0].update({1400: "0", 1239: "9", 1167: "0", 1172: "0", 1225: "1", 1166: "30"})
+    fake.params[16] = {1601: "1", 1239: "8", 1167: "0", 1172: "0", 1225: "0", 1166: "30"}
+
+
+async def test_mode_action_write_sends_the_whole_table(station: Station, fake: FakeStation) -> None:
+    _mode_table_blocks(fake)
+    mask = await station.async_set_mode_action(
+        "away", "camera_siren", True, device_sn=SYNTHETIC.camera_sn
+    )
+    assert mask == 11
+    assert fake.mode_tables_received == [
+        {
+            "account_id": SYNTHETIC.account_id,
+            "mode_id": 0,
+            "devices": [
+                {"device_channel": 16, "action": 8},
+                {"device_channel": 0, "action": 11},
+            ],
+            "count_down_alarm": {"channel_list": [], "delay_time": 0},
+            "count_down_arm": {"channel_list": [], "delay_time": 0},
+            "siren_sensor_action": [
+                {"device_channel": 16, "action": 0},
+                {"device_channel": 0, "action": 0},
+            ],
+        }
+    ]
+    assert (fake.params[0][1239], fake.params[16][1239]) == ("11", "8")
+    assert fake.received == []  # no DeviceMsgBean: the table is its own frame type
+    assert await station.async_set_mode_action("away", "camera_siren", True, channel=0) == 11
+    assert len(fake.mode_tables_received) == 1  # already on: nothing written
+
+
+async def test_a_delay_write_moves_every_device_that_has_it_on(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    fake.params[0][1166] = "0"
+    assert (
+        await station.async_set_setting("alarm_delay_home", 45, channel=0) is CommandOutcome.APPLIED
+    )
+    table = fake.mode_tables_received[-1]
+    assert (table["mode_id"], table["count_down_alarm"]) == (
+        1,
+        {"channel_list": [16, 0], "delay_time": 45},
+    )
+    assert table["devices"] == [
+        {"device_channel": 16, "action": 0},
+        {"device_channel": 0, "action": 1},
+    ]
+    assert (fake.params[0][1166], fake.params[16][1166]) == ("45", "45")
+
+
+async def test_a_mode_table_is_confirmed_by_read_back_not_the_receipt(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_module, "MODE_TABLE_READBACK_DELAY", 0.0)
+    _mode_table_blocks(fake)
+    fake.apply_settings = False  # a zero receipt, and nothing changes
+    with pytest.raises(
+        CommandNotAppliedError, match=r"channel 0 param 1239 \(camera_action_away\): wrote 11"
+    ):
+        await station.async_set_mode_action("away", "camera_siren", True, channel=0)
+    fake.mode_table_receipt_code = -104
+    with pytest.raises(AccountRejectedError, match="code -104"):
+        await station.async_set_mode_action("away", "camera_siren", True, channel=0)
+
+
+async def test_a_non_motion_sensor_has_no_respond_action() -> None:
+    entry = CloudDevice(
+        device_sn="T8900P0000000001",
+        device_type=2,
+        name="Door",
+        station_sn=SYNTHETIC.station_sn,
+        channel=17,
+    )
+    hub = _hub_with(CAMERA, entry)
+    with pytest.raises(UnsupportedError, match="known flags: station_alarm, notification, report"):
+        await hub.async_set_mode_action("away", "motion_sensor_respond", True, channel=17)
+
+
+async def test_a_doorbell_with_its_own_alarm_writes_its_siren_in_the_mode_table(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    doorbell = CloudDevice(
+        device_sn="T8217P0000000001",
+        device_type=312,
+        name="Door",
+        station_sn=SYNTHETIC.station_sn,
+        channel=16,
+    )
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, doorbell])
+    keys = {s.key for s in hub.settings_for(doorbell.device_sn)}
+    assert {"doorbell_action_away", "alarm_delay_away"} <= keys
+    assert "camera_action_away" not in keys
+    mask = await hub.async_set_mode_action(
+        "away", "camera_siren", True, device_sn=doorbell.device_sn
+    )
+    assert mask == 10
+    assert fake.mode_tables_received[-1]["devices"] == [
+        {"device_channel": 16, "action": 10},
+        {"device_channel": 0, "action": 9},
+    ]
+
+
+async def test_a_camera_write_sends_an_untouched_doorbell_row_back_unchanged(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    doorbell = CloudDevice(
+        device_sn="T8200P0000000001",
+        device_type=5,
+        name="Door",
+        station_sn=SYNTHETIC.station_sn,
+        channel=16,
+    )
+    row = 1 | 4 | 32 | 512  # record plus bits the type-5 row does not name
+    fake.params[16] = {1239: str(row), 1167: "0", 1172: "0", 1225: "0", 1166: "30"}
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, doorbell])
+    mask = await hub.async_set_mode_action(
+        "away", "camera_siren", True, device_sn=SYNTHETIC.camera_sn
+    )
+    assert mask == 11
+    assert fake.mode_tables_received[-1]["devices"] == [
+        {"device_channel": 16, "action": row},
+        {"device_channel": 0, "action": 11},
+    ]
+
+
+async def test_a_doorbell_without_its_own_alarm_has_no_siren_action() -> None:
+    entry = CloudDevice(
+        device_sn="T8210P0000000001",
+        device_type=7,
+        name="Door",
+        station_sn=SYNTHETIC.station_sn,
+        channel=17,
+    )
+    hub = _hub_with(CAMERA, entry)
+    with pytest.raises(UnsupportedError, match="known flags: record, station_alarm, notification"):
+        await hub.async_set_mode_action("away", "camera_siren", True, channel=17)
+
+
+async def test_a_listed_siren_accessory_blocks_a_mode_table_write(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    siren = CloudDevice(
+        device_sn="T90R0P0000000001",
+        device_type=0,
+        name="Siren",
+        station_sn=SYNTHETIC.station_sn,
+        channel=3,
+    )
+    fake.params[3] = {1239: "1"}
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, siren])
+    with pytest.raises(UnsupportedError, match="without catalogued actions") as err:
+        await hub.async_set_mode_action("away", "camera_siren", True, channel=0)
+    assert err.value.device_sns == ("T90R0P0000000001",)
+    assert fake.mode_tables_received == []
+
+
+async def test_mode_table_refusals_send_nothing(station: Station, fake: FakeStation) -> None:
+    _mode_table_blocks(fake)
+    with pytest.raises(UnsupportedError, match="no per-device actions"):
+        await station.async_set_mode_action("schedule", "record", True, channel=0)
+    with pytest.raises(UnsupportedError, match="known flags"):
+        await station.async_set_mode_action("away", "motion_sensor_respond", True, channel=0)
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        await station.async_set_setting("sensor_action_away", 12, channel=0)
+    fake.params[16][1172] = "60"  # the Away leaving delay differs between devices
+    fake.params[0][1172] = "30"
+    with pytest.raises(UnsupportedError, match="differs between devices"):
+        await station.async_set_setting("camera_action_away", 3, channel=0)
+    fake.params[3] = {1239: "1"}  # a block of no known kind: maybe a siren accessory
+    with pytest.raises(UnsupportedError, match="without catalogued actions"):
+        await station.async_set_setting("camera_action_away", 3, channel=0)
+    with pytest.raises(ValueError, match="exactly one"):
+        await station.async_set_mode_action("away", "record", True)
+    assert fake.mode_tables_received == []
+
+
+MOTION_SENSOR = CloudDevice(
+    device_sn=SENSOR_SN,
+    device_type=10,
+    name="Hall",
+    station_sn=SYNTHETIC.station_sn,
+    channel=16,
+)
+
+
+def _matrix_hub(station: Station) -> Station:
+    """The synthetic camera (0) and a motion sensor (16), both known by serial."""
+    return Station(STATION, station.session, sub_devices=[CAMERA, MOTION_SENSOR])
+
+
+async def test_a_matrix_edit_is_one_table_write(station: Station, fake: FakeStation) -> None:
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    table = await hub.async_set_mode_actions(
+        "away",
+        {
+            SYNTHETIC.camera_sn: {"camera_siren": True, "record": False},
+            SENSOR_SN: {"station_alarm": True, "motion_sensor_respond": True},
+        },
+        entry_s=30,
+        entry_devices={SYNTHETIC.camera_sn: True},
+    )
+    assert fake.mode_tables_received == [
+        {
+            "account_id": SYNTHETIC.account_id,
+            "mode_id": 0,
+            "devices": [
+                {"device_channel": 16, "action": 12},
+                {"device_channel": 0, "action": 10},
+            ],
+            "count_down_alarm": {"channel_list": [0], "delay_time": 30},
+            "count_down_arm": {"channel_list": [], "delay_time": 0},
+            "siren_sensor_action": [
+                {"device_channel": 16, "action": 0},
+                {"device_channel": 0, "action": 0},
+            ],
+        }
+    ]
+    assert table.actions == {0: 10, 16: 12}
+    assert (fake.params[0][1239], fake.params[16][1239], fake.params[0][1167]) == ("10", "12", "30")
+    # The same edit again, and an empty one: read, nothing written.
+    again = await hub.async_set_mode_actions(
+        "away", {SYNTHETIC.camera_sn: {"camera_siren": True}}, entry_s=30
+    )
+    assert again.actions == {0: 10, 16: 12}
+    assert (await hub.async_set_mode_actions(GuardMode.AWAY, {})).actions == {0: 10, 16: 12}
+    assert len(fake.mode_tables_received) == 1
+
+
+async def test_ignoring_motion_clears_the_sensor_s_notification_and_alarm(
+    station: Station, fake: FakeStation
+) -> None:
+    """Unticking "React to motion" sets bit 32 and, as the app does, clears notification
+    and HomeBase alarm in the same table write; ticking it again restores nothing."""
+    _mode_table_blocks(fake)
+    fake.params[16][1239] = "76"  # notification, HomeBase alarm, monitoring center
+    hub = _matrix_hub(station)
+    table = await hub.async_set_mode_actions("away", {SENSOR_SN: {"motion_sensor_respond": False}})
+    assert table.actions[16] == 96
+    assert fake.mode_tables_received[-1]["devices"][0] == {"device_channel": 16, "action": 96}
+    assert fake.params[16][1239] == "96"
+    mask = await hub.async_set_mode_action(
+        "away", "motion_sensor_respond", True, device_sn=SENSOR_SN
+    )
+    assert mask == 64
+    assert len(fake.mode_tables_received) == 2
+
+
+async def test_a_flag_the_ignore_bit_clears_cannot_be_turned_on_with_it(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    edit = {SENSOR_SN: {"motion_sensor_respond": False, "notification": True}}
+    with pytest.raises(ValueError, match="also turns notification off"):
+        await hub.async_set_mode_actions("away", edit)
+    assert fake.mode_tables_received == []
+
+
+@pytest.mark.parametrize("bulk", [False, True])
+async def test_mode_delays_alone_are_one_table_write(
+    station: Station, fake: FakeStation, bulk: bool
+) -> None:
+    """Through ``async_set_mode_delays``, or ``async_set_mode_actions`` without flags."""
+    _mode_table_blocks(fake)  # Home alarm delay 30 s on both
+    hub = _matrix_hub(station)
+    if bulk:
+        table = await hub.async_set_mode_actions(
+            "home",
+            {},
+            entry_s=45,
+            entry_devices={SENSOR_SN: False},
+            exit_s=15,
+            exit_devices={SYNTHETIC.camera_sn: True},
+        )
+    else:
+        table = await hub.async_set_mode_delays(
+            "home",
+            entry_s=45,
+            entry_devices={SENSOR_SN: False},
+            exit_s=15,
+            exit_devices={SYNTHETIC.camera_sn: True},
+        )
+    assert fake.mode_tables_received[-1]["count_down_alarm"] == {
+        "channel_list": [0],
+        "delay_time": 45,
+    }
+    assert fake.mode_tables_received[-1]["count_down_arm"] == {
+        "channel_list": [0],
+        "delay_time": 15,
+    }
+    assert (table.alarm_delays, table.leaving_delays) == ({0: 45, 16: 0}, {0: 15, 16: 0})
+    assert (fake.params[0][1166], fake.params[16][1166], fake.params[0][1171]) == ("45", "0", "15")
+    assert len(fake.mode_tables_received) == 1
+
+
+async def test_mode_delays_go_through_the_bulk_write_a_consumer_patches(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``async_set_mode_delays`` writes through :meth:`Station.async_set_mode_actions`, so
+    a patch of it on :class:`Station` applies."""
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    real = Station.async_set_mode_actions
+    calls: list[tuple[Any, ...]] = []
+
+    async def spy(self: Station, *args: Any, **kw: Any) -> Any:
+        calls.append(args)
+        return await real(self, *args, **kw)
+
+    monkeypatch.setattr(Station, "async_set_mode_actions", spy)
+    await hub.async_set_mode_delays("home", entry_s=45)
+    assert calls == [("home", {})]
+
+
+@pytest.mark.parametrize("seconds", [20, 301, -15, 600, True])
+async def test_a_delay_the_app_does_not_offer_is_refused(
+    station: Station, fake: FakeStation, seconds: int
+) -> None:
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    with pytest.raises(ValueError, match="entry_s must be one of 0, 15, 30, 45, 60, 180, 300 s"):
+        await hub.async_set_mode_actions(
+            "away", {SYNTHETIC.camera_sn: {"record": True}}, entry_s=seconds
+        )
+    with pytest.raises(ValueError, match="exit_s must be one of"):
+        await hub.async_set_mode_delays("home", exit_s=seconds)
+    with pytest.raises(ValueError, match="alarm_delay_home"):
+        await hub.async_set_setting("alarm_delay_home", seconds, channel=0)
+    assert fake.mode_tables_received == []
+
+
+async def test_a_stale_revision_sends_no_table(station: Station, fake: FakeStation) -> None:
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    revision = (await hub.async_get_config(refresh=True)).revision
+    edit = {SYNTHETIC.camera_sn: {"camera_siren": True}}
+    with pytest.raises(ConfigChangedError) as err:
+        await hub.async_set_mode_actions("away", edit, expect_revision=revision + 1)
+    assert err.value.config.revision == revision
+    assert fake.mode_tables_received == []
+    await hub.async_set_mode_actions("away", edit, expect_revision=revision)
+    assert len(fake.mode_tables_received) == 1
+
+
+async def test_the_revision_after_a_receipt_confirmed_write_is_not_stale(
+    station: Station, fake: FakeStation
+) -> None:
+    """A table write taking the revision `config` shows right after a custom-mode write
+    (confirmed by receipt, absent from the dump) goes through."""
+    fake.reply_to_settings = True
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    hub.apply_cloud_device(_cloud_entry({1256: mode_list((1, "Home", 1), (0, "Away", 0))}))
+    revision = (await hub.async_get_config(refresh=True)).revision
+    await hub.async_create_custom_mode("Night watch", expect_revision=revision)
+    assert hub.config is not None
+    await hub.async_set_mode_actions(
+        "away", {SYNTHETIC.camera_sn: {"camera_siren": True}}, expect_revision=hub.config.revision
+    )
+    assert len(fake.mode_tables_received) == 1
+
+
+async def test_bulk_mode_table_refusals_send_nothing(station: Station, fake: FakeStation) -> None:
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    cam = SYNTHETIC.camera_sn
+    with pytest.raises(UnsupportedError, match="not paired"):
+        await hub.async_set_mode_actions("away", {"T8160P0000000002": {"record": True}})
+    with pytest.raises(UnsupportedError, match="known flags"):
+        await hub.async_set_mode_actions("away", {cam: {"motion_sensor_respond": True}})
+    with pytest.raises(UnsupportedError, match="no per-device actions"):
+        await hub.async_set_mode_actions("schedule", {cam: {"record": True}})
+    with pytest.raises(ValueError, match="must be a bool"):
+        await hub.async_set_mode_actions("away", {cam: {"record": 1}})  # type: ignore[dict-item]
+    with pytest.raises(ValueError, match="give the delay in seconds"):
+        await hub.async_set_mode_delays("away", entry_devices={cam: True})
+    with pytest.raises(UnsupportedError, match="stores no custom_2 mode table"):
+        await hub.async_set_mode_actions("custom_2", {cam: {"record": True}})
+    fake.params[3] = {1239: "1"}  # a block of no known kind: maybe a siren accessory
+    with pytest.raises(UnsupportedError, match="without catalogued actions"):
+        await hub.async_set_mode_actions("away", {cam: {"camera_siren": True}})
+    assert fake.mode_tables_received == []
+
+
+async def test_a_bulk_read_back_mismatch_names_the_device_and_flag(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_module, "MODE_TABLE_READBACK_DELAY", 0.0)
+    _mode_table_blocks(fake)
+    fake.apply_settings = False  # a zero receipt, and nothing changes
+    hub = _matrix_hub(station)
+    with pytest.raises(CommandNotAppliedError) as err:
+        await hub.async_set_mode_actions(
+            "away",
+            {SYNTHETIC.camera_sn: {"camera_siren": True}, SENSOR_SN: {"notification": False}},
+        )
+    message = str(err.value)
+    assert message.startswith("away mode table not confirmed (")
+    assert "T8160***7890 camera_siren: wrote on, station reports off" in message
+    assert "T8910***0001 notification: wrote off, station reports on" in message
+    assert err.value.device_sns == (SYNTHETIC.camera_sn, SENSOR_SN)  # in channel order
+    assert err.value.device_sn == SYNTHETIC.camera_sn
+    assert len(fake.mode_tables_received) == 1
+
+
+async def test_a_device_missing_from_the_dump_is_named_and_nothing_is_sent(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    absent = CloudDevice(
+        device_sn="T8160P2000099999",
+        device_type=CAMERA.device_type,
+        name="Garage",
+        station_sn=SYNTHETIC.station_sn,
+        channel=5,
+    )
+    hub = Station(STATION, station.session, sub_devices=[CAMERA, MOTION_SENSOR, absent])
+    with pytest.raises(CommandNotAppliedError, match=r"channels \[5\] are missing") as err:
+        await hub.async_set_mode_actions("away", {SENSOR_SN: {"notification": False}})
+    assert err.value.device_sns == ("T8160P2000099999",)
+    assert fake.mode_tables_received == []
+
+
+async def test_a_read_back_mismatch_lists_only_the_devices_that_differ(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_module, "MODE_TABLE_READBACK_DELAY", 0.0)
+    _mode_table_blocks(fake)
+    fake.apply_settings = False
+    hub = _matrix_hub(station)
+    with pytest.raises(CommandNotAppliedError) as err:
+        await hub.async_set_mode_actions("away", {SENSOR_SN: {"notification": False}})
+    assert err.value.device_sns == (SENSOR_SN,)
+
+
+async def test_concurrent_mode_table_writes_keep_each_others_bits(
+    station: Station, fake: FakeStation
+) -> None:
+    _mode_table_blocks(fake)
+    hub = _matrix_hub(station)
+    await asyncio.gather(
+        hub.async_set_mode_action("away", "camera_siren", True, channel=0),
+        hub.async_set_mode_actions("away", {SENSOR_SN: {"station_alarm": True}}),
+    )
+    assert (fake.params[0][1239], fake.params[16][1239]) == ("11", "12")
+    assert len(fake.mode_tables_received) == 2
+    assert fake.mode_tables_received[-1]["devices"] == [
+        {"device_channel": 16, "action": 12},
+        {"device_channel": 0, "action": 11},
+    ]
+
+
+async def test_async_event_image_thumbnail_returns_jpeg(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.images["/zx/push.jpg"] = b"\xff\xd8JFIF\x00\x01\x02"
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        thumb_path="/zx/push.jpg",
+        record_id=20260916 * HISTORY_RECORD_COUNTER + 42,
+    )
+    image = await station.async_event_image(event, source=ImageSource.THUMBNAIL)
+    assert image.source is ImageSource.THUMBNAIL
+    assert image.device_sn == SYNTHETIC.camera_sn
+    assert image.data == b"\xff\xd8JFIF\x00\x01\x02"
+    assert image.content_type == JPEG_CONTENT_TYPE
+    assert image.record_id == 20260916 * HISTORY_RECORD_COUNTER + 42
+
+
+async def test_async_event_image_thumbnail_rejects_obfuscated_stills(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.images["/zx/push.jpg"] = b"v8_eufysecurity" + b"\x00" * 8
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        thumb_path="/zx/push.jpg",
+    )
+    with pytest.raises(UnsupportedError, match="not a JPEG"):
+        await station.async_event_image(event, source=ImageSource.THUMBNAIL)
+
+
+async def test_async_event_image_trigger_frame_returns_hevc_keyframe(
+    station: Station, fake: FakeStation
+) -> None:
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=None,
+        channel=0,
+        video_path="/zx/clip.zxvideo",
+        record_id=20260916 * HISTORY_RECORD_COUNTER + 42,
+    )
+    image = await station.async_event_image(event, source=ImageSource.TRIGGER_FRAME)
+    assert image.source is ImageSource.TRIGGER_FRAME
+    assert image.device_sn == SYNTHETIC.camera_sn
+    assert image.data == MEDIA_KEYFRAME
+    assert image.content_type == HEVC_CONTENT_TYPE
+    assert image.record_id == 20260916 * HISTORY_RECORD_COUNTER + 42
+
+
+async def test_async_event_image_live_opens_the_camera(station: Station, fake: FakeStation) -> None:
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+    )
+    image = await station.async_event_image(event, source=ImageSource.LIVE)
+    assert image.source is ImageSource.LIVE
+    assert image.device_sn == SYNTHETIC.camera_sn
+    assert image.data == MEDIA_KEYFRAME
+    assert image.content_type == HEVC_CONTENT_TYPE
+    assert image.record_id is None
+
+    opens = [o for o in fake.received if o["cmd"] == 1003]
+    assert len(opens) == 1
+    assert opens[0]["mChannel"] == 0
+
+
+async def test_async_event_image_rejects_events_naming_no_paired_camera(
+    station: Station,
+) -> None:
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=None,
+        channel=5,  # Unpaired channel
+    )
+    with pytest.raises(UnsupportedError, match="names no camera paired"):
+        await station.async_event_image(event)
+    event_no_camera = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=None,
+        channel=None,
+    )
+    with pytest.raises(UnsupportedError, match="names no camera paired"):
+        await station.async_event_image(event_no_camera)
+
+
+async def test_async_camera_image_trigger_frame_plays_newest_recording(
+    station: Station, fake: FakeStation
+) -> None:
+    today_dt = datetime.now().astimezone().date()
+    today = today_dt.strftime("%Y%m%d")
+    today_int = int(today)
+    fake.rows = [
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 45,
+            "device_sn": "T8160P2000099999",
+            "storage_path": "/zx/other.zxvideo",
+            "start_time": "2026-09-16 12:05:00",  # hygiene: ok
+        },
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 44,
+            "device_sn": SYNTHETIC.camera_sn,
+            "start_time": "2026-09-16 12:04:00",  # hygiene: ok
+        },
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 46,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": "/zx/../escape.zxvideo",
+        },
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 43,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": "/zx/wanted.zxvideo",
+            "start_time": "2026-09-16 12:03:00",  # hygiene: ok
+        },
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 42,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": "/zx/older.zxvideo",
+            "start_time": "2026-09-16 12:02:00",  # hygiene: ok
+        },
+    ]
+    image = await station.async_camera_image(SYNTHETIC.camera_sn, source=ImageSource.TRIGGER_FRAME)
+    assert image.source is ImageSource.TRIGGER_FRAME
+    assert image.device_sn == SYNTHETIC.camera_sn
+    assert image.data == MEDIA_KEYFRAME
+    assert image.content_type == HEVC_CONTENT_TYPE
+    assert image.record_id == today_int * HISTORY_RECORD_COUNTER + 43
+    assert image.recorded_at == "2026-09-16 12:03:00"  # hygiene: ok
+
+    opens = [o for o in fake.received if o["cmd"] == 1025]
+    assert len(opens) == 1
+    assert opens[0]["mChannel"] == 0
+    assert "wanted.zxvideo" in str(opens[0]["payload"])
+
+
+async def test_async_camera_image_passes_numbered_keyframe_to_station_session(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The public camera-image API forwards the number through Station to P2P."""
+    today = int(datetime.now().astimezone().strftime("%Y%m%d"))
+    fake.rows = [
+        {
+            "record_id": today * HISTORY_RECORD_COUNTER + 7,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": "/zx/numbered.zxvideo",
+            "start_time": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    ]
+    fake.recording_frames = MEDIA_GOP * 4
+    send = fake.send_video
+
+    def tagged(body: bytes, *, keyframe: bool, counter: int = 0, **kw: Any) -> None:
+        send(
+            body + bytes([counter]) if keyframe else body,
+            keyframe=keyframe,
+            counter=counter,
+            **kw,
+        )
+
+    monkeypatch.setattr(fake, "send_video", tagged)
+    image = await station.async_camera_image(
+        SYNTHETIC.camera_sn, source=ImageSource.TRIGGER_FRAME, keyframe_number=2
+    )
+    assert image.source is ImageSource.TRIGGER_FRAME
+    assert image.data == MEDIA_KEYFRAME + bytes([MEDIA_GOP + 1])
+    assert image.record_id == today * HISTORY_RECORD_COUNTER + 7
+    assert not fake.live_opens  # this is playback, not a camera wake
+
+
+async def test_homebase2_camera_image_trigger_frame_plays_native_dat_recording(
+    fake: FakeStation,
+) -> None:
+    """The camera-image scan must accept a HomeBase 2 .dat row, not only .zxvideo."""
+    hb2_sn = SYNTHETIC.homebase2_station_sn
+    fake.serial = hb2_sn
+    fake.static_key = static_key(hb2_sn, fake.did)
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(hb2_sn, credentials, host="127.0.0.1", port=fake.discovery_port)
+    hb2 = Station(
+        dataclasses.replace(STATION, device_sn=hb2_sn),
+        session,
+        sub_devices=[dataclasses.replace(CAMERA, station_sn=hb2_sn)],
+    )
+    recorded_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    native = "/media/mmcblk0p1/Camera00/20310203112233.dat"
+    fake.rows = [
+        {
+            "record_id": 12,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": "/media/mmcblk0p1/Camera00/invalid.dat",
+            "start_time": recorded_at,
+        },
+        {
+            "record_id": 11,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": native,
+            "start_time": recorded_at,
+        },
+    ]
+    try:
+        image = await hb2.async_camera_image(
+            SYNTHETIC.camera_sn, source=ImageSource.TRIGGER_FRAME, days=1
+        )
+        assert image.source is ImageSource.TRIGGER_FRAME
+        assert image.data == MEDIA_KEYFRAME
+        assert image.record_id == 11
+        assert fake.native_recording_requests == [(1025, 0, native)]
+    finally:
+        await hb2.async_close()
+
+
+async def test_async_camera_image_thumbnail_returns_newest_thumbnail(
+    station: Station, fake: FakeStation
+) -> None:
+    today_dt = datetime.now().astimezone().date()
+    today = today_dt.strftime("%Y%m%d")
+    today_int = int(today)
+    fake.images["/zx/wanted.jpg"] = b"\xff\xd8JFIF\x00\x01\x02"
+    fake.rows = [
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 44,
+            "device_sn": SYNTHETIC.camera_sn,
+        },
+        {
+            "record_id": today_int * HISTORY_RECORD_COUNTER + 43,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/wanted.jpg",
+            "start_time": "2026-09-16 12:03:00",  # hygiene: ok
+        },
+    ]
+    image = await station.async_camera_image(SYNTHETIC.camera_sn, source=ImageSource.THUMBNAIL)
+    assert image.source is ImageSource.THUMBNAIL
+    assert image.data == b"\xff\xd8JFIF\x00\x01\x02"
+    assert image.content_type == JPEG_CONTENT_TYPE
+    assert image.record_id == today_int * HISTORY_RECORD_COUNTER + 43
+    assert image.recorded_at == "2026-09-16 12:03:00"  # hygiene: ok
+
+
+async def test_async_camera_image_searches_history_day_by_day(
+    station: Station, fake: FakeStation
+) -> None:
+    today_dt = datetime.now().astimezone().date()
+    two_days_ago_dt = today_dt - timedelta(days=2)
+    two_days_ago = int(two_days_ago_dt.strftime("%Y%m%d"))
+
+    fake.images["/zx/found.jpg"] = b"\xff\xd8JFIF..."
+    fake.rows = [
+        {
+            "record_id": two_days_ago * HISTORY_RECORD_COUNTER + 42,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/found.jpg",
+            "start_time": "2026-09-14 12:02:00",  # hygiene: ok
+        }
+    ]
+
+    image = await station.async_camera_image(
+        SYNTHETIC.camera_sn, source=ImageSource.THUMBNAIL, days=5
+    )
+    assert image.record_id == two_days_ago * HISTORY_RECORD_COUNTER + 42
+
+    days_queried = [q["start_date"] for q in fake.history_queries]
+    assert days_queried == [
+        today_dt.strftime("%Y%m%d"),
+        (today_dt - timedelta(days=1)).strftime("%Y%m%d"),
+        (today_dt - timedelta(days=2)).strftime("%Y%m%d"),
+    ]
+
+
+async def test_async_camera_image_raises_when_no_usable_row_in_window(
+    station: Station, fake: FakeStation
+) -> None:
+    today_dt = datetime.now().astimezone().date()
+    two_days_ago_dt = today_dt - timedelta(days=2)
+    two_days_ago = int(two_days_ago_dt.strftime("%Y%m%d"))
+
+    fake.rows = [
+        {
+            "record_id": two_days_ago * HISTORY_RECORD_COUNTER + 42,
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/found.jpg",
+            "start_time": "2026-09-14 12:02:00",  # hygiene: ok
+        }
+    ]
+
+    with pytest.raises(
+        RecordNotFoundError, match=r"last 2 day.*\(0 record\(s\) read, 0 of the camera\)"
+    ):
+        await station.async_camera_image(SYNTHETIC.camera_sn, source=ImageSource.THUMBNAIL, days=2)
+
+    assert len(fake.history_queries) == 2
+
+
+def _hb2_shaped_rows(day: int, path_field: str, ext: str) -> list[dict[str, Any]]:
+    """A day of rows none of which the camera-image lookup can use: the station's
+    own, one naming no device, and the camera's without a path, with a path off
+    ``/zx/`` (with and without an extension) and with an unsafe ``/zx/`` path."""
+    base = day * HISTORY_RECORD_COUNTER
+    cam = {
+        "device_sn": SYNTHETIC.camera_sn,
+        "device_type": 7,
+        "start_time": "2026-09-16 12:00:00",  # hygiene: ok
+        "cloud_path": "",  # blank: not a field the row carries
+    }
+    return [
+        {"record_id": base + 6, "device_sn": SYNTHETIC.station_sn, "device_type": 0},
+        {"record_id": base + 5, "device_sn": "", path_field: f"/zx/a{ext}"},
+        {"record_id": base + 4, **cam},
+        {"record_id": base + 3, **cam, path_field: "/media/mmcblk0p1/Camera00/20260916120000"},
+        {"record_id": base + 2, **cam, path_field: f"/media/mmcblk0p1/Camera00/x{ext}"},
+        {"record_id": base + 1, **cam, path_field: f"/zx/../escape{ext}"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("source", "path_field", "ext"),
+    [
+        (ImageSource.TRIGGER_FRAME, "storage_path", ".zxvideo"),
+        (ImageSource.THUMBNAIL, "thumb_path", ".jpg"),
+    ],
+)
+async def test_a_camera_image_lookup_that_finds_nothing_says_what_the_history_held(
+    *,
+    station: Station,
+    fake: FakeStation,
+    caplog: pytest.LogCaptureFixture,
+    source: ImageSource,
+    path_field: str,
+    ext: str,
+) -> None:
+    """When no row of the camera carries the media, a DEBUG line counts the rows read,
+    the camera's, the devices (redacted), device types, why each row was skipped, the
+    rejected paths' shapes and the fields the rows carried; the error names the counts.
+    Neither holds a full serial, a record id, a path or a time."""
+    today = int(datetime.now().astimezone().date().strftime("%Y%m%d"))
+    fake.rows = _hb2_shaped_rows(today, path_field, ext)
+    with (
+        caplog.at_level(logging.DEBUG, logger="anker_eufy_security.station"),
+        pytest.raises(RecordNotFoundError) as caught,
+    ):
+        await station.async_camera_image(SYNTHETIC.camera_sn, source=source, days=1)
+
+    cam, sta = redact_serial(SYNTHETIC.camera_sn), redact_serial(SYNTHETIC.station_sn)
+    own_fields = ("device_sn", "device_type", "record_id", "start_time")
+    other_fields = ("device_sn", "device_type", "record_id")
+    assert str(caught.value) == (
+        f"no {source} of {cam} in the last 1 day(s) of history (6 record(s) read, "
+        f"4 of the camera: {path_field} of another shape 3, no {path_field} 1)"
+    )
+    [line] = [r.getMessage() for r in caplog.records if "day(s) of history:" in r.getMessage()]
+    assert line == (
+        f"{station._log_name}: no {source} of {cam} in 1 day(s) of history: "
+        f"6 record(s) read, 4 of the camera; devices {cam} 4, {sta} 1, none 1; "
+        "device types 7 4, 0 1, none 1; "
+        f"skipped {path_field} of another shape 3, other device 1, no device 1, "
+        f"no {path_field} 1; {path_field} shapes /media/… no extension 1, "
+        f"/media/…{ext} 1, /zx/…{ext} unsafe 1; "
+        f"fields of the camera's records {', '.join(sorted({*own_fields, path_field}))}; "
+        f"of other records {', '.join(sorted({*other_fields, path_field}))}"
+    )
+    for text in (line, str(caught.value)):
+        for needle in (
+            SYNTHETIC.camera_sn,
+            SYNTHETIC.station_sn,
+            "mmcblk",
+            "escape",
+            "12:00",
+            str(today),
+        ):
+            assert needle not in text
+
+
+async def test_a_repeated_fruitless_camera_image_lookup_is_logged_again_only_when_it_differs(
+    station: Station, fake: FakeStation, caplog: pytest.LogCaptureFixture
+) -> None:
+    today = int(datetime.now().astimezone().date().strftime("%Y%m%d"))
+    fake.rows = [
+        {"record_id": today * HISTORY_RECORD_COUNTER + 1, "device_sn": SYNTHETIC.camera_sn}
+    ]
+    with caplog.at_level(logging.DEBUG, logger="anker_eufy_security.station"):
+        for _ in range(2):
+            with pytest.raises(RecordNotFoundError, match="1 record"):
+                await station.async_camera_image(SYNTHETIC.camera_sn, days=1)
+        fake.rows.append(
+            {"record_id": today * HISTORY_RECORD_COUNTER + 2, "device_sn": "T8160P2000099999"}
+        )
+        with pytest.raises(RecordNotFoundError, match="2 record"):
+            await station.async_camera_image(SYNTHETIC.camera_sn, days=1)
+    lines = [r.getMessage() for r in caplog.records if "day(s) of history:" in r.getMessage()]
+    assert [line.split(": ", 2)[2].split(";")[0] for line in lines] == [
+        "1 record(s) read, 1 of the camera",
+        "2 record(s) read, 1 of the camera",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "suffix", "shape"),
+    [
+        ("/media/mmcblk0p1/Camera00/20260916120000", ".zxvideo", "/media/… no extension"),
+        ("/media/mmcblk0p1/Camera00/x.dat", ".zxvideo", "/media/….dat"),
+        ("/zx/hdd_data0/x.jpg", ".zxvideo", "/zx/….jpg"),
+        ("/zx/../x.zxvideo", ".zxvideo", "/zx/….zxvideo unsafe"),
+        ("/x.dat", ".zxvideo", "/….dat"),
+        ("relative/x.jpg", ".jpg", "relative ….jpg"),
+        ("/a-long-root-name/x.jpg", ".zxvideo", "/….jpg"),
+        ("/20260916/x.20260916120000", ".zxvideo", "/… no extension"),
+        ("/media/x.verylongextension", ".jpg", "/media/… no extension"),
+        ("/media/x.", ".jpg", "/media/… no extension"),
+        ("/media/x.abcdefghijkl", ".jpg", "/media/….abcdefghijkl"),
+        ("/media/x.abcdefghijklm", ".jpg", "/media/… no extension"),
+        ("/name", ".jpg", "/… no extension"),
+        ("/media/a/clip", ".jpg", "/media/… no extension"),
+    ],
+)
+def test_a_rejected_media_path_is_shown_by_its_root_and_extension_only(
+    path: str, suffix: str, shape: str
+) -> None:
+    assert station_mod._path_shape(path, suffix) == shape
+
+
+async def test_async_camera_image_live_does_not_query_history(
+    station: Station, fake: FakeStation
+) -> None:
+    assert station.video_codec(SYNTHETIC.camera_sn) is None
+    image = await station.async_camera_image(SYNTHETIC.camera_sn, source=ImageSource.LIVE)
+    assert image.source is ImageSource.LIVE
+    assert image.data == MEDIA_KEYFRAME
+    assert (image.codec, image.content_type) == (VideoCodec.HEVC, "video/hevc")
+    assert station.video_codec(SYNTHETIC.camera_sn) is VideoCodec.HEVC
+    assert not fake.history_queries
+
+
+async def test_async_camera_image_rejects_unpaired_and_invalid_days(
+    station: Station, fake: FakeStation
+) -> None:
+    sent_before = len(fake.received)
+    with pytest.raises(ValueError, match="days must be at least 1"):
+        await station.async_camera_image(SYNTHETIC.camera_sn, days=0)
+    with pytest.raises(ValueError, match="keyframe_number must be at least 1"):
+        await station.async_camera_image(SYNTHETIC.camera_sn, keyframe_number=0)
+    for source in (ImageSource.THUMBNAIL, ImageSource.LIVE):
+        with pytest.raises(ValueError, match="keyframe_number requires TRIGGER_FRAME"):
+            await station.async_camera_image(SYNTHETIC.camera_sn, source=source, keyframe_number=2)
+    with pytest.raises(UnsupportedError, match="not paired"):
+        await station.async_camera_image("T8160P2000099999")
+    assert len(fake.received) == sent_before
+
+
+@pytest.mark.parametrize(
+    ("timeout", "expected"),
+    [
+        (4.2, {"history query": 4.2, "image fetch": 4.2}),
+        (None, {"history query": 7.0, "image fetch": 3.0}),
+    ],
+)
+async def test_event_thumbnail_gives_each_request_the_timeout_or_its_own_default(
+    station: Station,
+    fake: FakeStation,
+    monkeypatch: pytest.MonkeyPatch,
+    timeout: float | None,
+    expected: dict[str, float],
+) -> None:
+    monkeypatch.setattr(session_module, "HISTORY_QUERY_TIMEOUT", 7.0)
+    monkeypatch.setattr(session_module, "STILL_FETCH_TIMEOUT", 3.0)
+    path = "/zx/hdd_data0/Camera00/20260916/snapshort.jpg"
+    fake.images[path] = b"\xff\xd8JFIF..."
+    record_id = 20260916 * HISTORY_RECORD_COUNTER + 42
+    fake.rows = [{"record_id": record_id, "device_sn": SYNTHETIC.camera_sn, "thumb_path": path}]
+    event = SecurityEvent(
+        source=EventSource.P2P,
+        station_sn=SYNTHETIC.station_sn,
+        device_sn=SYNTHETIC.camera_sn,
+        record_id=record_id,
+    )
+
+    await station.session.async_connect()  # only the event's own requests are timed
+    timeouts: dict[str, float] = {}
+    request = station.session._request
+
+    async def spy(*args: Any, timeout: float, label: str, **kwargs: Any) -> Any:
+        timeouts[label] = timeout
+        return await request(*args, timeout=timeout, label=label, **kwargs)
+
+    monkeypatch.setattr(station.session, "_request", spy)
+    await station.async_event_thumbnail(event, timeout=timeout)
+    assert timeouts == expected
+
+
+async def test_a_standalone_station_is_its_own_device_on_its_channel() -> None:
+    serial = "T8170" + SYNTHETIC.station_sn[5:]
+    device = CloudDevice(
+        device_sn=serial,
+        station_sn=serial,
+        p2p_did="TST-1234",
+        device_type=48,
+        channel=0,
+        name="standalone",
+    )
+    fake = FakeStation(params={48: {1224: "1", 1101: "51"}})
+    await fake.start()
+
+    async def creds(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(
+        device.device_sn,
+        creds,
+        host="127.0.0.1",
+        port=fake.discovery_port,
+        block_aliases=station_block_aliases(device),
+        expect_channels=station_channels(device, ()),
+    )
+    station = Station(device, session)
+
+    try:
+        assert station.is_standalone is True
+        assert station.channels == frozenset({0})
+        assert station.channel_for(serial) == 0
+        assert station.sub_device(serial) is device
+
+        state = await station.async_update()
+
+        assert state.devices[0].serial == serial
+        assert state.guard_mode == 1
+        assert state.params == state.devices[0].params
+
+        homebase = CloudDevice(
+            device_sn="T8030XYZ",
+            station_sn=None,
+            device_type=0,
+            channel=None,
+            name="homebase",
+        )
+        assert not homebase.is_standalone
+        assert station_block_aliases(homebase) == {}
+    finally:
+        await station.session.async_close()
+        fake.stop()
+
+
+@pytest.fixture
+async def on_demand_pair() -> AsyncIterator[tuple[Station, FakeStation]]:
+    sn = "T8170P0000000000"
+    fake = FakeStation(
+        serial=sn,
+        guard_mode=1,
+        receipt_len=STANDALONE_RECEIPT_LEN,
+        params={48: {1224: "1", 1101: "51"}},
+    )
+    await fake.start()
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    device = CloudDevice(
+        device_sn=sn,
+        device_type=48,
+        name="Solo",
+        p2p_did="EUPRAMA-123456-ABCDE",
+        station_sn=sn,
+        channel=0,
+    )
+    session = StationSession(
+        sn,
+        credentials,
+        host="127.0.0.1",
+        port=fake.discovery_port,
+        on_demand=True,
+        block_aliases={48: (255, 0)},
+    )
+    st = Station(device, session, sub_devices=[])
+    yield st, fake
+    await st.async_close()
+    fake.stop()
+
+
+async def test_on_demand_async_update_no_state_connects(
+    on_demand_pair: tuple[Station, FakeStation],
+) -> None:
+    on_demand_station, fake = on_demand_pair
+    assert on_demand_station.state is None
+    await on_demand_station.async_update()
+    assert fake.conn_inits == 1
+
+
+async def test_on_demand_async_update_with_state_returns_it(
+    on_demand_pair: tuple[Station, FakeStation],
+) -> None:
+    on_demand_station, fake = on_demand_pair
+    # fake ingest
+    cloud_dev = CloudDevice(
+        device_sn="T8170P0000000000",
+        device_type=48,
+        name="Solo",
+        p2p_did=SYNTHETIC.did,
+        station_sn="T8170P0000000000",
+        channel=0,
+        raw={"params": [{"param_type": 1101, "param_value": "87", "update_time": 1600000000.0}]},
+    )
+    count = on_demand_station.apply_cloud_device(cloud_dev)
+    assert count == 1
+    assert on_demand_station.state is not None
+    assert on_demand_station.state.devices[0].battery == 87
+
+    # async_update should not connect
+    await on_demand_station.async_update()
+    assert fake.conn_inits == 0
+
+    # wake=True should connect
+    await on_demand_station.async_update(wake=True)
+    assert fake.conn_inits == 1
+
+
+def _snapshot(mode: GuardMode, updated_at: float) -> CloudDevice:
+    """The cloud's device-list entry of the on-demand pair's T8170, with ``mode`` as 1224."""
+    return CloudDevice(
+        device_sn="T8170P0000000000",
+        device_type=48,
+        name="Solo",
+        p2p_did=SYNTHETIC.did,
+        station_sn="T8170P0000000000",
+        channel=0,
+        raw={
+            "params": [
+                {"param_type": 1224, "param_value": str(int(mode)), "update_time": updated_at}
+            ]
+        },
+    )
+
+
+async def test_on_demand_confirmed_arm_is_the_state_until_a_newer_snapshot(
+    on_demand_pair: tuple[Station, FakeStation],
+) -> None:
+    station, fake = on_demand_pair
+    station.apply_cloud_device(_snapshot(GuardMode.HOME, 1.7e9))
+    assert station.state is not None
+    assert station.state.guard_mode == GuardMode.HOME
+
+    before = time.time()
+    assert await station.async_set_guard_mode(GuardMode.AWAY) == GuardMode.AWAY
+    assert fake.conn_inits == 1
+
+    assert station.state is not None
+    assert station.state.guard_mode == GuardMode.AWAY
+    assert (await station.async_update()).guard_mode == GuardMode.AWAY
+    assert fake.conn_inits == 1  # the poll did not wake it
+
+    # A snapshot dated before the arm is older news: the confirmed mode stays.
+    assert station.apply_cloud_device(_snapshot(GuardMode.HOME, before - 60)) == 0
+    assert (await station.async_update()).guard_mode == GuardMode.AWAY
+
+    # One dated after it (a change made elsewhere since) wins.
+    assert station.apply_cloud_device(_snapshot(GuardMode.HOME, time.time() + 60)) == 1
+    assert (await station.async_update()).guard_mode == GuardMode.HOME
+
+
+async def test_fake_standalone_arm_lands_in_its_device_type_block(
+    on_demand_pair: tuple[Station, FakeStation],
+) -> None:
+    station, fake = on_demand_pair
+    await station.async_set_guard_mode(GuardMode.AWAY)
+
+    assert fake.params[48][1224] == str(int(GuardMode.AWAY))
+    assert STATION_CHANNEL not in fake.params  # a T8170 dump has no 255 block
+    assert (await station.async_update(wake=True)).guard_mode == GuardMode.AWAY
+
+
+def test_apply_cloud_device(on_demand_pair: tuple[Station, FakeStation]) -> None:
+    on_demand_station, _ = on_demand_pair
+    # Ignores device of another serial
+    other = CloudDevice(
+        device_sn="OTHER",
+        device_type=48,
+        name="Other",
+        raw={"params": [{"param_type": 1101, "param_value": "87"}]},
+    )
+    assert on_demand_station.apply_cloud_device(other) == 0
+
+    # Standalone device filed under its device_type
+    dev = CloudDevice(
+        device_sn="T8170P0000000000",
+        device_type=48,
+        name="Solo",
+        raw={"params": [{"param_type": 1224, "param_value": "1"}]},
+    )
+    on_demand_station.apply_cloud_device(dev)
+    # block aliases apply to the session
+    assert on_demand_station.session.params[(255, 1224)] == "1"
+
+
+def _station_entry(
+    params: dict[int, str], *, updated_at: float | None = None, time_zone: str | None = None
+) -> CloudDevice:
+    """The synthetic hub's device-list entry with ``params`` (one ``update_time``)."""
+    raw: dict[str, Any] = {
+        "params": [
+            {"param_type": pid, "param_value": value, "update_time": updated_at}
+            for pid, value in params.items()
+        ]
+    }
+    if time_zone is not None:
+        raw["time_zone"] = time_zone
+    return dataclasses.replace(STATION, raw=raw)
+
+
+async def test_a_station_setting_reads_p2p_then_cloud_then_the_app_default(
+    station: Station, fake: FakeStation
+) -> None:
+    """P2P wins where both carry the parameter; the cloud fills what the dump lacks; the
+    setting's default stands in only where neither carries it."""
+    fake.params[255][1235] = "20"
+    station.apply_cloud_device(_station_entry({1235: "26", 1065: "1"}, updated_at=1.7e9))
+    state = await station.async_update()
+
+    assert state.setting("alarm_volume_value") == 20
+    assert state.setting_source("alarm_volume_value") is ValueSource.P2P
+    assert state.setting("device_cross_cam_tracking_swtich") is True
+    assert state.setting_source("device_cross_cam_tracking_swtich") is ValueSource.CLOUD
+    assert state.setting("device_cross_cam_assistance_switch") is True  # the app's default
+    assert state.setting_source("device_cross_cam_assistance_switch") is ValueSource.APP_DEFAULT
+    assert state.setting("time_format_set") is None  # no default: no value
+    assert state.setting_source("time_format_set") is None
+    # The station's own serial addresses the same values.
+    assert state.setting_source("alarm_volume_value", device_sn=STATION.device_sn) is (
+        ValueSource.P2P
+    )
+    assert state.cloud_param_ids == (1065,)
+    with pytest.raises(UnsupportedError):
+        state.setting_source("no_such_setting")
+
+
+async def test_a_paired_devices_setting_has_no_cloud_or_default_source(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.params[0][1288] = "0"
+    state = await station.async_update()
+    assert state.setting("audio_recording_on_off", device_sn=CAMERA.device_sn) is not None
+    assert state.setting_source("audio_recording_on_off", channel=0) is ValueSource.P2P
+    # Absent from the block: no value, never the default.
+    assert state.setting("detection_sensitivity", device_sn=CAMERA.device_sn) is None
+    assert state.setting_source("detection_sensitivity", device_sn=CAMERA.device_sn) is None
+
+
+async def test_the_time_zone_comes_from_the_station_entry_when_the_dump_lacks_it(
+    station: Station, fake: FakeStation
+) -> None:
+    zone = zone_ids()[1]
+    station.apply_cloud_device(_station_entry({}, time_zone=encode_zone(zone)))
+    state = await station.async_update()
+    assert state.setting("timezone_set") == zone
+    assert state.setting_source("timezone_set") is ValueSource.CLOUD
+
+    other = zone_ids()[2]
+    fake.params[255][1215] = encode_zone(other)
+    state = await station.async_update()
+    assert (state.setting("timezone_set"), state.setting_source("timezone_set")) == (
+        other,
+        ValueSource.P2P,
+    )
+
+
+async def test_a_cloud_change_emits_the_new_state(station: Station) -> None:
+    await station.async_update()
+    events: list[Event] = []
+    station.subscribe(events.append)
+
+    assert station.apply_cloud_device(_station_entry({1065: "1"}, updated_at=1.7e9)) == 1
+    assert station.apply_cloud_device(_station_entry({1065: "1"}, updated_at=1.7e9)) == 0
+    assert station.apply_cloud_device(_station_entry({}, updated_at=1.7e9)) == 1  # dropped
+    changes = [e for e in events if isinstance(e, StationStateChanged)]
+    assert [e.state.setting_source("device_cross_cam_tracking_swtich") for e in changes] == [
+        ValueSource.CLOUD,
+        ValueSource.APP_DEFAULT,
+    ]
+
+
+async def test_an_own_write_shows_until_the_cloud_changes_after_it(child: Station) -> None:
+    """A value written over P2P that the dump never reports wins over the cloud's older
+    copy; a cloud value that changed after the write, and is not dated before it, wins."""
+    key, param = "device_cross_cam_tracking_swtich", 1065
+    child.apply_cloud_device(_station_entry({param: "0"}, updated_at=1.7e9))
+    assert (await child.async_update()).setting(key) is False
+
+    await child.async_set_setting(key, True)
+    written_at = time.time()
+    state = child.state
+    assert state is not None
+    assert (state.setting(key), state.setting_source(key)) == (True, ValueSource.P2P)
+
+    # A refresh that still shows the old copy: the write stands, after a dump too.
+    child.apply_cloud_device(_station_entry({param: "0"}, updated_at=1.7e9))
+    state = await child.async_update()
+    assert (state.setting(key), state.setting_source(key)) == (True, ValueSource.P2P)
+
+    # A changed copy the cloud dates before the write is older news.
+    child.apply_cloud_device(_station_entry({param: "0"}, updated_at=written_at - 60))
+    assert child.state is not None
+    assert child.state.setting(key) is True
+
+    # One changed after the write (the app turned it off since) wins.
+    child.apply_cloud_device(_station_entry({param: "0"}, updated_at=written_at + 60))
+    state = child.state
+    assert state is not None
+    assert (state.setting(key), state.setting_source(key)) == (False, ValueSource.CLOUD)
+
+
+def test_an_on_demand_stations_snapshot_values_report_the_cloud(
+    on_demand_pair: tuple[Station, FakeStation],
+) -> None:
+    station, _ = on_demand_pair
+    station.apply_cloud_device(
+        dataclasses.replace(
+            station.device,
+            raw={"params": [{"param_type": 1224, "param_value": "1", "update_time": 1.7e9}]},
+        )
+    )
+    state = station.state
+    assert state is not None
+    assert state.param_sources[1224] is ValueSource.CLOUD
+    assert state.cloud_param_ids == (1224,)
+
+
+def test_connects_on_demand_mirrors_session(
+    on_demand_pair: tuple[Station, FakeStation], station: Station
+) -> None:
+    on_demand_station, _ = on_demand_pair
+    assert on_demand_station.connects_on_demand is True
+    assert station.connects_on_demand is False
+
+
+def test_station_devices_hub_vs_standalone(
+    on_demand_pair: tuple[Station, FakeStation], station: Station
+) -> None:
+    on_demand_station, _ = on_demand_pair
+    assert station.devices == (CAMERA,)
+    assert on_demand_station.devices == (on_demand_station.device,)
+
+
+async def _standalone(
+    fake: FakeStation,
+    serial: str,
+    *,
+    raw: dict[str, Any] | None = None,
+    firmware: str | None = None,
+) -> Station:
+    """A standalone camera ``serial`` that is its own station, on ``fake`` (``raw``: its
+    cloud entry's raw fields; ``firmware``: its listed main firmware)."""
+    fake.serial = serial
+    fake.static_key = static_key(serial, fake.did)
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(serial, credentials, host="127.0.0.1", port=fake.discovery_port)
+    device = CloudDevice(
+        device_sn=serial,
+        device_type=18,
+        name="PTZ",
+        p2p_did=SYNTHETIC.did,
+        station_sn=serial,
+        raw=raw or {},
+        main_sw_version=firmware,
+    )
+    station = Station(device, session)
+    await station.async_update()
+    return station
+
+
+@pytest.fixture
+async def standalone_station(fake: FakeStation) -> AsyncIterator[Station]:
+    station = await _standalone(fake, "T8170P2000054321")
+    yield station
+    await station.async_close()
+
+
+_T8410_SN = "T8410P2000054321"
+
+
+@pytest.fixture
+async def t8410_station(fake: FakeStation) -> AsyncIterator[Station]:
+    """A standalone T8410: pan/tilt without presets, its handler's own recipes."""
+    station = await _standalone(fake, _T8410_SN)
+    yield station
+    await station.async_close()
+
+
+@pytest.mark.parametrize(
+    ("serial", "scalar"),
+    [("T8441P2000054321", True), ("T8172P2000054321", False)],
+    ids=["bare-1224", "1350"],
+)
+async def test_a_standalone_station_arms_in_the_form_its_model_data_names(
+    fake: FakeStation, serial: str, scalar: bool
+) -> None:
+    """A model whose handler builds a bare 1224 is armed with the station scalar, one
+    whose handler builds 1350/1224 with the payload object; neither is named in code."""
+    station = await _standalone(fake, serial)
+    try:
+        assert await station.async_set_guard_mode(GuardMode.HOME) is GuardMode.HOME
+    finally:
+        await station.async_close()
+    payloads = [o["payload"] for o in fake.received if o.get("cmd") == 1224]
+    assert fake.ecb_received == ([(1224, STATION_CHANNEL, 1)] if scalar else [])
+    assert payloads == ([] if scalar else [{"mode_type": 1, "user_name": "user"}])
+
+
+def _mode_snapshot(serial: str, mode: GuardMode, updated_at: float) -> CloudDevice:
+    return CloudDevice(
+        device_sn=serial,
+        device_type=18,
+        name="PTZ",
+        p2p_did=SYNTHETIC.did,
+        station_sn=serial,
+        raw={
+            "params": [
+                {"param_type": 1224, "param_value": str(int(mode)), "update_time": updated_at}
+            ]
+        },
+    )
+
+
+async def test_a_held_station_whose_dump_lacks_the_mode_reads_the_cloud_copy(
+    fake: FakeStation,
+) -> None:
+    """The cloud copy's mode until a local value arrives (an applied arm), which a cloud
+    copy dated after it replaces again."""
+    serial = "T8441P2000054321"
+    fake.params[STATION_CHANNEL].pop(1224)
+    fake.mode_in_dump = False
+    fake.mode_reports = False
+    station = await _standalone(fake, serial)
+    try:
+        assert station.state is not None
+        assert station.state.guard_mode is None
+        station.apply_cloud_device(_mode_snapshot(serial, GuardMode.HOME, time.time() - 60))
+        state = await station.async_update()
+        assert (state.guard_mode, state.active_mode) == (GuardMode.HOME, GuardMode.HOME)
+        assert state.param_sources[1224] is ValueSource.CLOUD
+
+        assert await station.async_set_guard_mode(GuardMode.AWAY) is GuardMode.AWAY
+        state = await station.async_update()
+        assert (state.guard_mode, state.active_mode) == (GuardMode.AWAY, GuardMode.AWAY)
+
+        station.apply_cloud_device(_mode_snapshot(serial, GuardMode.HOME, time.time() - 30))
+        assert (await station.async_update()).guard_mode is GuardMode.AWAY  # older news
+
+        station.apply_cloud_device(_mode_snapshot(serial, GuardMode.DISARMED, time.time() + 60))
+        state = await station.async_update()
+        assert (state.guard_mode, state.active_mode) == (GuardMode.DISARMED, GuardMode.DISARMED)
+    finally:
+        await station.async_close()
+
+
+async def test_a_cloud_schedule_without_the_mode_in_force_leaves_it_unknown(
+    fake: FakeStation,
+) -> None:
+    """A cloud copy with Schedule selected (1224 = 2) and no 1151: the mode in force is
+    unknown, never Schedule itself."""
+    serial = "T8441P2000054321"
+    fake.params[STATION_CHANNEL].pop(1224)
+    fake.mode_in_dump = False
+    station = await _standalone(fake, serial)
+    try:
+        station.apply_cloud_device(_mode_snapshot(serial, GuardMode.SCHEDULE, time.time()))
+        state = await station.async_update()
+    finally:
+        await station.async_close()
+    assert (state.guard_mode, state.active_mode) == (GuardMode.SCHEDULE, None)
+
+
+async def test_a_dump_that_carries_the_mode_wins_over_the_cloud_copy(
+    station: Station, fake: FakeStation
+) -> None:
+    station.apply_cloud_device(
+        dataclasses.replace(
+            STATION,
+            raw={"params": [{"param_type": 1224, "param_value": "1", "update_time": time.time()}]},
+        )
+    )
+    assert (await station.async_update()).guard_mode is GuardMode.DISARMED  # the dump's 63
+
+
+async def test_a_standalone_cameras_writes_go_to_its_own_channel(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    # Addressed as the station itself (channel 255, no target, or its own serial), a
+    # standalone camera's settings are sent on its own channel (0 here), never on 255:
+    # the 1700 subheader's channel and the 1350 payload's `channel` field both name 0.
+    serial = standalone_station.serial
+    for target in ({"channel": STATION_CHANNEL}, {}, {"device_sn": serial}):
+        fake.params.get(0, {}).pop(6014, None)
+        outcome = await standalone_station.async_set_setting("led_on_off", True, **target)
+        assert outcome is CommandOutcome.DELIVERED  # a bare 1700 receipt
+        assert fake.params[0][6014] == "1"  # filed under the 1700 subheader's channel
+        assert 6014 not in fake.params.get(STATION_CHANNEL, {})
+    assert fake.doorbell_payloads[-1] == {"commandType": 6014, "data": {"value": 1}}
+    await standalone_station.async_set_setting("ptz_turn_speed", 3)  # speed 3 of 5
+    assert fake.doorbell_payloads[-1]["data"]["value"] == 3
+    fake.reply_to_settings = True  # a result for the 1350 write, not the 6 s receipt wait
+    await standalone_station.async_set_setting("nightvision_type", 2, channel=STATION_CHANNEL)
+    assert fake.received[-1]["cmd"] == 1277
+    assert fake.received[-1]["payload"] == {"channel": 0, "night_sion": 2}
+    await standalone_station.async_set_setting("timezone_set", "Europe/Helsinki")
+    helsinki = "EET-2EEST,M3.5.0/3,M10.5.0/4|1.1386"
+    assert fake.string_commands_received[-1] == (1215, 0, helsinki)
+    assert fake.params[0][1215] == helsinki
+    state = standalone_station.state
+    assert state is not None
+    assert state.setting("timezone_set", channel=0) == "Europe/Helsinki"
+
+
+async def test_async_preset_image_standalone(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+
+    assert not standalone_station.is_capturing("T8170P2000054321")
+    img_task = asyncio.create_task(
+        standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.1)
+    )
+    await asyncio.sleep(0.05)
+
+    assert standalone_station.is_capturing("T8170P2000054321")
+
+    busy_events = [e for e in events if isinstance(e, CameraBusyChanged)]
+    assert busy_events
+    assert busy_events[-1].busy is True
+
+    img = await img_task
+    assert isinstance(img, CameraImage)
+    assert img.source == ImageSource.LIVE
+    assert img.preset == 1
+    assert img.content_type == "video/hevc"
+    assert not standalone_station.is_capturing("T8170P2000054321")
+
+    assert fake.preset_gotos == [1]
+
+    busy_events = [e for e in events if isinstance(e, CameraBusyChanged)]
+    assert busy_events[-1].busy is False
+
+
+async def test_async_preset_image_busy_errors(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    img_task = asyncio.create_task(
+        standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.3)
+    )
+    await asyncio.sleep(0.05)
+
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_preset_image("T8170P2000054321", 2)
+
+    img_task2 = asyncio.create_task(
+        standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.3)
+    )
+    img1 = await img_task
+    img2 = await img_task2
+    assert img1 is img2
+
+    img_task3 = asyncio.create_task(
+        standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.3)
+    )
+    await asyncio.sleep(0.05)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_camera_image("T8170P2000054321", source=ImageSource.LIVE)
+
+    await img_task3
+
+
+async def test_async_preset_image_unsupported(station: Station, fake: FakeStation) -> None:
+    with pytest.raises(UnsupportedError):
+        await station.async_preset_image(SYNTHETIC.camera_sn, 1)
+
+
+async def test_async_preset_image_disabled_slot(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    with pytest.raises(UnsupportedError):
+        await standalone_station.async_preset_image("T8170P2000054321", 5)
+
+    assert fake.preset_gotos == []
+
+
+async def test_async_preset_image_timeout(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    monkeypatch.setattr(session_mod, "MEDIA_PING_INTERVAL", 9999)
+    monkeypatch.setattr(session_mod, "MEDIA_IDLE_TIMEOUT", 0.1)
+    monkeypatch.setattr(station_mod, "PRESET_STREAM_IDLE_SECONDS", 0.1)
+    fake.live_ends_unpinged_after = 0.05
+
+    with pytest.raises(DeviceTimeoutError):
+        await standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.5)
+
+
+async def test_a_preset_image_stream_may_idle_the_patched_stream_idle(
+    standalone_station: Station, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A preset image's live open may stay quiet ``PRESET_STREAM_IDLE_SECONDS`` as patched
+    when called (``settle`` when longer)."""
+    monkeypatch.setattr(station_mod, "PRESET_STREAM_IDLE_SECONDS", 0.75)
+    opened = standalone_station._session_live
+    idles: list[object] = []
+
+    async def spy(channel: int, **kwargs: Any) -> MediaStream:
+        idles.append(kwargs.get("idle_timeout"))
+        return await opened(channel, **kwargs)
+
+    monkeypatch.setattr(standalone_station, "_session_live", spy)
+    await standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.05)
+    assert idles == [0.75]
+
+
+async def test_presets_refresh_and_cache(standalone_station: Station, fake: FakeStation) -> None:
+
+    cache = SessionCache(MemoryStore(), "test@example.com")
+    standalone_station._cache = cache
+
+    assert standalone_station.presets("T8170P2000054321") is None
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+
+    presets_list = await standalone_station.async_refresh_presets("T8170P2000054321")
+    assert len(presets_list) == 10
+    assert standalone_station.presets("T8170P2000054321") == presets_list
+
+    preset_events = [e for e in events if isinstance(e, PresetsChanged)]
+    assert len(preset_events) == 1
+
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    preset_events = [e for e in events if isinstance(e, PresetsChanged)]
+    assert len(preset_events) == 1
+
+    device2 = CloudDevice(
+        device_sn="T8170P2000054321",
+        device_type=18,
+        name="PTZ",
+        p2p_did=SYNTHETIC.did,
+        station_sn="T8170P2000054321",
+    )
+    station2 = Station(device2, standalone_station.session, cache=cache)
+    await station2.async_update()
+
+    assert station2.presets("T8170P2000054321") == presets_list
+
+
+async def test_pan_tilt_sends_direction(standalone_station: Station, fake: FakeStation) -> None:
+    await standalone_station.async_pan_tilt("T8170P2000054321", PanTilt.LEFT, settle=0)
+    await standalone_station.async_pan_tilt("T8170P2000054321", PanTilt.UP, settle=0)
+
+    assert fake.pan_tilts == [PanTilt.LEFT, PanTilt.UP]
+    body = next(b for b in fake.doorbell_payloads if b.get("commandType") == 6030)
+    step = pan_tilt(PanTilt.LEFT)
+    assert body["data"] == step.params
+
+
+async def test_a_t8410_pan_tilt_applies_its_handler_variant(
+    t8410_station: Station, fake: FakeStation
+) -> None:
+    await t8410_station.async_pan_tilt(_T8410_SN, PanTilt.RIGHT, settle=0)
+
+    assert fake.pan_tilts == [PanTilt.RIGHT]
+    body = next(b for b in fake.doorbell_payloads if b.get("commandType") == 6030)
+    step = pan_tilt(PanTilt.RIGHT, zoom_ivalue=False)
+    assert body["data"] == step.params
+
+
+async def _live_open_body(station: Station, fake: FakeStation) -> dict[str, Any]:
+    stream = await station.async_open_live(station.serial)
+    async with stream:
+        await anext(aiter(stream))
+    (body,) = [b["data"] for b in fake.doorbell_payloads if b.get("commandType") == 1000]
+    assert fake.live_opens == [0]
+    data: dict[str, Any] = body
+    return data
+
+
+async def test_a_t8410_live_open_applies_its_handler_variant(
+    t8410_station: Station, fake: FakeStation
+) -> None:
+    body = await _live_open_body(t8410_station, fake)
+    assert live_open("T8410", ConnectType.SINGLE) is LiveOpen.SINGLE_NO_EXT
+    assert "extValue" not in body
+
+
+async def test_a_t8170_live_open_applies_its_handler_variant(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    body = await _live_open_body(standalone_station, fake)
+    assert live_open("T8170", ConnectType.SINGLE) is LiveOpen.SINGLE
+    assert body["extValue"] == 1000
+
+
+async def test_a_standalone_product_whose_handler_sends_the_station_open_gets_it(
+    fake: FakeStation,
+) -> None:
+    # The T8213 handler opens live with the 1350/1003 DeviceMsgBean even standalone.
+    station = await _standalone(fake, "T8213P2000054321")
+    try:
+        assert live_open("T8213", ConnectType.SINGLE) is LiveOpen.STATION
+        async with await station.async_open_live(station.serial) as stream:
+            await anext(aiter(stream))
+        (payload,) = fake.live_open_payloads
+        assert payload["chn_list"] == []
+        assert "extValue" not in payload
+        assert not [b for b in fake.doorbell_payloads if b.get("commandType") == 1000]
+        async with asyncio.timeout(3):
+            while fake.bare_stops == 0:
+                await asyncio.sleep(0.02)
+        assert fake.bare_stop_frames == [(0, bytes(4))]
+    finally:
+        await station.async_close()
+
+
+async def test_a_camera_whose_handler_open_is_not_implemented_is_refused_before_sending(
+    station: Station, fake: FakeStation
+) -> None:
+    lock = dataclasses.replace(CAMERA, device_sn="T8530P2000067890")
+    hub = Station(station.device, station.session, sub_devices=[lock])
+    with pytest.raises(UnsupportedError, match="T8530 live stream behind a HB3 station"):
+        await hub.async_open_live(lock.device_sn)
+    assert fake.live_opens == []
+    assert hub.live_support(lock.device_sn).support is Support.UNKNOWN
+
+
+_LENS_LIST = '[{"type":1,"id":0},{"type":1,"id":1}]'
+
+
+def _two_lens_camera(lens_list: str | None = _LENS_LIST) -> CloudDevice:
+    params = [] if lens_list is None else [{"param_type": 9240, "param_value": lens_list}]
+    return dataclasses.replace(
+        CAMERA, device_sn="T8172P2000067890", channel=3, raw={"params": params}
+    )
+
+
+def _entry(index: int, sensor: int) -> dict[str, int]:
+    return {"cameraType": 0, "chn": 3, "index": index, "sensor": sensor}
+
+
+@pytest.mark.parametrize(
+    ("lens_list", "lens_view", "expected"),
+    [
+        (_LENS_LIST, None, (5, [_entry(0, 0), _entry(1, 1)], 0)),
+        (_LENS_LIST, LensView.SUB, (1, [_entry(0, 1)], 1)),
+        (_LENS_LIST, LensView.PIP, (7, [_entry(0, 0), _entry(1, 1)], 0)),
+        (None, None, (1, [_entry(0, 0)], 0)),
+        ("[]", LensView.STACKED, (5, [_entry(0, 0)], 0)),
+    ],
+)
+async def test_a_two_lens_camera_behind_a_homebase_3_gets_the_multi_camera_open_for_its_view(
+    station: Station,
+    fake: FakeStation,
+    lens_list: str | None,
+    lens_view: LensView | None,
+    expected: tuple[int, list[dict[str, int]], int],
+) -> None:
+    """``expected``: stitch mode, channel list, camera type."""
+    camera = _two_lens_camera(lens_list)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    assert not hub.app_uses_webrtc(camera.device_sn)
+    assert hub.live_support(camera.device_sn).support is Support.DECLARED
+    async with await hub.async_open_live(camera.device_sn, lens_view=lens_view) as stream:
+        await anext(aiter(stream))
+    (payload,) = fake.live_open_payloads
+    assert (payload["stitch_mode"], payload["chn_list"], payload["camera_type"]) == expected
+    assert fake.live_opens == [3]
+    assert fake.doorbell_payloads == []
+    async with asyncio.timeout(3):
+        while 1004 not in [o.get("cmd") for o in fake.received]:
+            await asyncio.sleep(0.02)
+    assert fake.bare_stops == 0
+
+
+async def test_a_plain_multi_camera_product_names_no_camera_type_for_the_moving_lens(
+    station: Station, fake: FakeStation
+) -> None:
+    # A T8215 behind a HomeBase 3 below the firmware its WebRTC route starts at.
+    camera = dataclasses.replace(_two_lens_camera(), device_sn="T8215P2000067890")
+    hub_device = dataclasses.replace(station.device, main_sw_version="3.7.0.0")
+    hub = Station(hub_device, station.session, sub_devices=[camera])
+    assert not hub.app_uses_webrtc(camera.device_sn)
+    async with await hub.async_open_live(camera.device_sn, lens_view=LensView.SUB) as stream:
+        await anext(aiter(stream))
+    (payload,) = fake.live_open_payloads
+    assert (payload["stitch_mode"], payload["chn_list"]) == (1, [_entry(0, 1)])
+    assert payload["camera_type"] == 0
+    async with asyncio.timeout(3):
+        while fake.bare_stops == 0:
+            await asyncio.sleep(0.02)
+    assert fake.bare_stop_frames == [(3, (3).to_bytes(4, "little"))]
+
+
+async def test_a_standalone_multi_camera_product_gets_the_open_without_a_view(
+    fake: FakeStation,
+) -> None:
+    # A T8532 on its own below the firmware its WebRTC route starts at.
+    station = await _standalone(fake, "T8532P2000054321")
+    try:
+        assert not station.app_uses_webrtc(station.serial)
+        async with await station.async_open_live(
+            station.serial, lens_view=LensView.STACKED
+        ) as stream:
+            await anext(aiter(stream))
+        (payload,) = fake.live_open_payloads
+        assert (payload["stitch_mode"], payload["chn_list"]) == (1, [])
+        assert "extValue" not in payload
+        assert station.stats().lens_lists_by_channel == {}  # no layout sent
+        assert not fake.doorbell_payloads
+        async with asyncio.timeout(3):
+            while fake.bare_stops == 0:
+                await asyncio.sleep(0.02)
+        assert fake.bare_stop_frames == [(0, bytes(4))]
+    finally:
+        await station.async_close()
+
+
+def test_a_standalone_device_lists_its_own_lenses(station: Station) -> None:
+    device = dataclasses.replace(
+        station.device, raw={"params": [{"param_type": 9240, "param_value": _LENS_LIST}]}
+    )
+    assert Station(device, station.session).lenses(device.device_sn) == (Lens(1, 0), Lens(1, 1))
+
+
+def test_a_camera_lists_its_lenses_from_the_cloud_parameters(station: Station) -> None:
+    camera = _two_lens_camera()
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    assert hub.lenses(camera.device_sn) == (Lens(1, 0), Lens(1, 1))
+    assert (
+        Station(station.device, station.session, sub_devices=[_two_lens_camera(None)]).lenses(
+            camera.device_sn
+        )
+        == ()
+    )
+    assert hub.lenses("T9999P2000067890") == ()
+
+
+@pytest.mark.parametrize("serial", ["T8172P2000067890", "T85M1P2000067890"])
+@pytest.mark.parametrize("read_before", [True, False])
+async def test_a_camera_whose_station_reports_its_lens_list_opens_every_lens_stacked(
+    station: Station,
+    fake: FakeStation,
+    caplog: pytest.LogCaptureFixture,
+    serial: str,
+    read_before: bool,
+) -> None:
+    """A lens list only the station reports gives the app's default view; an open
+    before any read of the camera's block reads the station's parameters first."""
+    fake.params[3] = {LENS_LIST_PARAM: _LENS_LIST}
+    camera = dataclasses.replace(_two_lens_camera(None), device_sn=serial)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    if read_before:
+        await hub.async_update()
+    with caplog.at_level(logging.DEBUG, logger="anker_eufy_security.station"):
+        async with await hub.async_open_live(camera.device_sn) as stream:
+            await anext(aiter(stream))
+    (payload,) = fake.live_open_payloads
+    assert (payload["stitch_mode"], payload["chn_list"]) == (5, [_entry(0, 0), _entry(1, 1)])
+    assert "channel 3 view stacked, lens list station (2)" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("reported", "cloud", "expected", "source"),
+    [
+        (_LENS_LIST, None, (Lens(1, 0), Lens(1, 1)), LensSource.STATION),
+        (None, _LENS_LIST, (Lens(1, 0), Lens(1, 1)), LensSource.CLOUD),
+        ('[{"type":2,"id":1}]', _LENS_LIST, (Lens(2, 1),), LensSource.STATION),
+        ("[]", _LENS_LIST, (), LensSource.STATION),
+        ('[{"type":"x"}]', _LENS_LIST, (), LensSource.STATION),
+        (None, None, (), LensSource.NONE),
+    ],
+)
+async def test_a_cameras_lens_list_is_the_stations_value_before_the_clouds(
+    station: Station,
+    fake: FakeStation,
+    *,
+    reported: str | None,
+    cloud: str | None,
+    expected: tuple[Lens, ...],
+    source: LensSource,
+) -> None:
+    if reported is not None:
+        fake.params[3] = {LENS_LIST_PARAM: reported}
+    camera = _two_lens_camera(cloud)
+    hub = Station(station.device, station.session, sub_devices=[CAMERA, camera])
+    await hub.async_update()
+    assert hub.lenses(camera.device_sn) == expected
+    # Only devices whose live open carries a layout are listed.
+    assert hub.stats().lens_lists_by_channel == {
+        "3": LensReport(count=len(expected), source=source)
+    }
+
+
+@pytest.mark.parametrize(("held", "expected"), [("[]", ()), ('[{"type":2,"id":1}]', (Lens(2, 1),))])
+def test_a_lens_list_the_session_holds_from_the_cloud_comes_before_the_devices_copy(
+    station: Station, held: str, expected: tuple[Lens, ...]
+) -> None:
+    camera = _two_lens_camera()
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    station.session.ingest_cloud_params(3, [(LENS_LIST_PARAM, held, None)])
+    assert hub.lenses(camera.device_sn) == expected
+    assert hub.stats().lens_lists_by_channel == {
+        "3": LensReport(count=len(expected), source=LensSource.CLOUD)
+    }
+
+
+def test_the_lens_lists_are_listed_by_channel_for_cameras_sent_a_layout(
+    station: Station,
+) -> None:
+    cameras = [
+        dataclasses.replace(_two_lens_camera(), device_sn="T85M1P2000067891", channel=12),
+        dataclasses.replace(_two_lens_camera(), channel=2),
+        dataclasses.replace(CAMERA, channel=4),
+    ]
+    hub = Station(station.device, station.session, sub_devices=cameras)
+    assert list(hub.stats().lens_lists_by_channel) == ["2", "12"]
+
+
+async def _open_once(hub: Station, device_sn: str) -> None:
+    async with await hub.async_open_live(device_sn) as stream:
+        await anext(aiter(stream))
+
+
+async def test_an_unanswered_parameter_read_before_a_multi_camera_open_is_not_repeated(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The open waits :data:`LENS_READ_TIMEOUT`, not the parameter query's own timeout,
+    and goes ahead with the cloud's list; the link counts as read."""
+    monkeypatch.setattr(station_mod, "LENS_READ_TIMEOUT", 0.3)
+    fake.answer_params = False
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    await station.session.async_connect()
+    started = time.monotonic()
+    await _open_once(hub, camera.device_sn)
+    assert time.monotonic() - started < session_module.PARAM_QUERY_TIMEOUT / 2
+    assert fake.param_queries == 1
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 1
+    assert [p["stitch_mode"] for p in fake.live_open_payloads] == [1, 1]
+    assert hub.stats().lens_lists_by_channel == {"3": LensReport(count=0, source=LensSource.NONE)}
+
+
+@pytest.mark.parametrize("failing", ["async_connect", "async_get_params"])
+async def test_a_parameter_read_that_does_not_reach_the_station_is_repeated_on_the_next_open(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    """A read whose connect fails, or that fails on a link that stays up, counts for no
+    connection."""
+    fake.params[3] = {LENS_LIST_PARAM: _LENS_LIST}
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    if failing == "async_get_params":
+        await station.session.async_connect()
+    call = getattr(station.session, failing)
+    calls = 0
+
+    async def unreachable_once(**kwargs: Any) -> object:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise StationUnreachableError("no reply")
+        return await call(**kwargs)
+
+    monkeypatch.setattr(station.session, failing, unreachable_once)
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 0
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 1
+    assert [p["stitch_mode"] for p in fake.live_open_payloads] == [1, 5]
+
+
+async def test_a_cancelled_parameter_read_is_repeated_on_the_next_open(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(station_mod, "LENS_READ_TIMEOUT", 30.0)
+    fake.answer_params = False
+    fake.params[3] = {LENS_LIST_PARAM: _LENS_LIST}
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    await station.session.async_connect()
+    opening = asyncio.create_task(_open_once(hub, camera.device_sn))
+    async with asyncio.timeout(3):
+        while fake.param_queries == 0:
+            await asyncio.sleep(0.01)
+    opening.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await opening
+    fake.answer_params = True
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries >= 2
+    (payload,) = fake.live_open_payloads
+    assert payload["stitch_mode"] == 5
+
+
+async def test_concurrent_multi_camera_opens_share_one_parameter_read(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake.params[3] = {LENS_LIST_PARAM: _LENS_LIST}
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    views: list[LensView] = []
+
+    async def record_open(channel: int, **kwargs: Any) -> None:
+        views.append(kwargs["live_view"].view)
+
+    monkeypatch.setattr(station.session, "async_open_live", record_open)
+    await asyncio.gather(*(hub.async_open_live(camera.device_sn) for _ in range(2)))
+    assert fake.param_queries == 1
+    assert views == [LensView.STACKED, LensView.STACKED]
+
+
+async def test_an_unexpected_error_of_the_parameter_read_fails_the_open(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken_read(**kwargs: Any) -> None:
+        raise RuntimeError("bug")
+
+    camera = _two_lens_camera()
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    monkeypatch.setattr(station.session, "async_get_params", broken_read)
+    with pytest.raises(RuntimeError, match="bug"):
+        await hub.async_open_live(camera.device_sn)
+    assert fake.live_open_payloads == []
+
+
+async def test_a_held_block_is_not_read_again_before_a_multi_camera_open(
+    station: Station, fake: FakeStation
+) -> None:
+    fake.params[3] = {LENS_LIST_PARAM: _LENS_LIST}
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    await hub.async_update()
+    before = fake.param_queries
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == before
+
+
+async def test_a_channel_the_station_reports_no_block_for_is_read_once_per_connection(
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_module, "PARAM_SETTLE", 0.1)
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 1
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 1
+    # A new link, up before the open, and a link down at the open: each reads again.
+    station.session._teardown("dropped")
+    await station.session.async_connect()
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 2
+    station.session._teardown("dropped")
+    await _open_once(hub, camera.device_sn)
+    assert fake.param_queries == 3
+
+
+async def test_a_multi_camera_open_behind_a_homebase_2_reads_no_parameters(
+    fake: FakeStation,
+) -> None:
+    camera = _two_lens_camera(None)
+    base = await _station_of_model(fake, "T8010P2000054321", "3.4.2.6h")
+    hub = Station(base.device, base.session, sub_devices=[camera])
+    try:
+        assert hub._live_open_of(camera.device_sn) in NVR_OPENS
+        await _open_once(hub, camera.device_sn)
+        assert fake.live_opens == [3]
+        assert fake.param_queries == 0
+        assert hub.stats().lens_lists_by_channel == {}
+    finally:
+        await hub.async_close()
+
+
+async def test_no_parameter_read_before_an_open_the_camera_wake_backs_off(
+    station: Station, fake: FakeStation
+) -> None:
+    camera = _two_lens_camera(None)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    station.session._wake_backoff.failures[3] = (1, time.monotonic() + 60, -1)
+    with pytest.raises(CameraWakeError):
+        await hub.async_open_live(camera.device_sn)
+    assert fake.param_queries == 0
+
+
+async def test_the_lens_view_changes_nothing_for_a_camera_with_the_station_open(
+    station: Station, fake: FakeStation
+) -> None:
+    async with await station.async_open_live(CAMERA.device_sn, lens_view=LensView.PIP) as stream:
+        await anext(aiter(stream))
+    (payload,) = fake.live_open_payloads
+    assert payload["stitch_mode"] == 1
+
+
+@pytest.mark.parametrize(
+    ("serial", "bare_stop"), [("T8600P2000067890", False), ("T8440P2000067890", True)]
+)
+async def test_a_wifi_camera_behind_a_homebase_3_gets_its_handlers_1700_open_and_stop(
+    station: Station, fake: FakeStation, serial: str, bare_stop: bool
+) -> None:
+    camera = dataclasses.replace(CAMERA, device_sn=serial, channel=3)
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    async with await hub.async_open_live(camera.device_sn) as stream:
+        await anext(aiter(stream))
+    (body,) = fake.doorbell_payloads
+    assert body["data"]["mChannel"] == 3
+    assert "extValue" not in body["data"]
+    assert fake.doorbell_subheaders[0][2] == 3
+    assert fake.live_open_payloads == []
+    async with asyncio.timeout(3):
+        while not fake.bare_stops and 1004 not in [o.get("cmd") for o in fake.received]:
+            await asyncio.sleep(0.02)
+    assert fake.bare_stop_frames == ([(3, (3).to_bytes(4, "little"))] if bare_stop else [])
+
+
+@pytest.mark.parametrize("firmware", ["3.8.7.4", "3.8.8.0"])
+async def test_a_t8224_behind_a_homebase_3_is_refused_as_the_app_streams_it_over_webrtc(
+    station: Station, fake: FakeStation, firmware: str
+) -> None:
+    """Grade and refusal are one decision: ``UNKNOWN`` with the refusal's own reason."""
+    t8224 = dataclasses.replace(CAMERA, device_sn="T8224P2000067890", channel=3)
+    hub_device = dataclasses.replace(station.device, main_sw_version=firmware)
+    hub = Station(hub_device, station.session, sub_devices=[t8224])
+    evidence = hub.live_support(t8224.device_sn)
+    assert evidence.support is Support.UNKNOWN
+    with pytest.raises(UnsupportedError, match="T8224 behind a HB3 station over WebRTC") as err:
+        await hub.async_open_live(t8224.device_sn)
+    assert str(err.value) == evidence.source
+    assert fake.doorbell_payloads == []
+    assert fake.live_opens == []
+    assert ImageSource.LIVE not in hub.image_sources(t8224.device_sn)
+
+
+def test_routing_leaves_the_reason_of_a_camera_without_pan_tilt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A routed camera whose thing description has no pan/tilt keeps the reason it has
+    none; a grade above ``UNKNOWN`` from any source (here a profile entry for a model
+    without recorded handler actions) becomes ``UNKNOWN`` with the route."""
+    serial = "T8224P2000067890"
+    hub = _routed_hub("T8030", "3.8.8.0", serial)
+    assert hub.app_uses_webrtc(serial)
+    presets = hub.ptz_support(serial, Capability.PTZ_PRESETS)
+    assert presets.support is Support.UNKNOWN
+    assert "WebRTC" not in presets.source
+    monkeypatch.setattr(
+        hub._ptz, "_handler_grade", lambda *_: Evidence(Support.VERIFIED, "profile")
+    )
+    assert hub.ptz_support(serial, Capability.PTZ_PRESETS) == Evidence(
+        Support.UNKNOWN,
+        "the eufy app sends query_preset_positions and set_ptz_cruise_preview to a T8224 "
+        "behind a HB3 station over WebRTC, which this library does not implement",
+    )
+
+
+@pytest.mark.parametrize("firmware", ["4.2.0.0", None])
+async def test_a_t8224_behind_a_homebase_3_outside_the_apps_webrtc_window_gets_its_open(
+    station: Station, fake: FakeStation, firmware: str | None
+) -> None:
+    t8224 = dataclasses.replace(CAMERA, device_sn="T8224P2000067890", channel=3)
+    hub_device = dataclasses.replace(station.device, main_sw_version=firmware)
+    hub = Station(hub_device, station.session, sub_devices=[t8224])
+    assert hub.live_support(t8224.device_sn).support is Support.DECLARED
+    assert ImageSource.LIVE in hub.image_sources(t8224.device_sn)
+    async with await hub.async_open_live(t8224.device_sn) as stream:
+        await anext(aiter(stream))
+    (body,) = fake.doorbell_payloads
+    assert body["data"]["mChannel"] == 3
+    assert body["data"]["extValue"] == 1000
+
+
+_ROUTED_T8170 = "T8170P1000054321"
+"""A T8170 whose serial passes the eufy app's WebRTC serial condition (from 3.4.0.0)."""
+
+
+@pytest.mark.parametrize(("firmware", "routed"), [("3.3.9.9", False), ("3.4.0.0", True)])
+async def test_a_standalone_t8170s_live_grade_and_open_follow_its_route(
+    fake: FakeStation, firmware: str, routed: bool
+) -> None:
+    """Below 3.4.0.0 the app reaches it over P2P: the profile's grade and the open. From
+    3.4.0.0 over WebRTC: ``UNKNOWN`` with the refusal's own reason, nothing sent."""
+    station = await _standalone(fake, _ROUTED_T8170, firmware=firmware)
+    try:
+        assert station.app_uses_webrtc(_ROUTED_T8170) is routed
+        evidence = station.live_support(_ROUTED_T8170)
+        if routed:
+            assert evidence.support is Support.UNKNOWN
+            assert evidence.source == (
+                "the eufy app streams a T8170 on its own over WebRTC, which this library "
+                "does not implement"
+            )
+            with pytest.raises(UnsupportedError) as err:
+                await station.async_open_live(_ROUTED_T8170)
+            assert str(err.value) == evidence.source
+            assert fake.doorbell_payloads == []
+            assert ImageSource.LIVE not in station.image_sources(_ROUTED_T8170)
+        else:
+            assert evidence.support is Support.VERIFIED
+            assert ImageSource.LIVE in station.image_sources(_ROUTED_T8170)
+            async with await station.async_open_live(_ROUTED_T8170) as stream:
+                await anext(aiter(stream))
+            assert [b["commandType"] for b in fake.doorbell_payloads] == [1000]
+    finally:
+        await station.async_close()
+
+
+async def test_a_refused_live_image_holds_no_capture(fake: FakeStation) -> None:
+    """A live image the library cannot open raises before the capture starts: no busy
+    report for a capture that never ran."""
+    station = await _standalone(fake, _ROUTED_T8170, firmware="3.4.0.0")
+    events: list[Event] = []
+    station.subscribe(events.append)
+    try:
+        with pytest.raises(UnsupportedError, match="over WebRTC"):
+            await station.async_camera_image(_ROUTED_T8170, ImageSource.LIVE)
+        assert not [e for e in events if isinstance(e, CameraBusyChanged)]
+        assert fake.doorbell_payloads == []
+    finally:
+        await station.async_close()
+
+
+def _routed_hub(station_code: str, firmware: str, child: str, channel: int = 3) -> Station:
+    """An unconnected ``station_code`` station listed with ``firmware``, ``child`` on
+    ``channel``."""
+    hub = _unconnected_station(host=None, local_ip=None, local_port=0)
+    hub_sn = f"{station_code}P2000012345"
+    device = dataclasses.replace(
+        hub.device, device_sn=hub_sn, station_sn=hub_sn, main_sw_version=firmware
+    )
+    camera = dataclasses.replace(
+        CAMERA, device_sn=child, station_sn=hub_sn, channel=channel, main_sw_version="9.0.0.0"
+    )
+    return Station(device, hub.session, sub_devices=[camera])
+
+
+@pytest.mark.parametrize(
+    ("firmware", "routed"), [("3.8.0.0", False), ("3.8.5.1", True), ("3.8.8.0", True)]
+)
+def test_pan_tilt_of_a_camera_the_app_reaches_over_webrtc_is_unknown(
+    firmware: str, routed: bool
+) -> None:
+    """A T8L60 behind a HomeBase 3 is routed by the station's sub-device list from
+    3.8.5.1 on: every pan/tilt capability is then ``UNKNOWN`` with the route as the reason,
+    and the methods refuse before sending. A capability its thing description lacks keeps
+    that reason."""
+    serial = "T8L60P2000067890"
+    hub = _routed_hub("T8030", firmware, serial)
+    assert hub.app_uses_webrtc(serial) is routed
+    control = hub.ptz_support(serial, Capability.PTZ_CONTROL)
+    presets = hub.ptz_support(serial, Capability.PTZ_PRESETS)
+    zoom = hub.ptz_support(serial, Capability.PTZ_ZOOM)
+    assert zoom == Evidence(
+        Support.UNKNOWN, "the T8L60 thing description declares no set_picture_zoom"
+    )
+    if not routed:
+        assert control.support is Support.DECLARED
+        assert presets.support is Support.DECLARED
+        return
+    assert control == Evidence(
+        Support.UNKNOWN,
+        "the eufy app sends ptz_action_control to a T8L60 behind a HB3 station over WebRTC, "
+        "which this library does not implement",
+    )
+    assert presets.support is Support.UNKNOWN
+    assert "over WebRTC" in presets.source
+    assert hub.ptz_action_support(serial, PtzAction.SLOT_PICTURE).support is Support.UNKNOWN
+    with pytest.raises(UnsupportedError, match="over WebRTC"):
+        hub._ptz.stored_slot(serial, 1)
+
+
+@pytest.mark.parametrize(
+    ("serial", "firmware"),
+    [(_ROUTED_T8170, "3.4.0.0"), ("T8180P2000054321", None), ("T8172P2000054321", None)],
+)
+def test_pan_tilt_of_a_standalone_camera_the_app_reaches_over_webrtc_is_unknown(
+    serial: str, firmware: str | None
+) -> None:
+    """A standalone T8170 from 3.4.0.0 and a standalone T8180 or T8172 (routed whatever
+    their firmware): even a capability verified on hardware over P2P is ``UNKNOWN``, and
+    the route is the reason also where the handler's recipe differs from the library's
+    (T8172 on its own)."""
+    device = CloudDevice(
+        device_sn=serial,
+        station_sn=serial,
+        p2p_did=SYNTHETIC.did,
+        device_type=48,
+        channel=0,
+        name="standalone",
+        main_sw_version=firmware,
+    )
+    station = Station(device, _unconnected_station(host=None, local_ip=None, local_port=0).session)
+    assert station.app_uses_webrtc(serial)
+    for capability in (Capability.PTZ_CONTROL, Capability.PTZ_PRESETS, Capability.PTZ_ZOOM):
+        evidence = station.ptz_support(serial, capability)
+        assert evidence.support is Support.UNKNOWN
+        assert "on its own over WebRTC" in evidence.source
+    assert station.preset_image_support(serial) == station.ptz_support(
+        serial, Capability.PTZ_PRESETS
+    )
+
+
+async def test_a_preset_image_is_refused_before_the_turn_where_the_open_would_be(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A T8172 behind a HomeBase mini has presets the library sends, but a live open it
+    does not: the preset image and a live open at a preset raise before the camera
+    turns, and the capture's grade says why."""
+    serial = "T8172P2000067890"
+    hub = _routed_hub("T8025", "4.0.8.0", serial)
+    sent: list[Recipe] = []
+
+    async def recipe(r: Recipe, **_: Any) -> Any:
+        sent.append(r)
+        raise AssertionError("nothing may be sent")
+
+    monkeypatch.setattr(hub.session, "async_run_recipe", recipe)
+    presets = hub.ptz_support(serial, Capability.PTZ_PRESETS)
+    live = hub.live_support(serial)
+    assert presets.support is Support.DECLARED
+    assert live.support is Support.UNKNOWN
+    assert hub.preset_image_support(serial) == live
+    with pytest.raises(UnsupportedError) as err:
+        await hub.async_preset_image(serial, 1, settle=0)
+    assert str(err.value) == live.source
+    with pytest.raises(UnsupportedError) as err:
+        await hub.async_open_live(serial, preset=1)
+    assert str(err.value) == live.source
+    assert sent == []
+    assert not hub.is_capturing(serial)
+
+
+def test_the_preset_image_grade_is_the_weaker_of_presets_and_live(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hub = _hub_with(CAMERA)
+    grades = {
+        "presets": Evidence(Support.DECLARED, "presets"),
+        "live": Evidence(Support.VERIFIED, "live"),
+    }
+    monkeypatch.setattr(hub, "ptz_support", lambda _sn, _cap: grades["presets"])
+    monkeypatch.setattr(hub, "live_support", lambda _sn: grades["live"])
+    assert hub.preset_image_support(CAMERA.device_sn).source == "presets"
+    grades["presets"], grades["live"] = grades["live"], grades["presets"]
+    assert hub.preset_image_support(CAMERA.device_sn).source == "presets"
+    grades["presets"] = Evidence(Support.UNKNOWN, "presets")
+    grades["live"] = Evidence(Support.UNKNOWN, "live")
+    assert hub.preset_image_support(CAMERA.device_sn).source == "presets"
+
+
+_TWIN_CONTEXTS: tuple[tuple[str | None, str | None, str | None], ...] = (
+    (None, None, None),
+    (None, None, "3.3.9.9"),
+    (None, None, "3.4.0.0"),
+    (None, None, "9.0.0.0"),
+    *((prefix, None, "9.0.0.0") for prefix in PARENT_CONNECT_TYPES),
+    *((prefix, "9.0.0.0", "9.0.0.0") for prefix in PARENT_CONNECT_TYPES),
+    ("T8030", "3.7.0.0", "9.0.0.0"),
+    ("T8030", "3.8.0.0", "9.0.0.0"),
+    ("T8030", "3.8.8.0", "9.0.0.0"),
+    ("T8025", "4.0.8.0", "9.0.0.0"),
+)
+"""(station prefix or None for standalone, station firmware, device firmware)."""
+
+
+def _twin_station(
+    code: str, context: tuple[str | None, str | None, str | None], *, seventh: str = "1"
+) -> Station:
+    """``code``'s device in ``context``; ``seventh`` is its serial's 7th character."""
+    prefix, station_fw, device_fw = context
+    serial = (code + "P" + seventh + "0" * 16)[:16]
+    session = _unconnected_station(host=None, local_ip=None, local_port=0).session
+    if prefix is None:
+        device = CloudDevice(
+            device_sn=serial,
+            station_sn=serial,
+            p2p_did=SYNTHETIC.did,
+            device_type=0,
+            channel=0,
+            name=code,
+            main_sw_version=device_fw,
+            raw={"device_new_pn": code},
+        )
+        return Station(device, session)
+    hub_sn = f"{prefix}P2000012345"
+    hub = CloudDevice(
+        device_sn=hub_sn,
+        station_sn=hub_sn,
+        p2p_did=SYNTHETIC.did,
+        device_type=0,
+        name="hub",
+        main_sw_version=station_fw,
+        raw={"device_new_pn": prefix},
+    )
+    child = CloudDevice(
+        device_sn=serial,
+        station_sn=hub_sn,
+        p2p_did=SYNTHETIC.did,
+        device_type=0,
+        channel=3,
+        name=code,
+        main_sw_version=device_fw,
+        raw={"device_new_pn": code},
+    )
+    return Station(hub, session, sub_devices=[child])
+
+
+async def test_every_live_grade_matches_its_open_and_every_preset_grade_its_capture(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """For every bundled product in every context: ``live_support`` is ``UNKNOWN`` with
+    reason R exactly where the open raises ``UnsupportedError(R)`` before sending, and
+    ``image_sources`` lists ``LIVE`` exactly where it is sent; ``preset_image_support``
+    is ``UNKNOWN`` exactly where ``async_preset_image`` raises before the turn. The one
+    exception both ways: a model without a recorded open, graded ``UNKNOWN`` and still
+    tried."""
+    codes = sorted(set(MODELS) | set(LIVE_OPEN) | set(PTZ) | set(ROUTE_PROPERTIES))
+    checked = refused = 0
+    for code in codes:
+        for context in _TWIN_CONTEXTS:
+            if context[0] == code:
+                continue
+            station = _twin_station(code, context)
+            serial = station.devices[-1].device_sn
+            opened: list[int] = []
+            turned: list[str] = []
+
+            async def open_live(channel: int, **_: Any) -> Any:
+                opened.append(channel)  # noqa: B023
+                raise CommunicationError("stub")
+
+            async def recipe(r: Recipe, **_: Any) -> Any:
+                turned.append(r.identifier)  # noqa: B023
+                raise CommunicationError("stub")
+
+            async def no_read(_channel: int) -> None:
+                return None
+
+            monkeypatch.setattr(station.session, "async_open_live", open_live)
+            monkeypatch.setattr(station.session, "async_run_recipe", recipe)
+            monkeypatch.setattr(station, "_read_lens_params", no_read)
+            live = station.live_support(serial)
+            # A model without a recorded open the app does not route over WebRTC: graded
+            # UNKNOWN and still tried.
+            try_anyway = (
+                live.support is Support.UNKNOWN
+                and not station.app_uses_webrtc(serial)
+                and not has_live_open(code)
+            )
+            tried = live.support is not Support.UNKNOWN or try_anyway
+            where = f"{code} {context}"
+            refusal = await _refusal(station.async_open_live(serial))
+            if refusal is not None:
+                refused += 1
+            assert (refusal is None) is tried, where
+            assert refusal is None or refusal == live.source, where
+            assert (opened != []) is tried, where
+            assert (ImageSource.LIVE in station.image_sources(serial)) is tried, where
+            grade = station.preset_image_support(serial)
+            refusal = await _refusal(station.async_preset_image(serial, 1, settle=0))
+            if refusal is not None:
+                assert turned == [], where
+                assert grade.support is Support.UNKNOWN, where
+                assert refusal.endswith(grade.source), where
+            else:
+                assert turned, where
+                assert grade.support is not Support.UNKNOWN or (try_anyway and grade == live), where
+            checked += 1
+    assert checked > 1000
+    assert refused > 100
+
+
+async def _refusal(call: Coroutine[Any, Any, object]) -> str | None:
+    """``call``'s ``UnsupportedError`` message; None when it went on to send (the test's
+    stubs then raise ``CommunicationError``)."""
+    try:
+        await call
+    except UnsupportedError as err:
+        return str(err)
+    except CommunicationError:
+        return None
+    raise AssertionError("the stub raises on every send")
+
+
+_PTZ_CALLS: tuple[
+    tuple[
+        Callable[[Station, str], Coroutine[Any, Any, object]],
+        Callable[[Station, str], Evidence],
+    ],
+    ...,
+] = (
+    (
+        lambda st, sn: st.async_pan_tilt(sn, PanTilt.LEFT, settle=0),
+        lambda st, sn: st.ptz_support(sn, Capability.PTZ_CONTROL),
+    ),
+    (
+        lambda st, sn: st.async_goto_preset(sn, 1, settle=0),
+        lambda st, sn: st.ptz_support(sn, Capability.PTZ_PRESETS),
+    ),
+    (
+        lambda st, sn: st.async_refresh_presets(sn),
+        lambda st, sn: st.ptz_support(sn, Capability.PTZ_PRESETS),
+    ),
+    (
+        lambda st, sn: st.async_set_zoom(sn, 2.0),
+        lambda st, sn: st.ptz_support(sn, Capability.PTZ_ZOOM),
+    ),
+    (
+        lambda st, sn: st.async_store_preset(sn, 1),
+        lambda st, sn: st.ptz_action_support(sn, PtzAction.STORE),
+    ),
+    (
+        lambda st, sn: st.async_save_preset(sn, preset=1),
+        lambda st, sn: st.ptz_action_support(sn, PtzAction.STORE),
+    ),
+    (
+        lambda st, sn: st.async_delete_preset(sn, 1),
+        lambda st, sn: st.ptz_action_support(sn, PtzAction.DELETE),
+    ),
+    (
+        lambda st, sn: st.async_set_default_preset(sn, 1),
+        lambda st, sn: st.ptz_action_support(sn, PtzAction.SET_DEFAULT),
+    ),
+    (
+        lambda st, sn: st.async_preset_picture(sn, 1),
+        lambda st, sn: st.ptz_action_support(sn, PtzAction.SLOT_PICTURE),
+    ),
+    (
+        lambda st, sn: st.async_open_live(sn, preset=1),
+        lambda st, sn: st.preset_image_support(sn),
+    ),
+)
+"""Each pan/tilt, preset and zoom call with the grade that gates it."""
+
+
+async def test_every_pan_tilt_grade_matches_its_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    """For every product with recorded pan/tilt actions, in every context and on both
+    sides of the T8170's serial condition: each call raises ``UnsupportedError`` ending
+    in its grade's reason, with nothing sent, exactly where that grade is ``UNKNOWN``."""
+    checked = refused = 0
+    for code in sorted(PTZ):
+        for context in _TWIN_CONTEXTS:
+            if context[0] == code:
+                continue
+            for seventh in ("1", "2"):
+                station = _twin_station(code, context, seventh=seventh)
+                serial = station.devices[-1].device_sn
+                sent: list[str] = []
+
+                async def recipe(r: Recipe, **_: Any) -> Any:
+                    sent.append(r.identifier)  # noqa: B023
+                    raise CommunicationError("stub")
+
+                async def open_live(channel: int, **_: Any) -> Any:
+                    sent.append("live open")  # noqa: B023
+                    raise CommunicationError("stub")
+
+                monkeypatch.setattr(station.session, "async_run_recipe", recipe)
+                monkeypatch.setattr(station.session, "async_open_live", open_live)
+                for call, grade_of in _PTZ_CALLS:
+                    grade = grade_of(station, serial)
+                    sent.clear()
+                    refusal = await _refusal(call(station, serial))
+                    where = f"{code} {context} {serial} {grade}"
+                    assert (refusal is not None) is (grade.support is Support.UNKNOWN), where
+                    assert (sent == []) is (refusal is not None), where
+                    assert refusal is None or refusal.endswith(grade.source), where
+                    refused += refusal is not None
+                    checked += 1
+    assert checked > 5000
+    assert refused > 1000
+
+
+def test_a_routed_camera_declaring_one_preset_action_keeps_the_missing_ones_reason() -> None:
+    """A T84A1 declares only one of the two preset actions: behind a station that routes
+    it over WebRTC, the reason stays the one its thing description lacks."""
+    serial = "T84A1P2000067890"
+    hub = _routed_hub("T8040", "9.0.0.0", serial)
+    assert hub.app_uses_webrtc(serial)
+    assert hub.ptz_support(serial, Capability.PTZ_PRESETS) == Evidence(
+        Support.UNKNOWN, "the T84A1 thing description declares no set_ptz_cruise_preview"
+    )
+
+
+@pytest.mark.parametrize(
+    "station",
+    [
+        pytest.param(lambda: _routed_hub("T8025", "4.0.8.0", "T8172P2000067890"), id="hb-mini"),
+        pytest.param(lambda: _standalone_at(_ROUTED_T8170, "3.3.9.9"), id="standalone-t8170"),
+    ],
+)
+def test_the_live_grade_of_a_device_not_paired_here_says_so_first(
+    station: Callable[[], Station],
+) -> None:
+    """A serial not paired to the station is ``UNKNOWN`` for that reason, as every other
+    grade is, before its model's refusal (a T8172 behind a HomeBase mini) or its verified
+    profile (a T8170)."""
+    hub = station()
+    other = hub.devices[-1].device_sn[:10] + "999999"
+    assert hub.live_support(other) == Evidence(
+        Support.UNKNOWN, "the device is not paired to this station"
+    )
+    assert hub.preset_image_support(other) == hub.live_support(other)
+    with pytest.raises(UnsupportedError, match="not paired"):
+        hub.image_sources(other)
+
+
+def _standalone_at(serial: str, firmware: str | None) -> Station:
+    """An unconnected standalone camera ``serial`` listed with ``firmware``."""
+    device = CloudDevice(
+        device_sn=serial,
+        station_sn=serial,
+        p2p_did=SYNTHETIC.did,
+        device_type=48,
+        channel=0,
+        name="standalone",
+        main_sw_version=firmware,
+    )
+    return Station(device, _unconnected_station(host=None, local_ip=None, local_port=0).session)
+
+
+async def test_a_device_list_refresh_moves_a_standalone_t8170_onto_its_route(
+    fake: FakeStation,
+) -> None:
+    """The station's own list entry replaces its record: a T8170 updated to 3.4.0.0 is
+    graded and refused as routed from the refresh on, with nothing sent."""
+    station = await _standalone(fake, _ROUTED_T8170, firmware="3.3.9.9")
+    try:
+        assert station.live_support(_ROUTED_T8170).support is Support.VERIFIED
+        assert station.ptz_support(_ROUTED_T8170, Capability.PTZ_CONTROL).support is (
+            Support.VERIFIED
+        )
+        updated = dataclasses.replace(station.device, main_sw_version="3.4.0.0")
+        assert station.apply_cloud_device(updated) == 0  # the record is no parameter
+        assert station.device is updated
+        evidence = station.live_support(_ROUTED_T8170)
+        assert evidence == Evidence(
+            Support.UNKNOWN,
+            "the eufy app streams a T8170 on its own over WebRTC, which this library does "
+            "not implement",
+        )
+        with pytest.raises(UnsupportedError) as err:
+            await station.async_open_live(_ROUTED_T8170)
+        assert str(err.value) == evidence.source
+        assert ImageSource.LIVE not in station.image_sources(_ROUTED_T8170)
+        control = station.ptz_support(_ROUTED_T8170, Capability.PTZ_CONTROL)
+        assert control.support is Support.UNKNOWN
+        with pytest.raises(UnsupportedError) as err:
+            await station.async_pan_tilt(_ROUTED_T8170, PanTilt.LEFT, settle=0)
+        assert str(err.value).endswith(control.source)
+        assert fake.doorbell_payloads == []
+        assert fake.pan_tilts == []
+    finally:
+        await station.async_close()
+
+
+async def test_a_refreshed_record_emits_the_state_it_changes(station: Station) -> None:
+    """A record that changes the state (a firmware the dump does not name) emits it; the
+    same record again emits nothing."""
+    state = await station.async_update()
+    assert state.sec_firmware is None
+    events: list[Event] = []
+    station.subscribe(events.append)
+    updated = dataclasses.replace(STATION, sec_sw_version="1.2.3.4")
+    assert station.apply_cloud_device(updated) == 0
+    assert station.apply_cloud_device(updated) == 0
+    changes = [e for e in events if isinstance(e, StationStateChanged)]
+    assert [e.state.sec_firmware for e in changes] == ["1.2.3.4"]
+
+
+def test_a_refreshed_station_firmware_drops_the_settings_it_gates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A paired device's per-mode settings follow the station's firmware gate: a record
+    with another firmware drops the memo, the same firmware keeps it."""
+    from anker_eufy_security.devices import station_config_support  # noqa: PLC0415
+
+    gate = "3.9.0.0"
+    monkeypatch.setattr(
+        station_config_support,
+        "min_firmware",
+        lambda _code, feature: gate if feature is StationFeature.MODE_TABLES else None,
+    )
+    hub = _routed_hub("T8030", "3.8.0.0", SYNTHETIC.camera_sn, channel=0)
+    before = hub.settings_for(SYNTHETIC.camera_sn)
+    renamed = dataclasses.replace(hub.device, name="renamed")
+    hub.apply_cloud_device(renamed)
+    assert hub.settings_for(SYNTHETIC.camera_sn) is before
+    hub.apply_cloud_device(dataclasses.replace(renamed, main_sw_version=gate))
+    after = hub.settings_for(SYNTHETIC.camera_sn)
+    assert len(after) > len(before)
+
+
+def test_a_refreshed_standalone_record_moves_the_channel_reads_wait_for() -> None:
+    station = _standalone_at(_ROUTED_T8170, "3.3.9.9")
+    station.apply_cloud_device(dataclasses.replace(station.device, channel=2))
+    assert station.session.expect_channels == {2}
+
+
+@pytest.mark.parametrize(
+    ("serial", "support", "mode"),
+    [
+        (SYNTHETIC.camera_sn, Support.VERIFIED, None),
+        ("T8113P2000067890", Support.DECLARED, "station"),
+        ("T8400P2000067890", Support.DECLARED, "single_no_ext"),
+        ("T8600P2000067890", Support.DECLARED, "single_no_ext"),
+        ("T9999P2000067890", Support.UNKNOWN, None),
+    ],
+)
+def test_live_support_behind_a_homebase_3(serial: str, support: Support, mode: str | None) -> None:
+    camera = dataclasses.replace(CAMERA, device_sn=serial)
+    hub = _hub_with(camera)
+    evidence = hub.live_support(serial)
+    assert evidence.support is support
+    if mode is not None:
+        assert f"library's {mode} open" in evidence.source
+
+
+def test_live_support_of_a_standalone_camera_follows_its_handler() -> None:
+    assert _standalone_t8170().live_support(_T8170_SN).support is Support.VERIFIED
+    t8400 = CloudDevice(
+        device_sn="T8400P2000054321",
+        station_sn="T8400P2000054321",
+        p2p_did=SYNTHETIC.did,
+        device_type=30,
+        channel=0,
+        name="indoor",
+    )
+    station = Station(t8400, _unconnected_station(host=None, local_ip=None, local_port=0).session)
+    evidence = station.live_support(t8400.device_sn)
+    assert evidence.support is Support.DECLARED
+    assert "single_no_ext" in evidence.source
+
+
+def _station_of(
+    serial: str, device_type: int, sub_devices: tuple[CloudDevice, ...] = ()
+) -> Station:
+    device = CloudDevice(
+        device_sn=serial, device_type=device_type, name="HB", p2p_did=SYNTHETIC.did
+    )
+    session = _unconnected_station(host=None, local_ip=None, local_port=0).session
+    return Station(device, session, sub_devices=sub_devices)
+
+
+def test_local_events_of_a_homebase_3_is_verified() -> None:
+    hub = _hub_with(CAMERA)
+    assert hub.local_events.support is Support.VERIFIED
+    assert "2037" in hub.local_events.source
+
+
+def test_local_events_of_a_homebase_2_needs_cloud_push() -> None:
+    evidence = _station_of("T8010" + SYNTHETIC.station_sn[5:], 0).local_events
+    assert evidence.support is Support.UNKNOWN
+    assert "no detection push over P2P observed" in evidence.source
+    assert "cloud push" in evidence.note
+
+
+def test_local_events_of_a_standalone_camera_is_its_own_models_entry() -> None:
+    evidence = _standalone_t8170().local_events
+    assert evidence == Evidence(Support.UNKNOWN, "no local event push recorded for T8170")
+
+
+def test_local_events_of_a_model_without_a_profile_is_unknown() -> None:
+    evidence = _station_of("T8002" + SYNTHETIC.station_sn[5:], 0).local_events
+    assert evidence.support is Support.UNKNOWN
+    assert evidence.source == "no profile for this model"
+
+
+_T8530_SN = "T8530P0000000001"
+_T8101_SN = "T8101P0000000001"
+
+
+def _sub(serial: str, device_type: int, channel: int) -> CloudDevice:
+    return CloudDevice(
+        device_sn=serial,
+        device_type=device_type,
+        name="sub",
+        station_sn=SYNTHETIC.station_sn,
+        channel=channel,
+    )
+
+
+def test_local_detections_of_a_measured_camera_behind_a_homebase_3_are_its_own() -> None:
+    evidence = _hub_with(CAMERA).local_detections_for(SYNTHETIC.camera_sn)
+    assert evidence.support is Support.VERIFIED
+    assert "person and vehicle detections" in evidence.source
+
+
+@pytest.mark.parametrize(("serial", "code"), [(_T8530_SN, "T8530"), (_T8101_SN, "T8101")])
+def test_local_detections_of_another_camera_behind_a_homebase_3_extend_the_stations(
+    serial: str, code: str
+) -> None:
+    hub = _hub_with(_sub(_T8530_SN, 0, 1), _sub(_T8101_SN, 0, 2))
+    station = hub.local_events
+    assert hub.local_detections_for(serial) == Evidence(
+        Support.VERIFIED,
+        f"{station.source}; extended to {code}, which the eufy app shows as a camera",
+        station.note,
+    )
+
+
+def test_a_homebase_3_has_no_local_detections_of_its_own() -> None:
+    evidence = _hub_with(CAMERA).local_detections_for(SYNTHETIC.station_sn)
+    assert evidence == Evidence(
+        Support.UNKNOWN,
+        "T8030 has no camera: no detections of its own",
+        "its alarm and guard-mode changes arrive as other P2P frames",
+    )
+
+
+def test_local_detections_of_a_motion_sensor_behind_a_homebase_3_need_cloud_push() -> None:
+    evidence = _hub_with(CAMERA, MOTION_SENSOR).local_detections_for(SENSOR_SN)
+    assert evidence == Evidence(
+        Support.UNKNOWN,
+        "no local detection push recorded for T8910",
+        "the station's local push is verified for camera detections only; this "
+        "device's detections arrive through cloud push",
+    )
+
+
+def test_local_detections_of_an_uncatalogued_device_are_unknown() -> None:
+    evidence = _hub_with(_sub("TZZZZP0000000001", 0, 3)).local_detections_for("TZZZZP0000000001")
+    assert evidence.support is Support.UNKNOWN
+    assert evidence.source == "no local detection push recorded for this model"
+
+
+def test_local_detections_of_an_unverified_stations_devices_are_the_stations() -> None:
+    hb2_sn = "T8010" + SYNTHETIC.station_sn[5:]
+    camera = dataclasses.replace(CAMERA, station_sn=hb2_sn)
+    sensor = dataclasses.replace(MOTION_SENSOR, station_sn=hb2_sn)
+    station = _station_of(hb2_sn, 0, sub_devices=(camera, sensor))
+    assert station.local_events.support is Support.UNKNOWN
+    for serial in (hb2_sn, SYNTHETIC.camera_sn, SENSOR_SN):
+        assert station.local_detections_for(serial) == station.local_events
+
+
+def test_local_detections_of_a_standalone_camera_are_its_own_entry() -> None:
+    station = _standalone_t8170()
+    assert station.local_detections_for(_T8170_SN) == station.local_events
+
+
+def test_local_detections_of_a_device_not_paired_here_are_unknown() -> None:
+    evidence = _hub_with(CAMERA).local_detections_for(SENSOR_SN)
+    assert evidence == Evidence(Support.UNKNOWN, "the device is not paired to this station")
+
+
+async def test_a_t8410_refuses_every_slot_call_before_sending(
+    t8410_station: Station, fake: FakeStation
+) -> None:
+    """PTZ_CONTROL without PTZ_PRESETS: a slot store, delete or picture is refused."""
+    for call in (
+        t8410_station.async_store_preset(_T8410_SN, 1),
+        t8410_station.async_delete_preset(_T8410_SN, 1),
+        t8410_station.async_preset_picture(_T8410_SN, 1),
+        t8410_station.async_save_preset(_T8410_SN),
+    ):
+        with pytest.raises(UnsupportedError, match="presets"):
+            await call
+
+    assert fake.doorbell_payloads == []
+
+
+_FLOODLIGHT = CloudDevice(
+    device_sn="T8425P2000067890",
+    device_type=47,
+    name="Drive",
+    station_sn=SYNTHETIC.station_sn,
+    channel=2,
+)
+"""A pan/tilt floodlight camera paired to the HomeBase 3 (synthetic serial)."""
+
+
+@pytest.fixture
+async def floodlight_hub(fake: FakeStation) -> AsyncIterator[Station]:
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(
+        SYNTHETIC.station_sn, credentials, host="127.0.0.1", port=fake.discovery_port
+    )
+    hub = Station(STATION, session, sub_devices=[CAMERA, _FLOODLIGHT])
+    yield hub
+    await hub.async_close()
+
+
+def test_ptz_support_follows_the_handlers_actions_behind_a_homebase_3() -> None:
+    hub = _hub_with(CAMERA, _FLOODLIGHT)
+    for capability in (Capability.PTZ_CONTROL, Capability.PTZ_PRESETS, Capability.PTZ_ZOOM):
+        evidence = hub.ptz_support(_FLOODLIGHT.device_sn, capability)
+        assert evidence.support is Support.DECLARED, capability
+        assert "T8425 handler's" in evidence.source
+        assert "under HB3" in evidence.source
+        assert hub.ptz_support(SYNTHETIC.camera_sn, capability).support is Support.UNKNOWN
+    with pytest.raises(ValueError, match="not a pan/tilt/zoom capability"):
+        hub.ptz_support(_FLOODLIGHT.device_sn, Capability.LIVE_STREAM)
+
+
+def test_config_support_grades_the_station_model_at_its_firmware() -> None:
+    hub = _hub_with(CAMERA)
+    assert hub.config_support(StationFeature.MODE_TABLES).support is Support.VERIFIED
+    assert hub.config_support(StationFeature.CROSS_CAMERA).support is Support.VERIFIED
+    assert hub.config_support(StationFeature.WORKING_MODE).support is Support.DECLARED
+    old = Station(
+        dataclasses.replace(STATION, main_sw_version="3.2.0.0"), hub.session, sub_devices=[CAMERA]
+    )
+    evidence = old.config_support(StationFeature.CROSS_CAMERA)
+    assert evidence.support is Support.UNKNOWN
+    assert "3.2.0.0" in evidence.source
+    nvr = Station(dataclasses.replace(STATION, device_sn="T8N00P2000012345"), hub.session)
+    assert nvr.config_support(StationFeature.SCHEDULE).support is Support.UNKNOWN
+
+
+def test_ptz_support_is_unknown_where_the_app_takes_another_route() -> None:
+    """Behind a HomeBase 4 the handler routes every pan/tilt action over WebRTC."""
+    homebase4 = dataclasses.replace(STATION, device_sn="T8040P2000012345")
+    floodlight = dataclasses.replace(_FLOODLIGHT, station_sn=homebase4.device_sn)
+    hub = Station(homebase4, _hub_with().session, sub_devices=[floodlight])
+    evidence = hub.ptz_support(floodlight.device_sn, Capability.PTZ_CONTROL)
+    assert evidence.support is Support.UNKNOWN
+    assert "behind a HB4 station" in evidence.source
+
+
+async def test_a_floodlight_pans_and_reads_presets_in_its_handlers_plain_form(
+    floodlight_hub: Station, fake: FakeStation
+) -> None:
+    serial = _FLOODLIGHT.device_sn
+    await floodlight_hub.async_pan_tilt(serial, PanTilt.RIGHT, settle=0)
+    slots = await floodlight_hub.async_refresh_presets(serial)
+
+    assert fake.pan_tilts == [PanTilt.RIGHT]
+    assert slots == floodlight_hub.presets(serial)
+    steps = [b for b in fake.doorbell_payloads if b.get("commandType") == 6030]
+    assert steps == [{"commandType": 6030, "data": {"cmd_type": 1, "rotate_type": 2}}]
+    queries = [b for b in fake.doorbell_payloads if b.get("commandType") == 6034]
+    assert queries == [{"commandType": 6034}]
+
+
+def _without_action(monkeypatch: pytest.MonkeyPatch, code: str, action: str) -> None:
+    """``code``'s thing description as if it declared no ``action``, on a model whose
+    other preset actions the fake station answers."""
+    table = dict(devices_ptz._TABLE)
+    table[code] = {k: v for k, v in table[code].items() if k != action}
+    monkeypatch.setattr(devices_ptz, "_TABLE", table)
+
+
+async def test_a_slot_store_the_thing_description_lacks_is_refused_before_sending(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A T8173 that declares delete and picture actions but no set_preset_positions."""
+    _without_action(monkeypatch, "T8173", "set_preset_positions")
+    station = await _standalone(fake, "T8173P2000054321")
+    try:
+        for call in (
+            station.async_store_preset(station.serial, 1),
+            station.async_save_preset(station.serial),
+        ):
+            with pytest.raises(
+                PtzActionUnsupportedError, match="declares no set_preset_positions"
+            ) as err:
+                await call
+            assert err.value.action == PtzAction.STORE
+            assert err.value.device_sn == station.serial
+            assert isinstance(err.value, UnsupportedError)
+        assert fake.doorbell_payloads == []
+    finally:
+        await station.async_close()
+
+
+async def test_a_model_without_the_store_action_still_deletes_and_reads_slot_pictures(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _without_action(monkeypatch, "T8173", "set_preset_positions")
+    station = await _standalone(fake, "T8173P2000054321")
+    try:
+        await station.async_delete_preset(station.serial, 1)
+        await station.async_preset_picture(station.serial, 0)
+        assert fake.preset_deletes == [1]
+        assert fake.preset_picture_requests == [0]
+    finally:
+        await station.async_close()
+
+
+def _solo(serial: str) -> Station:
+    """A standalone camera ``serial`` that is its own station; no I/O."""
+    device = CloudDevice(device_sn=serial, device_type=18, name="PTZ", station_sn=serial)
+    return Station(device, _unconnected_station(host=None, local_ip=None, local_port=0).session)
+
+
+@pytest.mark.parametrize("action", list(PtzAction))
+def test_ptz_action_support_follows_the_data_for_every_listed_product(action: PtzAction) -> None:
+    """Behind a HomeBase 3, per product of the generated table (named by ``device_new_pn``,
+    under a serial no profile knows): ``DECLARED`` where every capability the action needs
+    is supported and the handler sends the action as the library does, else ``UNKNOWN``."""
+    grades = set()
+    for code in PTZ:
+        device = CloudDevice(
+            device_sn="TZZZZP2000067890",
+            device_type=47,
+            name="PTZ",
+            station_sn=SYNTHETIC.station_sn,
+            channel=2,
+            raw={"device_new_pn": code},
+        )
+        hub = _hub_with(device)
+        needs = [hub.ptz_support(device.device_sn, c) for c in PTZ_ACTION_NEEDS[action]]
+        sendable = ptz_form(code, action, ConnectType.HB3) is not None
+        declared = sendable and all(e.support is not Support.UNKNOWN for e in needs)
+        evidence = hub.ptz_action_support(device.device_sn, action)
+        assert evidence.support is (Support.DECLARED if declared else Support.UNKNOWN), code
+        grades.add(evidence.support)
+    assert grades == {Support.DECLARED, Support.UNKNOWN}
+
+
+def test_a_model_without_the_store_action_grades_only_the_store_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A T8173 (in the generated data only) that declares no set_preset_positions."""
+    _without_action(monkeypatch, "T8173", "set_preset_positions")
+    station = _solo("T8173P2000054321")
+    store = station.ptz_action_support(station.serial, PtzAction.STORE)
+    assert store.support is Support.UNKNOWN
+    assert "declares no set_preset_positions" in store.source
+    for action in (PtzAction.DELETE, PtzAction.SET_DEFAULT, PtzAction.SLOT_PICTURE):
+        evidence = station.ptz_action_support(station.serial, action)
+        assert evidence.support is Support.DECLARED, action
+        assert f"T8173 handler's {action.value} under SINGLE" in evidence.source
+
+
+def test_ptz_action_support_is_verified_from_the_profile() -> None:
+    station = _solo(_T8170_SN)
+    for action in PtzAction:
+        evidence = station.ptz_action_support(station.serial, action)
+        assert evidence.support is Support.VERIFIED, action
+        assert "T8170" in evidence.source
+
+
+def test_ptz_action_support_needs_the_actions_capabilities() -> None:
+    """A camera without presets: every action is unknown, for the presets' reason."""
+    hub = _hub_with(CAMERA)
+    presets = hub.ptz_support(SYNTHETIC.camera_sn, Capability.PTZ_PRESETS)
+    for action in PtzAction:
+        assert hub.ptz_action_support(SYNTHETIC.camera_sn, action) == presets
+
+
+def test_a_slot_edit_needs_pan_tilt_control_besides_presets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With presets but no pan/tilt step, the slot edits are unknown, a default change is not."""
+    hub = _hub_with(_FLOODLIGHT)
+    serial = _FLOODLIGHT.device_sn
+    control = Evidence(Support.UNKNOWN, "no step")
+    real = hub.ptz_support
+
+    def support(device_sn: str, capability: Capability) -> Evidence:
+        return control if capability is Capability.PTZ_CONTROL else real(device_sn, capability)
+
+    monkeypatch.setattr(hub, "ptz_support", support)
+    for action in (PtzAction.STORE, PtzAction.DELETE, PtzAction.SLOT_PICTURE):
+        assert hub.ptz_action_support(serial, action) == control
+    assert hub.ptz_action_support(serial, PtzAction.SET_DEFAULT).support is Support.DECLARED
+
+
+def test_ptz_action_support_of_a_model_the_table_does_not_list_follows_its_profile(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without recorded handler actions the library sends the standard form: the grade is
+    the weakest of the profile's for the capabilities the action needs."""
+    presets = Evidence(Support.VERIFIED, "presets from the profile")
+    control = Evidence(Support.DECLARED, "control from the profile")
+    profile = DeviceProfile(
+        model="T8160",
+        capabilities={Capability.PTZ_PRESETS: presets, Capability.PTZ_CONTROL: control},
+        params={},
+    )
+    monkeypatch.setattr(station_ptz, "own_profile", lambda serial: profile)
+    hub = _hub_with(CAMERA)
+    assert hub.ptz_action_support(SYNTHETIC.camera_sn, PtzAction.STORE) == control
+    assert hub.ptz_action_support(SYNTHETIC.camera_sn, PtzAction.SET_DEFAULT) == presets
+
+
+def test_ptz_action_support_is_unknown_where_the_app_takes_another_route() -> None:
+    """Behind a HomeBase 4 the handler routes the actions over WebRTC."""
+    homebase4 = dataclasses.replace(STATION, device_sn="T8040P2000012345")
+    floodlight = dataclasses.replace(_FLOODLIGHT, station_sn=homebase4.device_sn)
+    hub = Station(homebase4, _hub_with().session, sub_devices=[floodlight])
+    evidence = hub.ptz_action_support(floodlight.device_sn, PtzAction.STORE)
+    assert evidence.support is Support.UNKNOWN
+
+
+def test_a_listed_model_whose_handler_sends_the_action_otherwise_is_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Capabilities supported, the action declared, but sent in no form the library has."""
+    hub = _hub_with(_FLOODLIGHT)
+    monkeypatch.setattr(station_ptz, "ptz_form", lambda code, action, connect: None)
+    monkeypatch.setattr(
+        hub, "ptz_support", lambda device_sn, capability: Evidence(Support.DECLARED, "x")
+    )
+    evidence = hub.ptz_action_support(_FLOODLIGHT.device_sn, PtzAction.DELETE)
+    assert evidence.support is Support.UNKNOWN
+    assert "in a way this library does not implement" in evidence.source
+
+
+def _placed(code: str, parent: str | None) -> tuple[Station, str]:
+    """A device of product ``code``, standalone (``parent`` None) or paired to a station
+    whose serial starts with ``parent``, and its serial; no I/O."""
+    serial = f"{code}P2000067890"
+    session = _unconnected_station(host=None, local_ip=None, local_port=0).session
+    if parent is None:
+        device = CloudDevice(
+            device_sn=serial,
+            device_type=18,
+            name="PTZ",
+            p2p_did=SYNTHETIC.did,
+            station_sn=serial,
+            raw={"device_new_pn": code},
+        )
+        return Station(device, session), serial
+    hub = CloudDevice(device_sn=f"{parent}P2000012345", device_type=18, name="HB")
+    device = CloudDevice(
+        device_sn=serial,
+        device_type=47,
+        name="PTZ",
+        station_sn=hub.device_sn,
+        channel=2,
+        raw={"device_new_pn": code},
+    )
+    return Station(hub, session, sub_devices=[device]), serial
+
+
+def _ptz_refuses(station: Station, serial: str, capability: Capability) -> bool:
+    """Whether the capability's gate, or the form of one of its actions, refuses."""
+    try:
+        station._ptz._require_ptz(serial, capability)
+        for action in PTZ_ACTIONS[capability]:
+            station._ptz._ptz_form(serial, action)
+    except UnsupportedError:
+        return True
+    return False
+
+
+def _action_refuses(station: Station, serial: str, action: PtzAction) -> bool:
+    """Whether the gate of the slot edit ``action`` refuses."""
+    try:
+        station._ptz._require_ptz_action(serial, action)
+    except UnsupportedError:
+        return True
+    return False
+
+
+def test_every_ptz_grade_is_unknown_exactly_where_its_method_refuses() -> None:
+    """Every product of the generated data, standalone and behind every parent kind:
+    ``ptz_action_support`` is ``UNKNOWN`` exactly where the action's gate refuses, and
+    ``ptz_support`` exactly where the capability's gate or one of its actions' forms does."""
+    grades: set[Support] = set()
+    for code in sorted({*bundled_codes(), *PTZ}):
+        for parent in (None, *PARENT_CONNECT_TYPES):
+            station, serial = _placed(code, parent)
+            for capability in PTZ_ACTIONS:
+                support = station.ptz_support(serial, capability).support
+                refused = _ptz_refuses(station, serial, capability)
+                assert (support is Support.UNKNOWN) is refused, (code, parent, capability)
+                grades.add(support)
+            for action in PtzAction:
+                support = station.ptz_action_support(serial, action).support
+                refused = _action_refuses(station, serial, action)
+                assert (support is Support.UNKNOWN) is refused, (code, parent, action)
+                grades.add(support)
+    assert grades == set(Support)
+
+
+def test_a_verified_model_behind_a_station_the_library_cannot_reach_it_through_is_unknown() -> None:
+    """The T8170's profile is verified, but behind a HomeBase 4 the handler takes another route."""
+    station, serial = _placed("T8170", "T8040")
+    for capability in PTZ_ACTIONS:
+        assert station.ptz_support(serial, capability).support is Support.UNKNOWN, capability
+    for action in PtzAction:
+        evidence = station.ptz_action_support(serial, action)
+        assert evidence.support is Support.UNKNOWN, action
+        assert "behind a HB4 station" in evidence.source
+
+
+def test_a_serial_neither_this_station_nor_paired_to_it_is_unknown() -> None:
+    hub = _hub_with(_FLOODLIGHT)
+    stranger = "T8425P2000099999"
+    for capability in PTZ_ACTIONS:
+        evidence = hub.ptz_support(stranger, capability)
+        assert evidence == Evidence(Support.UNKNOWN, "the device is not paired to this station")
+    for action in PtzAction:
+        assert hub.ptz_action_support(stranger, action).support is Support.UNKNOWN, action
+
+
+@pytest.mark.parametrize("action", [PtzAction.DELETE, PtzAction.SLOT_PICTURE])
+async def test_a_delete_or_slot_picture_the_model_lacks_is_refused_before_sending(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch, action: PtzAction
+) -> None:
+    monkeypatch.setattr(
+        station_ptz,
+        "ptz_form",
+        lambda code, name, connect: None if name == action else ptz_form(code, name, connect),
+    )
+    station = await _standalone(fake, "T8170P2000054321")
+    call = (
+        station.async_delete_preset if action is PtzAction.DELETE else station.async_preset_picture
+    )
+    try:
+        assert station.ptz_action_support(station.serial, action).support is Support.UNKNOWN
+        with pytest.raises(PtzActionUnsupportedError) as err:
+            await call(station.serial, 1)
+        assert err.value.action == action
+        assert err.value.device_sn == station.serial
+        assert fake.received == []
+    finally:
+        await station.async_close()
+
+
+async def test_without_pan_tilt_control_a_slot_edit_is_a_plain_unsupported_error(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    station = await _standalone(fake, "T8170P2000054321")
+    real = station.ptz_support
+    control = Evidence(Support.UNKNOWN, "no step")
+
+    def support(device_sn: str, capability: Capability) -> Evidence:
+        return control if capability is Capability.PTZ_CONTROL else real(device_sn, capability)
+
+    monkeypatch.setattr(station, "ptz_support", support)
+    try:
+        for call in (
+            station.async_store_preset(station.serial, 1),
+            station.async_delete_preset(station.serial, 1),
+            station.async_preset_picture(station.serial, 1),
+        ):
+            with pytest.raises(UnsupportedError, match="no step") as err:
+                await call
+            assert not isinstance(err.value, PtzActionUnsupportedError)
+        assert fake.received == []
+    finally:
+        await station.async_close()
+
+
+async def test_a_default_change_the_model_lacks_is_refused_before_the_slot_check(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A T8419 that declares no default_preset_positions: the refusal names the action,
+    not the slot, and nothing is sent."""
+    _without_action(monkeypatch, "T8419", "default_preset_positions")
+    station = await _standalone(fake, "T8419P2000054321")
+    try:
+        await station.async_refresh_presets(station.serial)
+        sent = list(fake.doorbell_payloads)
+        for call in (
+            station.async_set_default_preset(station.serial, 9),
+            station.async_save_preset(station.serial, make_default=True),
+        ):
+            with pytest.raises(PtzActionUnsupportedError) as err:
+                await call
+            assert err.value.action == PtzAction.SET_DEFAULT
+        assert fake.doorbell_payloads == sent
+        assert fake.default_preset_sets == []
+    finally:
+        await station.async_close()
+
+
+async def _until(condition: Callable[[], bool], timeout: float = 2.0) -> None:
+    deadline = time.monotonic() + timeout
+    while not condition():
+        assert time.monotonic() < deadline, "condition not met in time"
+        await asyncio.sleep(0.01)
+
+
+async def test_set_zoom_sends_6203_and_the_echo_sets_the_zoom(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+    assert standalone_station.zoom("T8170P2000054321") is None
+
+    await standalone_station.async_set_zoom("T8170P2000054321", 2.5)
+
+    assert fake.zoom_writes == [2.5]
+    body = next(o for o in reversed(fake.received) if o.get("cmd") == 6203)
+    assert body["payload"] == set_picture_zoom(2.5).params
+    assert body["mChannel"] == 0  # a standalone camera is channel 0
+    await _until(lambda: standalone_station.zoom("T8170P2000054321") == 2.5)
+    zooms = [e for e in events if isinstance(e, ZoomChanged)]
+    assert zooms == [
+        ZoomChanged(station_sn="T8170P2000054321", device_sn="T8170P2000054321", zoom=2.5)
+    ]
+
+
+async def test_an_unsolicited_zoom_report_counts_and_0_means_1x(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """The camera reports ``{"dstZoom": 0}`` after a go-to or a live open; 0 is 1x."""
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+
+    fake.send_zoom_report(0)
+    await _until(lambda: standalone_station.zoom("T8170P2000054321") == 1.0)
+    fake.send_zoom_report(1)
+    fake.send_zoom_report(3)
+    await _until(lambda: standalone_station.zoom("T8170P2000054321") == 3.0)
+
+    assert [e.zoom for e in events if isinstance(e, ZoomChanged)] == [1.0, 3.0]
+
+
+async def test_zoom_returns_to_1x_when_the_link_drops(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A camera that went idle has returned to 1x; the reset is announced."""
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+    await standalone_station.async_set_zoom("T8170P2000054321", 4)
+    await _until(lambda: standalone_station.zoom("T8170P2000054321") == 4.0)
+
+    fake.send_close()
+    await _until(lambda: standalone_station.zoom("T8170P2000054321") == 1.0)
+
+    assert [e.zoom for e in events if isinstance(e, ZoomChanged)] == [4.0, 1.0]
+
+
+async def test_a_zoom_report_on_another_channel_is_ignored(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+    fake.send_json(
+        FrameType.NOTIFY_PAYLOAD, {"cmd": 6203, "mChannel": 5, "payload": {"dstZoom": 2}}, channel=2
+    )
+    fake.send_zoom_report(3)
+    await _until(lambda: standalone_station.zoom("T8170P2000054321") == 3.0)
+
+    assert [e.zoom for e in events if isinstance(e, ZoomChanged)] == [3.0]
+
+
+@pytest.mark.parametrize("zoom", [0.5, 0, 12.5, math.nan, math.inf])
+async def test_set_zoom_out_of_range_sends_nothing(
+    standalone_station: Station, fake: FakeStation, zoom: float
+) -> None:
+    with pytest.raises(ValueError, match="zoom"):
+        await standalone_station.async_set_zoom("T8170P2000054321", zoom)
+    assert fake.zoom_writes == []
+
+
+async def test_set_zoom_unsupported(station: Station, fake: FakeStation) -> None:
+    with pytest.raises(UnsupportedError, match="has no picture zoom"):
+        await station.async_set_zoom(SYNTHETIC.camera_sn, 2)
+    assert fake.zoom_writes == []
+
+
+PAIRED_PTZ = CloudDevice(
+    device_sn="T8170P2000054321",
+    device_type=48,
+    name="PTZ",
+    station_sn=SYNTHETIC.station_sn,
+    channel=2,
+)
+
+
+@pytest.fixture
+async def paired_ptz(fake: FakeStation) -> AsyncIterator[Station]:
+    """A T8030 with a T8170 paired on channel 2, which it passes 1350 commands on to only
+    under that subheader channel."""
+    fake.params[2] = fake.params.pop(0)
+    fake.relayed_channels = {2}
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(
+        SYNTHETIC.station_sn, credentials, host="127.0.0.1", port=fake.discovery_port
+    )
+    st = Station(STATION, session, sub_devices=[PAIRED_PTZ])
+    await st.async_update()
+    yield st
+    await st.async_close()
+
+
+async def test_set_zoom_of_a_paired_camera_names_its_channel_in_the_subheader(
+    paired_ptz: Station, fake: FakeStation
+) -> None:
+    await paired_ptz.async_set_zoom(PAIRED_PTZ.device_sn, 4)
+
+    assert fake.zoom_writes == [4]
+    assert fake.received_header_channels[-1] == 2
+    await _until(lambda: paired_ptz.zoom(PAIRED_PTZ.device_sn) == 4.0)
+
+
+async def test_set_zoom_refused_in_dual_view(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """The app offers zoom only in single view (6243 = 0)."""
+    fake.params.setdefault(0, {})[6243] = "12"
+    await standalone_station.async_update()
+
+    with pytest.raises(UnsupportedError, match="dual view"):
+        await standalone_station.async_set_zoom("T8170P2000054321", 2)
+    assert fake.zoom_writes == []
+
+
+async def test_pan_tilt_unsupported(station: Station, fake: FakeStation) -> None:
+    with pytest.raises(UnsupportedError, match="has no pan/tilt control"):
+        await station.async_pan_tilt(SYNTHETIC.camera_sn, PanTilt.LEFT, settle=0)
+
+
+async def test_goto_preset_turns_without_opening_a_stream(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_goto_preset("T8170P2000054321", 2, settle=0)
+
+    assert fake.preset_gotos == [2]
+    assert fake.gotos_while_streaming == [False]
+    assert fake.live_opens == []
+
+
+async def test_goto_preset_keeps_a_running_live_stream(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A go-to while the camera streams turns it and leaves the stream running."""
+    stream = await standalone_station.async_open_live("T8170P2000054321")
+    async with stream:
+        await anext(aiter(stream))
+        await standalone_station.async_goto_preset("T8170P2000054321", 2, settle=0)
+        before = fake.media_frames_sent
+        async with asyncio.timeout(5):
+            while fake.media_frames_sent <= before:
+                await anext(aiter(stream))
+        assert not stream.closed
+
+    assert fake.gotos_while_streaming == [True]
+    assert fake.live_opens == [0]
+
+
+async def test_goto_preset_and_live_open_at_a_preset_unsupported(
+    station: Station, fake: FakeStation
+) -> None:
+    with pytest.raises(UnsupportedError):
+        await station.async_goto_preset(SYNTHETIC.camera_sn, 1, settle=0)
+    with pytest.raises(UnsupportedError):
+        await station.async_open_live(SYNTHETIC.camera_sn, preset=1)
+
+    assert fake.preset_gotos == []
+    assert fake.live_opens == []
+
+
+async def test_settle_none_is_the_library_default_read_at_call_time(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``settle=None`` resolves the module constant when called, so a caller can pass
+    "the default" through and a test can shorten it by patching the constant."""
+    monkeypatch.setattr(station_mod, "PTZ_SETTLE_SECONDS", 0.01)
+    monkeypatch.setattr(station_mod, "PRESET_SETTLE_SECONDS", 0.01)
+
+    async with asyncio.timeout(3):
+        await standalone_station.async_pan_tilt("T8170P2000054321", PanTilt.LEFT, settle=None)
+        await standalone_station.async_goto_preset("T8170P2000054321", 1, settle=None)
+        await standalone_station.async_goto_preset("T8170P2000054321", 2)
+        image = await standalone_station.async_preset_image("T8170P2000054321", 1, settle=None)
+
+    assert image.preset == 1
+    assert fake.preset_gotos == [1, 2, 1]
+
+
+@pytest.mark.parametrize("call", ["pan_tilt", "goto_preset"])
+async def test_settle_waits_the_patched_default_or_the_given_seconds(
+    standalone_station: Station, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    """Without ``settle`` a move waits the module default as patched when called; a given
+    ``settle`` replaces it."""
+    monkeypatch.setattr(station_mod, "PTZ_SETTLE_SECONDS", 0.4)
+    monkeypatch.setattr(station_mod, "PRESET_SETTLE_SECONDS", 0.4)
+    loop = asyncio.get_running_loop()
+
+    async def move(settle: float | None) -> float:
+        start = loop.time()
+        if call == "pan_tilt":
+            await standalone_station.async_pan_tilt("T8170P2000054321", PanTilt.LEFT, settle=settle)
+        else:
+            await standalone_station.async_goto_preset("T8170P2000054321", 1, settle=settle)
+        return loop.time() - start
+
+    async with asyncio.timeout(5):
+        assert 0.4 <= await move(None) < 1.4
+        assert await move(0) < 0.4
+
+
+async def test_goto_preset_refuses_an_empty_slot(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    with pytest.raises(UnsupportedError):
+        await standalone_station.async_goto_preset("T8170P2000054321", 5, settle=0)
+
+    assert fake.preset_gotos == []
+
+
+async def test_open_live_at_a_preset_turns_then_opens(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    stream = await standalone_station.async_open_live("T8170P2000054321", preset=2)
+    async with stream:
+        await anext(aiter(stream))
+
+    commands = [b["commandType"] for b in fake.doorbell_payloads]
+    assert commands.index(6035) < commands.index(1000)
+    assert fake.preset_gotos == [2]
+    assert fake.gotos_while_streaming == [False]
+    assert fake.live_opens == [0]
+
+
+async def test_open_live_at_a_preset_refuses_before_sending(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    with pytest.raises(ValueError, match="device_sn"):
+        await standalone_station.async_open_live(channel=0, preset=2)
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    with pytest.raises(UnsupportedError):
+        await standalone_station.async_open_live("T8170P2000054321", preset=5)
+
+    assert fake.preset_gotos == []
+    assert fake.live_opens == []
+
+
+async def test_store_preset_reads_back(standalone_station: Station, fake: FakeStation) -> None:
+    slots = await standalone_station.async_store_preset("T8170P2000054321", 3)
+
+    assert fake.preset_stores == [3]
+    assert next(s for s in slots if s.index == 3).enabled
+    assert standalone_station.presets("T8170P2000054321") == slots
+
+
+async def test_store_preset_full_camera_raises(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A full camera receipts the store and keeps its slots: the read-back must catch it."""
+    for point in fake.preset_points:
+        point["enable"] = int(point["index"] < MAX_PRESET_SLOTS)
+
+    with pytest.raises(CommandNotAppliedError):
+        await standalone_station.async_store_preset("T8170P2000054321", 7)
+
+    assert fake.preset_stores == [7]
+    assert not any(p["index"] == 7 and p["enable"] for p in fake.preset_points)
+
+
+async def test_delete_preset_frees_the_slot(standalone_station: Station, fake: FakeStation) -> None:
+    slots = await standalone_station.async_delete_preset("T8170P2000054321", 2)
+
+    assert fake.preset_deletes == [2]
+    assert not next(s for s in slots if s.index == 2).enabled
+
+
+async def test_delete_of_the_default_slot_leaves_no_default(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """Deleting the default slot clears its default flag: no default until one is set."""
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+
+    await standalone_station.async_delete_preset("T8170P2000054321", 0)
+
+    assert standalone_station.default_preset("T8170P2000054321") is None
+    changed = [e for e in events if isinstance(e, PresetsChanged)]
+    assert len(changed) == 1
+    assert not any(s.is_default for s in changed[0].presets)
+
+
+def _stores(fake: FakeStation) -> list[dict[str, Any]]:
+    return [b["data"] for b in fake.doorbell_payloads if b.get("commandType") == 6032]
+
+
+def _reads(fake: FakeStation) -> int:
+    return len([b for b in fake.doorbell_payloads if b.get("commandType") == 6034])
+
+
+async def test_save_preset_stores_into_the_lowest_free_slot(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+    assert standalone_station.free_preset("T8170P2000054321") is None
+
+    saved = await standalone_station.async_save_preset("T8170P2000054321")
+
+    assert saved == PresetPosition(index=3, enabled=True, zoom=1, is_default=False)
+    assert fake.preset_stores == [3]
+    assert fake.default_preset_sets == []
+    assert standalone_station.default_preset("T8170P2000054321") == 0
+    assert standalone_station.free_preset("T8170P2000054321") == 4
+    assert any(
+        isinstance(e, PresetsChanged) and any(s.index == 3 and s.enabled for s in e.presets)
+        for e in events
+    )
+
+
+async def test_save_preset_rereads_the_slots_before_choosing(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A slot stored elsewhere since the last read is never overwritten by a free-slot save."""
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    fake.preset_points[3]["enable"] = 1
+
+    saved = await standalone_station.async_save_preset("T8170P2000054321")
+
+    assert saved.index == 4
+    assert fake.preset_stores == [4]
+
+
+async def test_save_preset_refuses_a_full_cache_before_sending(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    for point in fake.preset_points:
+        point["enable"] = int(point["index"] < MAX_PRESET_SLOTS)
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    reads = _reads(fake)
+    assert standalone_station.free_preset("T8170P2000054321") is None
+
+    for preset in (None, 7):
+        with pytest.raises(CommandNotAppliedError, match="delete one first"):
+            await standalone_station.async_save_preset("T8170P2000054321", preset=preset)
+
+    assert fake.preset_stores == []
+    assert _reads(fake) == reads
+
+
+async def test_save_preset_refuses_a_camera_found_full_by_the_read(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    for point in fake.preset_points:
+        point["enable"] = int(point["index"] < MAX_PRESET_SLOTS)
+
+    with pytest.raises(CommandNotAppliedError, match="delete one first") as err:
+        await standalone_station.async_save_preset("T8170P2000054321")
+
+    assert err.value.command == 6032
+    assert standalone_station.free_preset("T8170P2000054321") is None
+    assert fake.preset_stores == []
+
+
+async def test_full_camera_raises_preset_slots_full_with_the_slots(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A full camera raises PresetSlotsFullError carrying the cap and the slots in use."""
+    for point in fake.preset_points:
+        point["enable"] = int(point["index"] < MAX_PRESET_SLOTS)
+
+    with pytest.raises(PresetSlotsFullError) as err:
+        await standalone_station.async_save_preset("T8170P2000054321")
+
+    assert err.value.slots == MAX_PRESET_SLOTS
+    assert err.value.in_use == tuple(range(MAX_PRESET_SLOTS))
+    assert isinstance(err.value, CommandNotAppliedError)
+    assert fake.preset_stores == []
+
+
+async def test_save_preset_make_default_not_applied_keeps_the_store(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A default write that does not take raises for 6242; the stored slot stays."""
+    original_on_command = fake._on_command
+
+    def drop_6242(obj: dict[str, Any], subheader: bytes) -> None:
+        if obj.get("cmd") != 6242:
+            original_on_command(obj, subheader)
+
+    monkeypatch.setattr(fake, "_on_command", drop_6242)
+
+    with pytest.raises(CommandNotAppliedError) as err:
+        await standalone_station.async_save_preset("T8170P2000054321", make_default=True)
+
+    assert err.value.command == 6242
+    slots = standalone_station.presets("T8170P2000054321")
+    assert slots is not None
+    assert next(s for s in slots if s.index == 3).enabled
+    assert standalone_station.default_preset("T8170P2000054321") == 0
+
+
+async def test_save_preset_restores_an_enabled_slot_when_named(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A named slot is stored as asked, in use or not; a full camera still re-stores one."""
+    for point in fake.preset_points:
+        point["enable"] = int(point["index"] < MAX_PRESET_SLOTS)
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    saved = await standalone_station.async_save_preset("T8170P2000054321", preset=2)
+
+    assert saved.index == 2
+    assert saved.enabled
+    assert fake.preset_stores == [2]
+
+
+async def test_save_preset_make_default(standalone_station: Station, fake: FakeStation) -> None:
+    saved = await standalone_station.async_save_preset(
+        "T8170P2000054321", make_default=True, confirm=True
+    )
+
+    assert saved == PresetPosition(index=3, enabled=True, zoom=1, is_default=True)
+    assert _stores(fake) == [{"settingstate": 1, "value": 3}]
+    assert fake.default_preset_sets == [(3, 1)]
+    assert standalone_station.default_preset("T8170P2000054321") == 3
+
+
+async def test_store_preset_passes_confirm_flag(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_store_preset("T8170P2000054321", 3, confirm=True)
+    assert _stores(fake) == [{"settingstate": 1, "value": 3}]
+
+
+async def test_a_save_goes_through_the_station_methods_a_consumer_patches(
+    standalone_station: Station, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``async_save_preset`` reads, stores and makes default through the station's public
+    methods, so a patch of any of them on :class:`Station` applies."""
+    calls: list[str] = []
+    for name in (
+        "presets",
+        "async_refresh_presets",
+        "async_store_preset",
+        "async_set_default_preset",
+    ):
+        real = getattr(Station, name)
+
+        def spy(self: Station, *args: Any, _real: Any = real, _name: str = name, **kw: Any) -> Any:
+            calls.append(_name)
+            return _real(self, *args, **kw)
+
+        monkeypatch.setattr(Station, name, spy)
+    await standalone_station.async_save_preset("T8170P2000054321", make_default=True)
+    assert set(calls) == {
+        "presets",
+        "async_refresh_presets",
+        "async_store_preset",
+        "async_set_default_preset",
+    }
+
+
+async def test_save_preset_rejects_a_slot_outside_the_camera(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    for preset in (-1, 10):
+        with pytest.raises(UnsupportedError):
+            await standalone_station.async_save_preset("T8170P2000054321", preset=preset)
+
+    assert fake.preset_stores == []
+
+
+async def test_save_preset_unsupported_model(station: Station, fake: FakeStation) -> None:
+    with pytest.raises(UnsupportedError):
+        await station.async_save_preset(SYNTHETIC.camera_sn)
+    assert fake.doorbell_payloads == []
+
+
+async def test_preset_edits_reject_a_slot_outside_the_camera(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    for call in (
+        standalone_station.async_store_preset("T8170P2000054321", 99),
+        standalone_station.async_delete_preset("T8170P2000054321", -1),
+        standalone_station.async_preset_picture("T8170P2000054321", 42),
+    ):
+        with pytest.raises(UnsupportedError) as err:
+            await call
+        assert not isinstance(err.value, PtzActionUnsupportedError)
+
+    assert fake.preset_stores == []
+    assert fake.preset_deletes == []
+    assert fake.preset_picture_requests == []
+
+
+async def test_preset_picture_returns_the_stored_jpeg(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    fake.preset_pictures[1] = b"\xff\xd8JFIF\x00\x01\x02"
+
+    assert await standalone_station.async_preset_picture("T8170P2000054321", 1) == (
+        b"\xff\xd8JFIF\x00\x01\x02"
+    )
+    assert fake.preset_picture_requests == [1]
+
+
+async def test_preset_picture_of_an_empty_slot_is_none(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """An empty slot answers an empty string; that is an answer, not a protocol error."""
+    assert await standalone_station.async_preset_picture("T8170P2000054321", 4) is None
+
+
+async def test_preset_command_retries_while_the_camera_moves(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Receipt code 1 means "still moving", so the recipe is re-sent, not given up on."""
+    monkeypatch.setattr(station_mod, "PTZ_BUSY_DELAY", 0.0)
+    codes = iter([1, 1, 0])
+    monkeypatch.setattr(fake, "doorbell_receipt_code", lambda: next(codes, 0))
+
+    async with asyncio.timeout(2):  # the real delay would wait 3 s per re-send
+        slots = await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    assert len(slots) == 10
+    assert len([b for b in fake.doorbell_payloads if b.get("commandType") == 6034]) == 3
+
+
+async def test_preset_command_gives_up_after_too_many_busy_answers(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(station_mod, "PTZ_BUSY_DELAY", 0.0)
+    monkeypatch.setattr(fake, "doorbell_receipt_code", lambda: 1)
+
+    with pytest.raises(CommandRejectedError) as err:
+        await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    assert err.value.code == 1
+    sent = [b for b in fake.doorbell_payloads if b.get("commandType") == 6034]
+    assert len(sent) == station_mod.PTZ_BUSY_ATTEMPTS
+
+
+async def test_preset_command_does_not_retry_another_code(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(fake, "doorbell_receipt_code", lambda: -1)
+
+    with pytest.raises(CommandRejectedError) as err:
+        await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    assert err.value.code == -1
+    assert len([b for b in fake.doorbell_payloads if b.get("commandType") == 6034]) == 1
+
+
+async def test_live_camera_image_rereads_presets_ptz(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+
+    await standalone_station.async_camera_image("T8170P2000054321", source=ImageSource.LIVE)
+    preset_events = [e for e in events if isinstance(e, PresetsChanged)]
+    assert len(preset_events) == 1
+
+
+async def test_live_camera_image_no_presets_t8160(station: Station, fake: FakeStation) -> None:
+    events: list[Event] = []
+    station.subscribe(events.append)
+
+    await station.async_camera_image(SYNTHETIC.camera_sn, source=ImageSource.LIVE)
+    preset_events = [e for e in events if isinstance(e, PresetsChanged)]
+    assert len(preset_events) == 0
+
+
+async def test_fresh_keyframe_logic(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(station_mod, "FRESH_KEYFRAME_WINDOW", 0.1)
+
+    class FakeStream:
+        def __init__(self, frames: list[MediaFrame], delays: list[float]):
+            self.frames = frames
+            self.delays = delays
+            self.idx = 0
+
+        def __aiter__(self) -> FakeStream:
+            return self
+
+        async def __anext__(self) -> MediaFrame:
+            if self.idx >= len(self.frames):
+                raise StopAsyncIteration
+            frame = self.frames[self.idx]
+            delay = self.delays[self.idx]
+            self.idx += 1
+            await asyncio.sleep(delay)
+            return frame
+
+    f1 = MediaFrame(kind=MediaKind.VIDEO, data=b"1", is_keyframe=True)
+    f2 = MediaFrame(kind=MediaKind.VIDEO, data=b"2", is_keyframe=True)
+
+    stream1 = FakeStream([f1, f2], [0, 0.05])
+    res1 = await station_mod._fresh_keyframe(stream1)  # type: ignore[arg-type]
+    assert res1 == b"2"
+
+    stream2 = FakeStream([f1, f2], [0, 0.2])
+    res2 = await station_mod._fresh_keyframe(stream2)  # type: ignore[arg-type]
+    assert res2 == b"1"
+
+
+class _TimedStream:
+    """Frames as ``(delay before it, frame)``; ends after the last one."""
+
+    def __init__(self, frames: list[tuple[float, MediaFrame]]) -> None:
+        self._frames = list(frames)
+
+    def __aiter__(self) -> _TimedStream:
+        return self
+
+    async def __anext__(self) -> MediaFrame:
+        if not self._frames:
+            raise StopAsyncIteration
+        delay, frame = self._frames.pop(0)
+        await asyncio.sleep(delay)
+        return frame
+
+
+def _key(tag: bytes, width: int, height: int) -> MediaFrame:
+    return MediaFrame(kind=MediaKind.VIDEO, data=tag, is_keyframe=True, width=width, height=height)
+
+
+def _p(width: int, height: int) -> MediaFrame:
+    return MediaFrame(kind=MediaKind.VIDEO, data=b"p", width=width, height=height)
+
+
+class _EndingStream:
+    """One keyframe; ``closed`` and ``ended`` take the given values once it is delivered."""
+
+    def __init__(self, *, closed: bool, ended: bool) -> None:
+        self.closed = self.ended = False
+        self._then = (closed, ended)
+        self._sent = False
+
+    async def __aenter__(self) -> _EndingStream:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        return None
+
+    def __aiter__(self) -> _EndingStream:
+        return self
+
+    async def __anext__(self) -> MediaFrame:
+        if self._sent:
+            raise StopAsyncIteration
+        self._sent = True
+        self.closed, self.ended = self._then
+        return _key(b"held", 1280, 720)
+
+
+@pytest.mark.parametrize(
+    ("closed", "ended"),
+    [
+        (False, False),
+        (True, False),  # queued before the stream failed: taken, as before the failure
+        (True, True),
+    ],
+)
+async def test_a_settled_keyframe_is_not_one_the_stream_end_released(
+    standalone_station: Station, monkeypatch: pytest.MonkeyPatch, *, closed: bool, ended: bool
+) -> None:
+    """A keyframe read after the stream ended by itself was held until its idle end and
+    may predate the settle deadline: it is not taken."""
+
+    async def live(channel: int, **_kwargs: Any) -> _EndingStream:
+        return _EndingStream(closed=closed, ended=ended)
+
+    monkeypatch.setattr(standalone_station, "_session_live", live)
+    settled = standalone_station._ptz._settled_keyframe(0, 0.0, wait=False)
+    if ended:
+        with pytest.raises(DeviceTimeoutError, match="before the camera settled"):
+            await settled
+    else:
+        assert await settled == b"held"
+
+
+async def test_a_held_size_keyframe_waits_out_the_climb() -> None:
+    """A woken T8170's climb: the keyframe that opened the size the stream settled on."""
+    climb = [
+        (0.0, _key(b"stale", 2880, 1616)),  # replayed from the previous stream
+        (0.0, _key(b"720", 1280, 720)),
+        (0.02, _p(1280, 720)),
+        (0.02, _key(b"1080", 1920, 1080)),
+        (0.02, _p(1920, 1080)),
+        (0.02, _key(b"full", 2880, 1616)),
+        (0.02, _p(2880, 1616)),
+        (0.02, _key(b"full-later", 2880, 1616)),
+        (0.2, _p(2880, 1616)),
+    ]
+    frame = await station_mod._held_size_keyframe(_TimedStream(climb), 0.1, 5.0)  # type: ignore[arg-type]
+    assert (frame.data, frame.width, frame.height) == (b"full", 2880, 1616)
+
+
+async def test_a_held_size_keyframe_is_bounded_and_keeps_the_largest() -> None:
+    """Sizes that never hold: the bound ends the wait with the largest one seen."""
+    flapping = [(0.0, _key(b"a", 1280, 720))]
+    for n in range(40):
+        size = (1920, 1080) if n % 2 else (1280, 720)
+        flapping.append((0.02, _key(b"big" if n % 2 else b"a", *size)))
+    started = time.monotonic()
+    frame = await station_mod._held_size_keyframe(_TimedStream(flapping), 0.1, 0.3)  # type: ignore[arg-type]
+    assert time.monotonic() - started < 0.6
+    assert (frame.width, frame.height) == (1920, 1080)
+
+
+@pytest.mark.parametrize(("settle", "bound"), [(0.1, 5.0), (5.0, 0.1)])
+async def test_a_held_size_keyframe_ends_on_time_when_the_stream_goes_quiet(
+    settle: float, bound: float
+) -> None:
+    """No frame after the first keyframes: the wait ends at the earlier of settle and bound."""
+    quiet = [(0.0, _key(b"stale", 1280, 720)), (0.0, _key(b"720", 1280, 720)), (2.0, _p(1, 1))]
+    started = time.monotonic()
+    frame = await station_mod._held_size_keyframe(_TimedStream(quiet), settle, bound)  # type: ignore[arg-type]
+    assert time.monotonic() - started < 1.0
+    assert frame.data == b"720"
+
+
+async def test_a_held_size_keyframe_returns_what_it_has_when_the_stream_ends() -> None:
+    frames = [(0.0, _key(b"720", 1280, 720)), (0.0, _key(b"1080", 1920, 1080))]
+    frame = await station_mod._held_size_keyframe(_TimedStream(frames), 5.0, 30.0)  # type: ignore[arg-type]
+    assert frame.data == b"1080"
+    with pytest.raises(DeviceTimeoutError):
+        await station_mod._held_size_keyframe(_TimedStream([(0.0, _p(1, 1))]), 5.0, 30.0)  # type: ignore[arg-type]
+
+
+async def test_a_live_image_carries_its_size_and_full_resolution_waits_for_it(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(station_mod, "SETTLE_STANDALONE", 0.1)
+    fake.live_keyframe_sizes = [(1280, 720), (1920, 1080), (2880, 1616)]
+    sn = "T8170P2000054321"
+    first = await standalone_station.async_camera_image(sn, ImageSource.LIVE)
+    assert first.width is not None
+    assert (first.width, first.height) != (2880, 1616)  # a rung of the climb
+    async with asyncio.timeout(5):  # the real settle would wait 6 s per image
+        full = await standalone_station.async_camera_image(
+            sn, ImageSource.LIVE, full_resolution=True
+        )
+        assert (full.width, full.height) == (2880, 1616)
+        assert full.data == MEDIA_KEYFRAME
+        event = _standalone_detection(datetime.now().astimezone())
+        hd = await standalone_station.async_event_image(
+            event, ImageSource.LIVE, full_resolution=True
+        )
+    assert (hd.source, hd.width, hd.height) == (ImageSource.LIVE, 2880, 1616)
+
+
+async def test_full_resolution_waits_at_most_the_patched_bound(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A size that changed and has not held for the settle window yet ends the wait at
+    ``FULL_RESOLUTION_TIMEOUT`` as patched on ``station`` when called."""
+    monkeypatch.setattr(station_mod, "SETTLE_STANDALONE", 30.0)
+    monkeypatch.setattr(station_mod, "FULL_RESOLUTION_TIMEOUT", 0.3)
+    fake.live_keyframe_sizes = [(1280, 720), (1920, 1080), (2880, 1616)]
+    async with asyncio.timeout(3):
+        image = await standalone_station.async_camera_image(
+            "T8170P2000054321", ImageSource.LIVE, full_resolution=True
+        )
+    assert (image.width, image.height) == (2880, 1616)
+
+
+async def test_a_standalone_detection_has_no_trigger_frame(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    event = dataclasses.replace(
+        _standalone_detection(datetime.now().astimezone()),
+        video_path="/zx/hdd_data0/Camera00/clip.zxvideo",
+    )
+    with pytest.raises(UnsupportedError, match=r"(?i)standalone.*trigger"):
+        await standalone_station.async_event_image(event, ImageSource.TRIGGER_FRAME)
+    assert fake.conn_inits == 1  # no short-lived session was opened
+
+
+def test_image_sources_available(station: Station, standalone_station: Station) -> None:
+    assert station.image_sources(SYNTHETIC.camera_sn) == tuple(ImageSource)
+    assert standalone_station.image_sources("T8170P2000054321") == (
+        ImageSource.THUMBNAIL,
+        ImageSource.LIVE,
+    )
+    with pytest.raises(UnsupportedError):
+        station.image_sources("T8160P2000000000")
+
+
+async def test_standalone_async_camera_image_trigger_frame_raises(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    with pytest.raises(UnsupportedError, match=r"(?i)standalone.*trigger"):
+        await standalone_station.async_camera_image("T8170P2000054321", ImageSource.TRIGGER_FRAME)
+    assert fake.event_count_queries == 0
+
+
+async def test_standalone_async_camera_image_thumbnail(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    path = "/media/mmcblk0p1/Camera00/event/202609/20260917/20260917223859_snapshot.jpg"
+    fake.event_summaries = {
+        "T8170P2000054321": {
+            "event_count": 3,
+            "crop_hb3_path": path,
+            "crop_cloud_path": "",
+        }
+    }
+    image = b"\xff\xd8\xff\xe0" + bytes(400) + b"\xff\xd9"
+    wrapped = v1_still(image, "T8170P2000054321", did=SYNTHETIC.did)
+    fake.images[path] = wrapped
+
+    cam_img = await standalone_station.async_camera_image("T8170P2000054321", ImageSource.THUMBNAIL)
+    assert cam_img.source is ImageSource.THUMBNAIL
+    assert cam_img.data == image
+    assert cam_img.content_type == JPEG_CONTENT_TYPE
+    assert cam_img.recorded_at == "2026-09-17 22:38:59"  # hygiene: ok
+    assert cam_img.record_id is None
+
+
+async def test_standalone_async_camera_image_thumbnail_no_event(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    with pytest.raises(RecordNotFoundError):
+        await standalone_station.async_camera_image("T8170P2000054321", ImageSource.THUMBNAIL)
+
+    path = "/media/mmcblk0p1/Camera00/event/202609/20260917/20260917223859_snapshot.jpg"
+    fake.event_summaries = {
+        "T8170P2000054321": {
+            "event_count": 3,
+            "crop_hb3_path": path,
+            "crop_cloud_path": "",
+        }
+    }
+    fake.images[path] = b"v8_eufysecurity\x00\x01" + bytes(400)
+    with pytest.raises(UnsupportedError, match="not a JPEG"):
+        await standalone_station.async_camera_image("T8170P2000054321", ImageSource.THUMBNAIL)
+
+
+def _standalone_detection(at: datetime) -> SecurityEvent:
+    return SecurityEvent(
+        source=EventSource.CLOUD,
+        station_sn="T8170P2000054321",
+        device_sn="T8170P2000054321",
+        msg_type=18,
+        event_type=3102,
+        event_time_ms=int(at.timestamp() * 1000),
+    )
+
+
+@pytest.mark.parametrize(
+    ("still_after", "outcome"),
+    [(2.0, "image"), (-1.0, "image"), (-5.0, "not written yet"), (90.0, "replaced")],
+)
+async def test_a_standalone_detection_gets_its_own_still(
+    standalone_station: Station, fake: FakeStation, still_after: float, outcome: str
+) -> None:
+    """The newest still counts as the detection's only within the window around it."""
+    trigger = datetime(2026, 10, 2, 20, 48, 50).astimezone()
+    taken = trigger + timedelta(seconds=still_after)
+    path = f"/media/mmcblk0p1/Camera00/event/{taken:%Y%m%d%H%M%S}_snapshot.jpg"
+    fake.event_summaries = {
+        "T8170P2000054321": {"event_count": 3, "crop_hb3_path": path, "crop_cloud_path": ""}
+    }
+    image = b"\xff\xd8\xff\xe0" + bytes(400) + b"\xff\xd9"
+    fake.images[path] = v1_still(image, "T8170P2000054321", did=SYNTHETIC.did)
+    event = _standalone_detection(trigger)
+    if outcome == "image":
+        cam_img = await standalone_station.async_event_image(event, ImageSource.THUMBNAIL)
+        assert cam_img.data == image
+        assert cam_img.content_type == JPEG_CONTENT_TYPE
+    else:
+        with pytest.raises(RecordNotFoundError, match=outcome) as info:
+            await standalone_station.async_event_image(event, ImageSource.THUMBNAIL)
+        # Only a still older than the event is "ask again later".
+        assert isinstance(info.value, StillNotWrittenError) is (outcome == "not written yet")
+        if isinstance(info.value, StillNotWrittenError):
+            assert info.value.offset == pytest.approx(still_after, abs=1.0)
+
+
+async def test_a_standalone_detection_passes_the_callers_timeout_to_each_query(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """None reaches the event-count query and the still fetch, so each uses its own default."""
+    trigger = datetime(2026, 10, 2, 20, 48, 50).astimezone()
+    path = f"/media/mmcblk0p1/Camera00/event/{trigger:%Y%m%d%H%M%S}_snapshot.jpg"
+    fake.event_summaries = {
+        "T8170P2000054321": {"event_count": 1, "crop_hb3_path": path, "crop_cloud_path": ""}
+    }
+    image = b"\xff\xd8\xff\xe0" + bytes(400) + b"\xff\xd9"
+    fake.images[path] = v1_still(image, "T8170P2000054321", did=SYNTHETIC.did)
+    session = standalone_station.session
+    passed: dict[str, Any] = {}
+    summary, fetch = session.async_event_summary, session.async_fetch_still
+
+    async def summary_spy(device_sn: str, *, timeout: float | None = None) -> Any:
+        passed["event count"] = timeout
+        return await summary(device_sn, timeout=timeout)
+
+    async def fetch_spy(still_path: str, *, timeout: float | None = None) -> Any:
+        passed["image fetch"] = timeout
+        return await fetch(still_path, timeout=timeout)
+
+    monkeypatch.setattr(session, "async_event_summary", summary_spy)
+    monkeypatch.setattr(session, "async_fetch_still", fetch_spy)
+    await standalone_station.async_event_thumbnail(_standalone_detection(trigger))
+    assert passed == {"event count": None, "image fetch": None}
+
+
+async def test_a_standalone_detection_still_is_read_in_the_device_zone(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """The still's name is the device's local second, in the zone it reports."""
+    fake.params.setdefault(0, {})[1215] = "JST-9|1.1307"  # Asia/Tokyo
+    await standalone_station.session.async_get_params()
+    trigger = datetime(2026, 10, 2, 11, 48, 50, tzinfo=UTC)
+    tokyo_name = "20261002204852"  # 2 s later, Tokyo time
+    path = f"/media/mmcblk0p1/Camera00/event/{tokyo_name}_snapshot.jpg"
+    fake.event_summaries = {
+        "T8170P2000054321": {"event_count": 1, "crop_hb3_path": path, "crop_cloud_path": ""}
+    }
+    image = b"\xff\xd8\xff\xe0" + bytes(400) + b"\xff\xd9"
+    fake.images[path] = v1_still(image, "T8170P2000054321", did=SYNTHETIC.did)
+    cam_img = await standalone_station.async_event_image(
+        _standalone_detection(trigger), ImageSource.THUMBNAIL
+    )
+    assert cam_img.data == image
+
+
+async def test_a_standalone_detection_without_a_time_is_refused(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    event = SecurityEvent(source=EventSource.CLOUD, device_sn="T8170P2000054321")
+    with pytest.raises(UnsupportedError, match="no time"):
+        await standalone_station.async_event_thumbnail(event)
+    assert fake.event_count_queries == 0
+
+
+def test_still_time() -> None:
+    assert (
+        _still_time("/media/mmcblk0p1/Camera00/event/202609/20260917/20260917223859_snapshot.jpg")
+        == "2026-09-17 22:38:59"  # hygiene: ok
+    )
+    assert _still_time("/zx/push.jpg") is None
+    assert _still_time("/x/2026091722385_snapshot.jpg") is None
+
+
+async def test_default_preset_returns_the_default_slot(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    assert standalone_station.default_preset("T8170P2000054321") is None
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    assert standalone_station.default_preset("T8170P2000054321") == 0
+    # For a serial not paired, returns None
+    assert standalone_station.default_preset("T0000P2000054321") is None
+
+
+async def test_async_set_default_preset_sets_slot_and_emits_event(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    # The preset slots must be known before a default can be set.
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    events: list[Event] = []
+    standalone_station.subscribe(events.append)
+
+    slots = await standalone_station.async_set_default_preset("T8170P2000054321", 2)
+    default_slot = next((s for s in slots if s.index == 2), None)
+    assert default_slot is not None
+    assert default_slot.is_default is True
+
+    assert standalone_station.default_preset("T8170P2000054321") == 2
+    assert fake.default_preset_sets == [(2, 0)]
+    assert fake.preset_gotos[-1:] == [2]
+
+    preset_events = [e for e in events if isinstance(e, PresetsChanged)]
+    assert len(preset_events) > 0
+
+
+async def test_async_set_default_preset_passes_confirm_flag(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    await standalone_station.async_set_default_preset("T8170P2000054321", 1, confirm=True)
+    assert fake.default_preset_sets == [(1, 1)]
+
+
+async def test_the_default_preset_write_waits_the_patched_result_wait(
+    standalone_station: Station, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The default-preset write waits ``DEFAULT_PRESET_RESULT_WAIT`` for its result, as
+    patched when called."""
+    monkeypatch.setattr(station_mod, "DEFAULT_PRESET_RESULT_WAIT", 0.25)
+    run = standalone_station.session.async_run_recipe
+    timeouts: list[float | None] = []
+
+    async def spy(recipe: Recipe, *, channel: int = 0, timeout: float | None = None) -> RecipeReply:
+        timeouts.append(timeout)
+        return await run(recipe, channel=channel, timeout=timeout)
+
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    monkeypatch.setattr(standalone_station.session, "async_run_recipe", spy)
+    await standalone_station.async_set_default_preset("T8170P2000054321", 1)
+    assert timeouts[0] == 0.25
+
+
+async def test_async_set_default_preset_raises_for_disabled_slot(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    with pytest.raises(UnsupportedError, match="preset 5 is not set") as err:
+        await standalone_station.async_set_default_preset("T8170P2000054321", 5)
+    assert not isinstance(err.value, PtzActionUnsupportedError)
+    assert fake.default_preset_sets == []
+
+
+async def test_async_set_default_preset_raises_on_non_ptz_camera(
+    station: Station, fake: FakeStation
+) -> None:
+    with pytest.raises(UnsupportedError):
+        await station.async_set_default_preset(SYNTHETIC.camera_sn, 1)
+
+
+async def test_moving_the_camera_during_a_capture_is_refused(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """A default-preset write, a pan/tilt step, a go-to, a live open at a preset or a zoom
+    would change the view being captured: each raises DeviceBusyError and sends nothing."""
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+    capture = asyncio.create_task(
+        standalone_station.async_preset_image("T8170P2000054321", 1, settle=0.3)
+    )
+    await asyncio.sleep(0.05)
+
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_set_default_preset("T8170P2000054321", 2)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_pan_tilt("T8170P2000054321", PanTilt.LEFT, settle=0)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_goto_preset("T8170P2000054321", 2, settle=0)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_open_live("T8170P2000054321", preset=2)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_set_zoom("T8170P2000054321", 2)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_store_preset("T8170P2000054321", 3)
+    with pytest.raises(DeviceBusyError):
+        await standalone_station.async_save_preset("T8170P2000054321")
+
+    await capture
+    assert fake.preset_stores == []
+    assert fake.zoom_writes == []
+    assert fake.default_preset_sets == []
+    assert fake.preset_gotos == [1]
+    assert [b for b in fake.doorbell_payloads if b.get("commandType") == 6030] == []
+
+
+async def test_async_set_default_preset_raises_if_not_applied(
+    standalone_station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await standalone_station.async_refresh_presets("T8170P2000054321")
+
+    original_on_command = fake._on_command
+
+    def wrapped_on_command(obj: dict[str, Any], subheader: bytes) -> None:
+        if obj.get("cmd") == 6242:
+            return
+        original_on_command(obj, subheader)
+
+    monkeypatch.setattr(fake, "_on_command", wrapped_on_command)
+
+    with pytest.raises(CommandNotAppliedError):
+        await standalone_station.async_set_default_preset("T8170P2000054321", 2)
+
+
+async def test_async_get_storage_routes_to_sd_info_on_standalone_station(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    fake.sd_info = (0, 8000, 2000)
+    info = await standalone_station.async_get_storage()
+    assert info.emmc is not None
+    assert info.emmc.used_percent == 75.0
+    assert info.emmc.size_mib == 8000
+    assert info.disk is None
+    assert standalone_station.storage == info
+
+
+async def test_a_standalone_camera_without_a_usable_card_answers_storage_at_once(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    fake.sd_info = (4, 0, 0)
+    async with asyncio.timeout(1.0):  # under one SD_INFO_RESEND: answered, not resent
+        info = await standalone_station.async_get_storage()
+    assert info.emmc is not None
+    assert (info.emmc.usable, info.emmc.state) == (False, MediumState.NO_CARD)
+    assert info.emmc.size_mib is None
+    assert fake.sd_info_queries == 1
+    assert standalone_station.storage == info
+
+
+@pytest.mark.parametrize(
+    ("serial", "group", "state"),
+    [
+        ("T8170P2000054321", 0, MediumState.NORMAL),  # its handler groups 30 as normal
+        ("T8115P2000054321", 1, MediumState.OTHER),  # its handler leaves 30 out
+    ],
+)
+async def test_a_standalone_camera_groups_the_status_as_its_model_does(
+    fake: FakeStation, serial: str, group: int, state: MediumState
+) -> None:
+    fake.sd_info = (30, 8000, 2000)
+    station = await _standalone(fake, serial)
+    try:
+        info = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert info.emmc is not None
+    assert (info.emmc.work_status, info.emmc.status_group, info.emmc.state) == (30, group, state)
+    assert info.emmc.usable is (state is MediumState.NORMAL)
+
+
+async def test_a_model_without_a_grouping_groups_with_the_library_table(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(station_mod, "sd_status_groups", lambda code: None)
+    fake.sd_info = (30, 8000, 2000)
+    station = await _standalone(fake, "T8115P2000054321")
+    try:
+        info = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert info.emmc is not None
+    assert (info.emmc.status_group, info.emmc.state, info.emmc.usable) == (
+        0,
+        MediumState.NORMAL,
+        True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "group", "state"),
+    [("4", 2, MediumState.NO_CARD), ("", 0, MediumState.NORMAL)],
+    ids=["set", "empty"],
+)
+async def test_a_model_that_prefers_the_status_parameter_groups_the_devices_value(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch, value: str, group: int, state: MediumState
+) -> None:
+    """The device's own status parameter (cloud list) wins over the answer's status 0."""
+    asked: list[str | None] = []
+
+    def groups(code: str | None) -> SdStatusGroups:
+        asked.append(code)
+        return SdStatusGroups({0: 0, 4: 2}, 1, 1135)
+
+    monkeypatch.setattr(station_mod, "sd_status_groups", groups)
+    fake.sd_info = (0, 8000, 2000)
+    raw = {"params": [{"param_type": 1135, "param_value": value}]}
+    station = await _standalone(fake, "T8115P2000054321", raw=raw)
+    try:
+        info = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert asked == ["T8115"]
+    assert info.emmc is not None
+    assert (info.emmc.work_status, info.emmc.status_group, info.emmc.state) == (0, group, state)
+
+
+@pytest.fixture
+def malformed_t8115(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
+    """``.malform()`` points the models directory at a copy of the bundled files whose T8115
+    file has a malformed ``sd_status_groups``; ``.asked`` lists the codes the station's
+    grouping lookup was called with."""
+    root = model_settings._root()
+    doc = json.loads(root.joinpath("T8115.json").read_text(encoding="utf-8"))
+    doc["sd_status_groups"] = []
+    (tmp_path / "T8115.json").write_text(json.dumps(doc), encoding="utf-8")
+    index = json.loads(root.joinpath("INDEX.json").read_text(encoding="utf-8"))
+    index["codes"] = ["T8115"]
+    (tmp_path / "INDEX.json").write_text(json.dumps(index), encoding="utf-8")
+    asked: list[str | None] = []
+    caches = (model_settings._load, model_settings._resolved, model_settings.bundled_codes)
+
+    def lookup(code: str | None) -> SdStatusGroups | None:
+        asked.append(code)
+        return model_settings.sd_status_groups(code)
+
+    def malform() -> None:
+        monkeypatch.setattr(model_settings, "_root", lambda: tmp_path)
+        for cache in caches:
+            cache.cache_clear()
+
+    monkeypatch.setattr(station_mod, "sd_status_groups", lookup)
+    yield SimpleNamespace(asked=asked, malform=malform)
+    monkeypatch.undo()
+    for cache in caches:
+        cache.cache_clear()
+
+
+async def test_a_malformed_grouping_file_still_gives_the_storage_record(
+    fake: FakeStation, malformed_t8115: SimpleNamespace, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The library's table groups the status (30: normal), the file is read once and the
+    failure logged once."""
+    fake.sd_info = (30, 8000, 2000)
+    station = await _standalone(fake, "T8115P2000054321")
+    malformed_t8115.malform()
+    try:
+        with caplog.at_level(logging.WARNING, logger=station_mod.__name__):
+            first = await station.async_get_storage()
+            second = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    for info in (first, second):
+        assert info.emmc is not None
+        assert (info.emmc.status_group, info.emmc.state, info.emmc.usable) == (
+            0,
+            MediumState.NORMAL,
+            True,
+        )
+    assert malformed_t8115.asked == ["T8115"]
+    warned = [r for r in caplog.records if "SDINFO_EX grouping" in r.getMessage()]
+    assert len(warned) == 1
+    assert "T8115.json" in warned[0].getMessage()
+
+
+async def test_concurrent_reads_of_a_malformed_grouping_log_it_once(
+    fake: FakeStation, malformed_t8115: SimpleNamespace, caplog: pytest.LogCaptureFixture
+) -> None:
+    station = await _standalone(fake, "T8115P2000054321")
+    malformed_t8115.malform()
+    try:
+        with caplog.at_level(logging.WARNING, logger=station_mod.__name__):
+            groups = await asyncio.gather(station._sd_status_group(), station._sd_status_group())
+    finally:
+        await station.async_close()
+    assert malformed_t8115.asked == ["T8115", "T8115"]  # both began before either finished
+    assert [g(30) for g in groups] == [0, 0]
+    assert len([r for r in caplog.records if "SDINFO_EX grouping" in r.getMessage()]) == 1
+
+
+@pytest.mark.parametrize(
+    ("dumped", "listed", "group"),
+    [("4", "", 2), ("4", "0", 2), ("", "4", 0)],
+    ids=["dump-set-cloud-empty", "dump-set-cloud-other", "dump-empty-cloud-set"],
+)
+async def test_the_devices_own_status_parameter_wins_over_the_clouds_copy(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch, dumped: str, listed: str, group: int
+) -> None:
+    """The station's dump of 1135 is the value grouped, an empty one included (the answer's
+    status 0 then decides)."""
+    monkeypatch.setattr(
+        station_mod, "sd_status_groups", lambda code: SdStatusGroups({0: 0, 4: 2}, 1, 1135)
+    )
+    fake.sd_info = (0, 8000, 2000)
+    fake.params[255][1135] = dumped
+    raw = {"params": [{"param_type": 1135, "param_value": listed}]}
+    station = await _standalone(fake, "T8115P2000054321", raw=raw)
+    try:
+        assert station.state is not None
+        assert station.state.setting_params.get(1135) == dumped
+        info = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert info.emmc is not None
+    assert (info.emmc.work_status, info.emmc.status_group) == (0, group)
+
+
+async def test_async_get_storage_on_homebase_retains_1307_path(
+    station: Station, fake: FakeStation
+) -> None:
+    info = await station.async_get_storage()
+    assert info.disk is not None
+    assert info.disk.used_mib == 14500  # synthetic_storage_body()'s default
+    assert station.storage == info
+
+
+async def _station_of_model(fake: FakeStation, serial: str, firmware: str | None) -> Station:
+    """A station ``serial`` listed with ``firmware``, on ``fake``."""
+    fake.serial = serial
+    fake.static_key = static_key(serial, fake.did)
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(serial, credentials, host="127.0.0.1", port=fake.discovery_port)
+    device = dataclasses.replace(STATION, device_sn=serial, main_sw_version=firmware)
+    return Station(device, session)
+
+
+def _sent_storage_queries(fake: FakeStation) -> list[int]:
+    return [obj["cmd"] for obj in fake.received if obj.get("cmd") in (1307, 55000)]
+
+
+async def test_a_homebase_2_from_3_3_7_7_reads_the_hub_storage_query(fake: FakeStation) -> None:
+    """The app's HomeBase 2 handler asks 55000 from firmware 3.3.7.7 (listed 3.4.2.6h)."""
+    fake.hub_storage = synthetic_hub_storage()
+    station = await _station_of_model(fake, "T8010P2000054321", "3.4.2.6h")
+    try:
+        info = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert _sent_storage_queries(fake) == [55000]
+    sent = next(obj for obj in fake.received if obj.get("cmd") == 55000)
+    assert sent["payload"] == {"account_id": SYNTHETIC.account_id, "type": 1, "value": 0}
+    assert info.emmc is not None
+    assert info.emmc.size_mib == 16000
+    assert info.disk is not None
+    assert info.disk.used_mib == 250000
+    assert station.storage == info
+
+
+@pytest.mark.parametrize(
+    ("serial", "firmware"),
+    [("T8010P2000054321", "3.3.7.6"), ("T8023P2000054321", "1.2.3.4")],
+    ids=["older-homebase-2", "homebase-mini"],
+)
+async def test_stations_the_app_asks_sd_info_read_the_emmc(
+    fake: FakeStation, serial: str, firmware: str
+) -> None:
+    fake.sd_info = (0, 8000, 6000)
+    station = await _station_of_model(fake, serial, firmware)
+    try:
+        info = await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert _sent_storage_queries(fake) == []
+    assert info.emmc is not None
+    assert info.emmc.used_percent == 25.0
+    assert info.disk is None
+
+
+async def test_a_station_the_app_asks_no_storage_query_is_unsupported(fake: FakeStation) -> None:
+    station = await _station_of_model(fake, "T8024P2000054321", None)
+    try:
+        with pytest.raises(CommandUnsupportedError):
+            await station.async_get_storage()
+    finally:
+        await station.async_close()
+    assert _sent_storage_queries(fake) == []
+    assert fake.received == []
+
+
+# ── Standalone writes and per-view reports ─────────────────────────────────────
+
+
+def _per_view_quality(mode_0: int, mode_1: int = 0) -> str:
+    """A T8170's 2730 report, as the camera sends it: base64 JSON, one quality per view."""
+    report = {"mode_0": {"quality": mode_0}, "mode_1": {"quality": mode_1}, "cur_mode": 0}
+    return base64.b64encode(json.dumps(report).encode()).decode()
+
+
+@pytest.mark.parametrize(
+    ("view_mode", "expected"), [("0", 1), (None, 1), ("12", 6)], ids=["single", "absent", "dual"]
+)
+def test_a_per_view_quality_report_reads_as_the_current_view(
+    view_mode: str | None, expected: int
+) -> None:
+    params = {2730: _per_view_quality(3, 1)}
+    if view_mode is not None:
+        params[6243] = view_mode
+    state = _standalone_t8170()._state(_dump_of({0: params}))
+    assert state.devices[0].setting("live_streaming_resolution") == expected
+
+
+@pytest.mark.parametrize("raw", ["not base64!", base64.b64encode(b"[1]").decode()])
+def test_an_undecodable_quality_report_reads_as_unknown(raw: str) -> None:
+    state = _standalone_t8170()._state(_dump_of({0: {2730: raw}}))
+    assert state.devices[0].setting("live_streaming_resolution") is None
+
+
+def test_an_empty_quality_report_reads_as_the_handler_decodes_it() -> None:
+    state = _standalone_t8170()._state(_dump_of({0: {2730: ""}}))
+    assert state.devices[0].setting("live_streaming_resolution") == 0  # Auto
+
+
+async def test_a_t8170_quality_write_reads_back_through_its_per_view_report(
+    on_demand_pair: tuple[Station, FakeStation],
+) -> None:
+    station, fake = on_demand_pair
+    fake.params[0] = {2730: _per_view_quality(3), 6243: "0"}
+    fake.reply_to_settings = True
+    await station.async_set_setting("live_streaming_resolution", 2)  # Full HD
+    assert fake.received[-1]["payload"] == {
+        "quality": 2,
+        "mode": 0,
+        "primary_view": 0,
+        "channel": 0,
+    }
+    report = json.loads(base64.b64decode(fake.params[0][2730]))
+    assert report["mode_0"] == {"quality": 2}
+    assert report["mode_1"] == {"quality": 0}  # the other view is untouched
+    state = station.state
+    assert state is not None
+    assert state.setting("live_streaming_resolution") == 2  # the cached write
+    assert (await station.async_update()).setting("live_streaming_resolution") == 2  # the dump
+
+
+def _camera_of(code: str, *, params: dict[int, str] | None = None, **fields: Any) -> CloudDevice:
+    raw: dict[str, Any] = {"device_new_pn": code}
+    if params is not None:
+        raw["params"] = [{"param_type": k, "param_value": v} for k, v in params.items()]
+    return CloudDevice(
+        device_sn=code + SYNTHETIC.camera_sn[5:],
+        device_type=31,
+        name="camera",
+        station_sn=SYNTHETIC.station_sn,
+        channel=0,
+        raw=raw,
+        **fields,
+    )
+
+
+def test_setting_in_use_names_the_member_the_app_uses_for_the_unit() -> None:
+    """A camera behind a HomeBase 3 whose device-list parameters report AI empowerment
+    uses its ``__v1`` detection types; a key without variants is in use; without any
+    parameter of the device the client cannot tell."""
+    camera = _camera_of("T8410", params={1299: "1"})
+    hub = _hub_with(camera)
+    members = ["detection_type_set", "detection_type_set__v1", "detection_type_set__v2"]
+    assert [hub.setting_in_use(k, camera.device_sn) for k in members] == [False, True, False]
+    assert hub.setting_in_use("time_format_set") is True
+    bare = _camera_of("T8410")
+    assert _hub_with(bare).setting_in_use("detection_type_set", bare.device_sn) is None
+    with pytest.raises(UnsupportedError, match="unknown setting"):
+        hub.setting_in_use("no_such_setting", camera.device_sn)
+    with pytest.raises(UnsupportedError, match="not paired"):
+        hub.setting_in_use("detection_type_set", "T8160P2000099999")
+
+
+def test_setting_in_use_reads_the_device_s_reported_block_over_the_cloud(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    camera = _camera_of("T8410", params={1299: "1"})
+    hub = _hub_with(camera)
+    state = SimpleNamespace(setting_params={}, devices={0: SimpleNamespace(params={1299: "0"})})
+    monkeypatch.setattr(Station, "state", property(lambda _self: state))
+    assert hub.setting_in_use("detection_type_set", camera.device_sn) is True
+    state.devices = {}  # no block for its channel: the cloud's copy
+    assert hub.setting_in_use("detection_type_set", camera.device_sn) is False
+
+
+def test_setting_in_use_reads_the_login_country_unless_the_device_s_scope_names_one() -> None:
+    members = ("player_model_config", "player_model_config__v1")
+    camera = _camera_of("T814X", params={})
+    base = _hub_with(camera)
+    station = Station(base.device, base.session, sub_devices=[camera], login_country=lambda: "OM")
+    assert [station.setting_in_use(k, camera.device_sn) for k in members] == [False, True]
+    assert [base.setting_in_use(k, camera.device_sn) for k in members] == [None, None]
+    abroad = dataclasses.replace(camera, region="eu:DE")
+    station = Station(base.device, base.session, sub_devices=[abroad], login_country=lambda: "OM")
+    assert [station.setting_in_use(k, abroad.device_sn) for k in members] == [True, False]
+
+
+def test_setting_in_use_reads_a_missing_firmware_as_below_every_bound() -> None:
+    members = ("record_resolution", "record_resolution__v1")
+    camera = _camera_of("T8162", params={})
+    assert [_hub_with(camera).setting_in_use(k, camera.device_sn) for k in members] == [True, False]
+    newer = dataclasses.replace(camera, main_sw_version="3.1.5.8")
+    assert [_hub_with(newer).setting_in_use(k, newer.device_sn) for k in members] == [False, True]
+
+
+def test_setting_in_use_compares_the_station_s_firmware_for_a_paired_device() -> None:
+    """A T8180 behind a HomeBase 3 uses ``is_connect_webrtc__v1`` from the station's
+    firmware 3.7.4.3 on; the camera's own firmware plays no part."""
+    members = ("is_connect_webrtc", "is_connect_webrtc__v1")
+    camera = _camera_of("T8180", params={}, main_sw_version="9.9.9.9")
+    base = _hub_with(camera)
+    for firmware, expected in (("3.7.4.2", [True, False]), ("3.7.4.3", [False, True])):
+        device = dataclasses.replace(base.device, main_sw_version=firmware)
+        station = Station(device, base.session, sub_devices=[camera])
+        assert [station.setting_in_use(k, camera.device_sn) for k in members] == expected
+
+
+def test_lights_for_resolves_the_context_as_settings_for() -> None:
+    """A paired device's lamps follow its station's kind, a standalone device's its own;
+    the station itself has none and an unpaired serial is refused."""
+    wall = dataclasses.replace(CAMERA, device_sn="T84A1P0000000001", channel=1, device_type=151)
+    unknown = dataclasses.replace(CAMERA, device_sn="T9999P0000000002", channel=3)
+    hub = _hub_with(CAMERA, wall, unknown)
+    assert hub.lights_for(unknown.device_sn) == ()
+    (camera,) = hub.lights_for(SYNTHETIC.camera_sn)
+    assert camera.on_off == "spotlight_switch"
+    assert camera.evidence.support is Support.VERIFIED  # written and read back behind a HomeBase 3
+    (paired_wall,) = hub.lights_for(wall.device_sn)
+    assert not paired_wall.on_off_writable
+    assert hub.lights_for() == ()
+    with pytest.raises(UnsupportedError):
+        hub.lights_for("T8160P0000000009")
+    (own,) = _standalone_t8170().lights_for()
+    assert own.on_off_writable
+    assert own.evidence.support is Support.VERIFIED

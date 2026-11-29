@@ -1,0 +1,1320 @@
+# Commands, parameters and the event database
+
+All commands in this file travel on DRW channel 0 inside an established session
+([session-crypto.md](session-crypto.md)). Legacy scalar settings use the ECB frame
+described there. Everything else is a **DeviceMsgBean** in a GCM `0x0546` frame.
+
+Code: `src/anker_eufy_security/p2p/messages.py` (builders, decoders, result codes),
+`p2p/params.py` (dump model), `p2p/session/` (send and confirm),
+`src/anker_eufy_security/devices/` (command names, per-model settings).
+
+## DeviceMsgBean
+
+```json
+{"account_id": "<owner user id>",
+ "cmd": 1224,
+ "mChannel": 0,
+ "mValue3": 0,
+ "payload": {"mode_type": 1, "user_name": "home-assistant"},
+ "transaction": "1700000000000"}
+```
+
+| field | meaning |
+|---|---|
+| `account_id` | **the station owner's** user id, verbatim ([cloud.md](cloud.md)). Any other id is silently dropped. |
+| `cmd` | the CommandType |
+| `mChannel` | sub-device channel, 255 = station. The verified arm frame uses 0. |
+| `mValue3` | scalar slot. No verified payload-object command reads it. The media commands set it to the command id. |
+| `payload` | an object for nearly every command. **A list for `1308`.** |
+| `transaction` | optional string, usually epoch milliseconds, echoed in replies |
+| `mValueStrSub`, `mValue5` | sent by the app on media commands only ([media.md](media.md)) |
+
+Serialize compactly (no spaces). This is the app's command shape
+**[app]**, byte-for-byte what the app sends for arming **[verified]**.
+
+## What counts as success
+
+| evidence | proves |
+|---|---|
+| DRW_ACK of the command chunk | the datagram arrived. **Nothing else.** |
+| receipt code 0 ([below](#command-receipt-verified)) | the station took the command off its queue. Not that it applied. |
+| receipt code −108 | rejected: the station does not handle this command |
+| `0x0547` frame whose JSON `cmd` names the command sent (never 2037), `code` 0 | the station processed the command (a command result) |
+| the same with a non-zero `code` (or `mIntRet`) | rejected; the code says why (−104: not the owner id) |
+| `0x047F` guard notify decoding to a mode (GCM u64le, or ECB first u32le) | applied, as reported by the station |
+| the value in a fresh parameter dump | applied, as observed |
+
+- **A wrong `account_id` is ACKed and then ignored:** no result, no error, no state
+  change **[verified]**. An ACK with no application-level answer should be reported
+  as "not applied", and the owner id is the first thing to check.
+- `0x0547` also carries camera pushes and replies to other commands (a media open,
+  a stream stop). **Match the reply's `cmd` to the command sent** and exclude
+  `cmd == 2037`, or a stray reply or a person walking past a camera mid-command
+  reads as success. Frames that do not decode (and `0x04B1`/`0x04B2`) are not
+  counted as results: they cannot be attributed to a command.
+- GCM settings commands send **no** command result. Only read-back confirms them.
+
+### Command receipt **[verified]**
+
+Every GCM frame the station takes from channel 0 — a `0x0546` command or the `0x044F`
+parameter query — is answered on channel 0 with one frame **of the request's own
+type**, 132 bytes, GCM-tagged (subheader `08 00 00 00 01 00` for a command,
+`08 00 FF 00 01 00` for the query). It is **not ciphertext**: an `int32le` code
+followed by 128 zero bytes. A T8170 standalone camera (fw 3.3.5.4) answers the query
+with the same code in **36 bytes** (32 zero bytes, subheader `08 02 FF 08 01 00`); the
+library takes both lengths (`RECEIPT_LENS`).
+
+| code | seen for |
+|---|---|
+| 0 | the parameter query; the eufy app's 1306, 1308 and 1310 (from an app capture) |
+| −108 (`94 ff ff ff`) | every `APP_CMD_GET_*` command sent ([below](#get-commands-not-served-verified)) |
+| −204 | a live open (1003) of a HomeBase camera the station could not wake, about 12 s after the open, instead of the code-0 receipt ([media.md](media.md#open-1003-verified)) |
+
+`RECEIPT_CODES` names the other codes of the app's error table as well (−100 to −135,
+−203 to −205, spelled as in the app) **[declared]**; the app calls 0
+`SUCCESSFUL` and −108 `WAIT_TIMEOUT`; the library raises `CommandUnsupportedError` for −108
+and −103 (`INVALID_COMMAND`: no command of this form), `AccountRejectedError` for −104
+(`INVALID_ACCOUNT`: the station does not take the account the command carried),
+`CameraWakeError` for −203, −204 and −205 and `CommandRejectedError` with the name for the
+rest. A result code (ECB scalar, JSON `code` / `mIntRet`, a media reply) maps the same way,
+−108 and the wake codes aside: one mapping on every command path, which tells −104 apart
+from other refusals as the eufy app does.
+
+The receipt carries no command id or transaction, so it can be attributed only
+while a single command is in flight.
+
+**The station works through channel-0 GCM frames one at a time, per session.** A
+rejected command holds the queue until its −108 receipt, **12–17 s** after it was
+sent. Everything sent behind it on the same session waits, the parameter query
+included, so three rejected commands in a row delay a query by about 50 s. Other
+sessions are not held up: a second client's full parameter read took 2.6 s while
+one was pending. Never send a command the firmware may not handle on a session
+that serves reads, and do not resend into a stall — each resend queues again.
+
+**In the library** (`decode_command_receipt` in `p2p/messages.py`, `p2p/session/`):
+
+- A frame on channel 0 that is GCM-tagged, 132 (or 36) bytes long and zero after its
+  first four bytes is taken as a receipt before any decrypt attempt. On an RSA session
+  the result is the first channel-0 frame of the request's type after the send, 4 to
+  132 bytes, its `int32le` code read in clear at bytes 0..3 whatever its encryption
+  type and the bytes after the code (`decode_command_result`;
+  [session-crypto.md](session-crypto.md#command-results-on-an-rsa-session-declared-app)).
+  Receipts are counted by code in `SessionStats.receipts_by_code` and never in
+  `dropped_undecodable`; each is logged at DEBUG with its frame type, channel,
+  encryption type, payload length, code and whether its tail is zero.
+- `async_send_command` takes a `0x0546` receipt that arrives while it is in flight as
+  its own. Code −108 or −103 raises `CommandUnsupportedError` (a `CommandRejectedError`
+  with that `code` and an `UnsupportedError`), −104 `AccountRejectedError`; any other
+  non-zero code raises `CommandRejectedError`. Code 0 only means taken: the outcome is
+  still `APPLIED` on a `0x0547` result, else `DELIVERED`.
+- The command is resent once, after 1.5 s, only when neither a receipt nor a DRW ACK
+  came back. A command that was acknowledged but has no receipt when its timeout
+  runs out keeps the session's request lock until the receipt arrives, at most 20 s
+  after sending (`COMMAND_RECEIPT_TIMEOUT`). That way a late −108 is attributed to its
+  own command, and the next request does not queue behind the stall.
+- **Stills and history pages wait outside the lock.** A still fetch (1308) and a
+  history query (10011) take the request lock only to send; their replies are bound
+  by path and by transaction, and they wait for them after releasing the lock. Each
+  kind is still serialised against itself. So a guard-mode write or a command issued
+  while a still reply is late or lost goes out at once instead of after the fetch's
+  timeout. The station may still work through the frames in order, but it answers a
+  still in well under a second.
+- **Limit.** Requests on one session are serialised, but a media open (sent under the
+  lock), a still fetch and a history query (both wait outside it) and a live-stream
+  stop (sent on close) can have their receipts arrive while a later command is in
+  flight. Such a receipt (code 0) can be taken as that command's, which at most skips
+  its resend.
+
+## Arming (1224) **[verified]**
+
+```json
+{"account_id": "<owner user id>", "cmd": 1224, "mChannel": 0, "mValue3": 0,
+ "payload": {"mode_type": <mode>, "user_name": "<free text>"}}
+```
+
+| `mode_type` | mode | status |
+|---|---|---|
+| 0 | Away | **[verified]** |
+| 1 | Home | **[verified]** |
+| 2 | Schedule | **[verified]** as the *selected* mode (see below) |
+| 3, 4, 5 | Custom 1, 2, 3 | **[app]** |
+| 47 | Geofence | **[app]** |
+| 63 | Disarmed | **[verified]** |
+
+- **Request form per model [declared, eufy app].** The payload object above is the form
+  for a HomeBase and for every model whose handler builds `arming_selected_mode` as
+  1350/1224. A model that is its own station and whose handler builds a bare 1224 (a
+  standalone T8414, and the other models the generated data names) is armed with the
+  station scalar instead: frame type 1224 (`0x04C8`), header channel 255, body
+  `u32le mode ‖ char[128] account_id`
+  ([session-crypto.md](session-crypto.md#legacy-ecb-scalar-frames-verified)); such a
+  camera answers the payload object with −103. The library picks the form from the
+  station model's generated data (`model_settings.arms_by_scalar`). A camera paired to a
+  HomeBase is armed through the HomeBase, in the HomeBase's form. Not verified on
+  hardware for the scalar form.
+
+- `user_name` is free text. The station records it in its event history as "by
+  <user_name>" without authenticating it. The station also writes an `ARMING_EVT`
+  row within about 2 s of the command.
+- **Confirmation.** After an arm the station sends `0x047F` (1151) on DRW channel 2,
+  under the cipher named by its subheader byte 0 — read it per frame:
+  - `0x08`, AES-256-GCM under the session key, base->app layout
+    `tag(16) ‖ nonce(12) ‖ ct`: the plaintext is 8 bytes, a u64le whose value is the
+    applied mode (same value space as the command and the FCM `arming` field).
+  - `0x01`, AES-128-ECB under the static key: a 16-byte block holding four u32le
+    values `mode, 0, <constant marker>, 0`. The first is the applied mode.
+- **Result [declared, eufy app].** The arm's own result is final, as the eufy app
+  takes it: code 0 (a `0x0547` naming 1224, the scalar's reply, on an RSA session the
+  channel-0 result of the arm's own send) means applied. The library files the mode (1224; 1151 the same
+  outside Schedule) as its own write and returns it, without waiting for a mode report.
+  A non-zero code is a rejection: −108 and −103 `CommandUnsupportedError`, −104
+  `AccountRejectedError`, any other `CommandRejectedError`. A decoded `0x047F` that
+  arrives before the result answers the arm, and another mode than asked fails it. With
+  neither, the mode is read back: the station is silent when asked for the mode it is
+  in, and any other mode raises `CommandNotAppliedError` (a transport ACK alone is no
+  success).
+- The `0x047F` follows every change, whoever made it: a P2P client, the eufy app, or a
+  schedule slot starting or ending, and every open session on the station receives it
+  (fw 3.8.7.4; see [events.md](events.md#guard-mode-announcements)). Keypad changes are
+  untested. The library takes the report under any encryption, as the eufy app does
+  ([session-crypto.md](session-crypto.md#station-state-under-any-encryption-declared-app)).
+- **Selected and effective mode are two parameters [verified].** Param **1224** is the
+  mode the user *selected*; param **1151** is the mode *in force*. They differ only
+  while Schedule is selected: 1224 reads 2 and 1151 follows the schedule's slots (1
+  Home, 0 Away, 63 Disarmed …). The `0x047F` report carries the **effective** mode —
+  it never says 2 — and a schedule change reports the slot's mode. The cloud arming
+  push carries both (`arming` = selected, `mode` = effective;
+  [events.md](events.md#station-pushes-arming-and-alarm)).
+- **Receipt.** The station also answers the arm with a `0x0546`
+  [command receipt](#command-receipt-verified). On a GCM session a receipt 0 only means
+  the station took the arm off its queue: it stops the resend, and the arm waits on for
+  the `0x0547`, the report or the read-back; a non-zero receipt fails it with the
+  receipt's error. On an RSA session the channel-0 frame is the arm's
+  [result](session-crypto.md#command-results-on-an-rsa-session-declared-app) only after
+  every result owed to an earlier send has arrived; its code 0 applies the arm.
+- **Mode without a dump [declared].** A station whose parameter dump does not carry
+  1224 (a standalone T8414) reports its mode in the state from the cloud copy (the
+  device list's `params`) until a local value arrives: an applied arm or a mode report,
+  which the library files as the station's parameters. A cloud value dated after that
+  local value wins again. A station whose dump carries the mode keeps the dump's.
+- Resend once if neither a receipt, a result nor a report comes back. The library
+  resends after 1.5 s within a 6 s deadline.
+- GET commands do **not** read guard mode on this firmware: `1107`, `1108` and
+  `1151` are rejected with receipt −108
+  ([GET commands](#get-commands-not-served-verified)).
+- **Per model [app].** The library sends this request to every station model graded
+  *declared* or *verified* for `GUARD_MODE` (verified on a T8030 and a standalone T8170)
+  and to stations whose model is not a station on record. The eufy app arms a T8N00 and
+  a T9000 over WebRTC: the library refuses the write there before sending, as on every
+  station model graded *unknown*
+  ([devices.md § Station configuration](../reference/devices.md#station-configuration)).
+- **`0x0473` (1139).** The eufy app sends an empty `0x0473` about every 20 s and the
+  station answers each with a GCM body of 8 zero bytes **[verified]** — a keepalive,
+  not a status read. The library sends it only to a standalone device while it streams
+  ([media.md](media.md#standalone-device-open-17001000-stop-bare-1004-ping-1139-verified)).
+
+## Settings
+
+The frame a write goes in is chosen by its command id ([Frame forms](#frame-forms) below,
+[session-crypto.md](session-crypto.md)); the two forms most settings use:
+
+**GCM payload objects.** The value **and the channel** go inside `payload`.
+`mValue3` is ignored, and a payload without `channel` is not applied **[verified]**.
+
+| setting | cmd | payload | status |
+|---|---|---|---|
+| detection types | 1298 | `{"ai_detect_type": <bitmask>, "channel": <ch>}` (face 1, body 2, vehicle 4, pet 8) | **[wire verified]** (written with read-back), meaning **[declared]** (not proven), bit names **[app]** |
+| motion sensitivity | 1276 | `{"sensitivity": <1–7>, "channel": <ch>}` | **[verified]** |
+| night vision | 1277 | `{"night_sion": <0\|1\|2\|3>, "channel": <ch>}` (the key is spelled `night_sion` on the wire) | **[verified]** for 0, 1, 2 and 3 (written with read-back; 2 and 3 by the library, and the app sends 2 too). Meanings from the vendor description: 0 off, 1 black & white, 2 color. 3's meaning is unknown: no vendor description of this model names it, and what the camera does in mode 3 was not observed. |
+
+**JSON object settings** **[declared]** (eufy app; not tested on hardware). A light's
+combined settings are one JSON object the device stores, written whole: the motion
+light (`motion_activated_light_setting`, 1350 with sub-command 1422) and the ambient
+light (`light_ambient_lighting_setting`, 1421) send the object as the payload and store
+the base64 of its compact JSON text in the parameter of the same id, which a dump
+reports. Members are snake_case (`enable`, `time`, `mode`, `sunset2rise`, `brightness`,
+`manual_switch`, `manual_brightness`, and the coordinates `latitude` and `longtitude`,
+spelled so, which logs mask) and a `schedule` entry's
+`week` is a day bitmask (bit `1 << day`). Which models write them
+is per model data ([models-schema.md § Object writes](../reference/models-schema.md#object-writes),
+[devices.md](../reference/devices.md)); a write sends the object as the client gives it,
+so change members of a fresh read.
+
+**ECB scalars** (frame type = cmd, [session-crypto.md](session-crypto.md)):
+
+| setting | cmd | handler | scope | values | status |
+|---|---|---|---|---|---|
+| PIR sensitivity | 1210 | channel + value | camera | 1–7 | **[verified]** |
+| mirror | 1207 | channel + value | camera | 0/1 | **[wire verified]** (written with read-back), meaning **[declared]** (not proven) |
+| status LED | 1045 | channel + value | camera | 0/1 | **[wire verified]** (written with read-back), meaning **[declared]** (not proven) |
+| speaker volume | 1230 | channel + value | camera | 0–100 | **[verified]** |
+| power mode | 1246 | channel + value | camera | `<0\|1\|2\|3>`: 0 optimal battery life, 1 optimal surveillance, 2 custom (the T8160 handler and description, and the eufy app's labels); 3 undocumented (the station keeps it and the app shows "Optimal Battery Life", but no vendor description names it) | **[verified]** (0, 1, 2 and 3 written with read-back on a T8160, and the app label of each observed). A write of 1 or 3 can be reported as not acted on although it applied; re-read before trusting that error |
+| mic volume | 1229 | channel + value | camera | 0–100 | **[app]** (not in the dump, so not written) |
+| clip length | 1249 | value | camera | 10–120 s; applies only when power mode is custom (2) | **[verified]** |
+| retrigger interval | 1250 | value | camera | 0–60 s; applies only when power mode is custom (2) | **[verified]** |
+| record auto-stop | 1251 | value | camera | **0 = on**, 1 = off; applies only when power mode is custom (2) | **[wire verified]** (written with read-back), meaning **[declared]** (not proven) |
+| clock format | 1253 | station | station | 0 = 12 h, 1 = 24 h | **[verified]** (wire); meaning from the vendor corpus |
+| hub speaker volume | 1235 | station | station | 0–100 | **[app]** (not in the dump, so not written) |
+| manual light | 1400 | channel + value | camera | 0/1 (the body's `open`) | **[wire verified]** (written with read-back on a HomeBase 3 with an eufyCam 3: result 0 on DRW channel 0, param 1400 read back 1, then 0; the lamp itself was not observed); the value field is **[declared]** (eufy app). Before the result the station sends the light frame `0x0578` on DRW channel 2 (16 bytes under the static key, value 0 for on and off). That frame is state ([events.md](events.md#alarm-over-p2p)), not the result: the result is read on channel 0 only, as for every scalar |
+
+**Couplings** **[verified]**: on a T8160, writing 1276 also sets 1210 and param
+6041, but writing 1210 moves only 1210. Writing 1045 also moves 1056, 1716 and 6014.
+Always re-read after a write.
+
+**Not writable by their own id.** The arm, alarm and leaving delays (1157–1161,
+1166–1170, 1171–1175, one id per mode) sit on the default ECB handler (−103), and a
+GCM write of the id changes nothing. The alarm and leaving delays are written through
+the mode table (`SET_ALL_ACTION` 1255,
+[below](#mode-actions-delays-and-schedule-app-writes-verified)); 1157–1161 are the
+app's copy of each mode's table, not a number. `1203` (`SET_RECORDTIME`, a hub-wide
+record time) is not reported by the station.
+
+**Read-back.** The authoritative confirmation is a fresh parameter dump. The
+parameter id equals the command id, filed under `dev_type` = the sub-device channel
+(255 for the station). A camera block can arrive after the station block, so allow
+a few seconds.
+
+**Library write path.** `Station.async_set_setting(key, value, device_sn=…,
+channel=…)` writes one setting of the addressed device's model file
+(`devices/data/models/<PN>.json`, [models-schema.md](../reference/models-schema.md)),
+keyed by the vendor identifier. The value is validated against the setting's domain,
+the write template is rendered for the device (station, station child on its channel,
+or a standalone camera on its own channel) and sent in the frame form the eufy app's
+send handler gives its command ([Frame forms](#frame-forms) below): a `0x0546` (1350)
+command object whose `cmd` is the template's `subCmd`, the 1700 wrapper with its `subCmd`
+([below](#the-1700-wrapper-a-standalone-devices-commands-verified)), or, for a bare
+command, its ECB scalar, channel-value, string or JSON-text frame. A command with no frame
+form is not sent: the setting is not writable and its note says so. The model files carry
+a write only in a form the eufy app sends (the generator's rule,
+[models-schema.md § Write routing](../reference/models-schema.md#write-routing)).
+
+An ECB scalar's value is the request's `mValue` when the template's body names one, else
+the body's field for that command, as the eufy app reads it **[declared]** (eufy app):
+`open` for 1400, `brightness` for 1401, `switch` for 1403. A switch field such as 1403's
+sends 1 for `true`, `1`, `"1"`, `"true"` or `"TRUE"`, else 0; a number field sends its
+integer (a finite float's integer part), and an infinite or NaN float, a list or an
+object there is refused before sending. The body's other fields are not sent: the manual
+light's `{value, open, type: 2}` goes out as ECB 1400 with `open` (wire verified on a
+HomeBase 3 with an eufyCam 3, see the table above). A body without the command's field (or
+a command with none) must hold one value, perhaps under several names, and that value is
+sent; otherwise the write is refused. Sending the user's value there is the library's
+choice: the eufy app sends 0 for a body that lacks the field. A template that goes to the
+cloud, stays in the app or uses another transport is not sent: such a setting is not
+writable and says why. A rejection raises the typed error; nothing is read back. After a
+send, the parameter values the template's `update` names are merged into the cached dump,
+as the app does, until the next real dump replaces them. The mode-table settings are the
+exception: they go through the 1255 table write
+([below](#mode-actions-delays-and-schedule-app-writes-verified)).
+
+### Frame forms
+
+The eufy app's send handler picks a frame's form by its command id alone; a command in
+none of these sets is not sent (the handler returns −103) **[declared]** (eufy app). Every
+form has frame type = the command id and goes under the session's cipher rules
+([session-crypto.md](session-crypto.md)). `p2p.messages` holds the sets.
+
+| form | commands | header channel | body |
+|---|---|---|---|
+| ECB channel + value | `ECB_CHANNEL_VALUE_CMDS` (1011 1015 … 1709) | the device's | `u32 channel, u32 value, char[128] owner id` |
+| ECB station | `ECB_STATION_CMDS` (1029 1034 … 1800) | 255 | `u32 value, char[128] owner id` |
+| ECB value | `ECB_VALUE_CMDS` (1249–1252) | the device's | `u32 value, char[128] owner id` |
+| channel + value | `CHANNEL_VALUE_CMDS` (1013 1202 1205 1206) | the device's | `u32 channel, u32 value` (8 bytes, no owner id) |
+| string + int | `STRING_CMDS` (1025 1132 1215 1216 1217 1414) | 255 | `u16 number, 00 00, u8 channel, char[128] text, char[128] owner id` (261 bytes) |
+| JSON text | `JSON_TEXT_CMDS` (1060 1204 1254–1256 1258–1262 1264 1271 1404) | 255; the device's for 1204 and 1271 (the library sends the mode table, mode list and schedule with 0, [below](#mode-actions-delays-and-schedule-app-writes-verified)) | the JSON document (compact) |
+| 1350 transfer | 1350 with a `subCmd` | as [above](#devicemsgbean) | the command object above |
+| 1700 wrapper | 1700 with a `subCmd` | as [below](#the-1700-wrapper-a-standalone-devices-commands-verified) | `{commandType, data}` |
+
+The integers are little-endian, the strings NUL-terminated within their field. The
+settings that use the forms beyond the ECB scalars (each **[declared]**, eufy app; not
+tested on hardware unless marked):
+
+- **Night vision** (`nightvision_type`, `nightvision_type_new`, `nightvision_on_off`;
+  1013): channel + value. Body for channel 3, value 1: `03 00 00 00 01 00 00 00`.
+- **Snooze** (`device_snooze_time`; 1271): JSON text of the handler's body, the owner id
+  first, the device's channel in the header. Body for the 30-minute choice:
+  `{"account_id":"<owner id>","snooze_time":1800}`; `snooze_time` 0 ends a snooze. The
+  frame and the library's `set` and `get` of the setting are **[verified]** on a HomeBase 3
+  with a T8160 and a T8170 (receipt 0, applied, read back as the chosen duration;
+  [hardware-verification.md](../reference/hardware-verification.md)): without the owner
+  id the station refuses it (−104), with header channel 255 too (−106). While a snooze
+  runs, the device reports 1271 as base64 JSON `{"snooze_time": <end>, "startTime":
+  <start>}` (Unix seconds; empty when off), which the setting reads as the choice whose
+  duration is end − start, as the eufy app's handler reads it
+  ([models-schema.md § Span reads](../reference/models-schema.md#span-reads)). Whether the
+  device clears the record when the snooze runs out is not known.
+- **Alarm sound** (`device_alarm_sound_type` of a T90E0; 1507): ECB channel + value with
+  the value the template names in `mValue` and the owner id, as the app's sensor screen
+  sends it.
+- **Dusk to dawn** (`ambient_light_schedule_sunset_to_sunrise` of T8420, T8420X, T8422,
+  T8423, T8424; 1414): string + int. The number is the switch (1 on, 0 off), the text the
+  location as the app's light screen spells it, `{"lat": "<lat>","lng": "<lng>"}` (a space
+  after each colon). The value is `{enable, lat, lng}`; the read assembles
+  `{enable, lat, lng, sun_rise, sun_set}` from parameters 1414 (the switch) and 1415 (a
+  JSON object of the location and the sun times the device fills). A write replaces the
+  cached 1415 with `{sn, lat, lng}`, as the handler's own update does, so `sun_rise` and
+  `sun_set` read `""` until the next parameter dump.
+- **Light schedule** (`ambient_light_schedule_config` of the same five; 1404): JSON text
+  `{"account_id":"<owner id>","schedules":{"loop":[…]}}`, each entry
+  `{cross_day, enable, end_h, end_m, interval, start_h, start_m, week: [{day}]}` in this
+  order (`interval` 0 when the entry has none), no `once` list, header channel 255. Each
+  member is an integer, as the screen sends it: a digit text or a whole float goes out as
+  its number, anything else (a bool, a fraction) is refused before sending.
+
+## Parameter dump **[verified]**
+
+**Request.** A GCM frame of type `0x044F` on DRW channel 0, subheader
+`08 <ctr> FF 08 00 00` (dev_type `0xFF` = station). The plaintext is the fixed 8 bytes:
+
+```
+ff 00 00 00 87 03 00 00        # u32le 0xFF, u32le 0x387 (903)
+```
+
+It is a pure read. The station answers the first query of a session. If nothing
+arrives within about 2 s, send it again.
+
+**Receipt.** The station first answers on the request channel (0) with one `0x044F`
+frame, subheader `08 00 FF 00 01 00`, whose body is 132 zero bytes. It carries the
+GCM tag but is not ciphertext — do not try to authenticate it: it is the
+[command receipt](#command-receipt-verified) with code 0. **[verified]**
+
+**Response.** One or more `0x044F` frames on DRW channel 2, under either cipher tag.
+About 300 params for a station with three sub-devices, about 19 KB in about 23
+chunks:
+
+```json
+{"params": [{"dev_type": 255, "param_type": 1224, "param_value": "1"},
+            {"dev_type": 0,   "param_type": 1101, "param_value": "92"}, ...],
+ "db_bypass_str": [{"channel": 2, "device_sn": "<camera>", "param_type": 2730,
+                    "param_value": "<base64 of the param's string>"}, ...],
+ "main_sw_version": "3.8.7.4", "sec_sw_version": "1.4.0.8", "hb_bind_type": ..., "app_cloud_encrypt": ...}
+```
+
+- `param_value` is a **string** (ints as decimal text, some values base64).
+- **`db_bypass_str` [verified].** A second list with a paired device's own params, keyed
+  by `channel` (and `device_sn`), each value base64 of the param's own string. On a
+  HomeBase 3 (fw 3.8.7.4) a paired T8170 (fw 3.3.5.4) has 52 entries here and none of
+  them in `params`: among them 2730 and 2731 (streaming and recording quality, base64
+  JSON `{"mode_0":{"quality":q},"mode_1":{…},"cur_mode":0}`), 6243 (view mode), 6015,
+  6248, 6287. 2730 follows a 1350/2730 write in the next dump. The eufy app reads both
+  lists; the library files these under the channel, base64-decoded once, and keeps a
+  `params` value of the same id in the same object. The T8160s on that station have no
+  entries.
+- **Keys the library does not read (library).** Any other top-level key is kept as
+  received (`ParamDump.unread`, `ParamDump.received`), logged once per session at INFO
+  and listed in `StationSession.unread_dump_keys`; `anker-eufy-security status --received`
+  prints the dump's objects as decrypted.
+- **Group by `dev_type`.** The same `param_type` appears once per device (three
+  batteries, for example), so flattening loses data.
+- **A standalone device has no 255 block [verified].** A T8170 (fw 3.3.5.4) answers
+  the same query with one frame whose every entry carries `dev_type` 48, its cloud
+  `device_type`, guard mode 1224 included. Under a HomeBase `dev_type` is the channel,
+  so a hub's block cannot be told apart by that number; the library applies the rule
+  only to a station whose cloud `parent_sn` is its own serial, and files that block
+  under 255 and under the device's channel (`params.standalone_aliases`).
+  A standalone T8442 (fw 2.1.0.2) labels its one block `1000` instead of its cloud
+  `device_type` 46 [reporter's log]: on a standalone session, an object whose only block
+  carries a label that is neither 255 nor the cloud `device_type` is filed the same way
+  (`ParamDump.relabelled` names the label).
+- The dump is complete for the station once `dev_type 255` includes 1224. Keep
+  listening about 1 s longer for sub-device blocks — unless every paired channel has
+  already reported: on a HomeBase 3 the sub-device blocks ride in the same frame as
+  the station's, so a client that knows the paired channels can return at once.
+- Diff successive dumps to derive changes. A dump that arrives without a request is
+  a parameter-change push ([events.md](events.md)).
+- **Completion (library).** A read completes when it returns. A dump nobody asked
+  for completes as soon as the station block and every paired channel have arrived,
+  else `PARAM_SETTLE` (1 s) after its last frame. Each completion rebuilds
+  `Station.state`, and `StationStateChanged` is emitted when it differs from the
+  last one emitted.
+- **Vanished blocks (library).** Parameters merge across dumps, and a block that
+  arrives without some parameter keeps its earlier value (a push may be partial). A
+  device block is dropped only when a read that waited for at least every paired
+  channel completes without it; a read-back of one channel drops nothing.
+- **Sub-device serials (library).** A channel's serial comes from the cloud device
+  list only; the dump carries none. A channel the list lacks (a device paired since it
+  was fetched) or one two cloud devices claim has no serial.
+
+| param | dev_type | meaning |
+|---|---|---|
+| 1224 `ALARM_MODE` (app enum `SET_ARMING`) | 255 | **selected guard mode**, 2 = Schedule (see Arming). 1148 is **not** guard mode: it is a sub-device's Custom 1 action mask (eufy app `GET_CUSTOM1_ACTION`). |
+| 1151 `GET_ALARM_MODE` | 255 | **effective** mode: equals 1224 except while Schedule is selected |
+| 1239 `GET_AWAY_ACTION`, 1225 home, 1148–1150 custom 1–3, 1177 off | sub-device | per-mode action mask of the device; written by `SET_ALL_ACTION` (below) |
+| 1166–1170 / 1171–1175 | sub-device | alarm / leaving delay per mode; written by `SET_ALL_ACTION` (below) |
+| 1072 | 255 | cross-camera tracking camera selection: base64 JSON list of camera serials; absent = all the station's cameras, unknown serials are ignored **[declared]**. Not the paired-device list |
+| 1073 | 255 | cross-camera tracking groups, base64 JSON **[declared]** |
+| 1102 `SDINFO`, 1190 eMMC % | 255 | storage. 1189 (app enum `GET_HB_HD_PERSENT`) stays 0 with an internal SSD attached and 6 % used — it does not track that disk; use the storage record ([Storage](#storage-1307-verified)). 1102 is one integer no handler decodes (`StationState.sd_info`) |
+| 1135 `GET_TFCARD_STATUS` | 255 | storage status code; the handlers show 0, 25 and 30 as normal (`StationState.storage_ok`) |
+| 5006–5012 | 255 | subsystem version strings; no vendor code names the subsystems |
+| 14000 | 255 | ISO country code |
+| 1101 `BATTERY_VALUE` (app enum `GET_BATTERY`), 1138 battery temp | sub-device | battery; 1138 in °C by its range. Some models read the level from other parameters (6001 too) or read some raw values as no level (0 and 255): the model's settings file names them (`battery`, [models-schema.md](../reference/models-schema.md#top-level)) **[declared]** |
+| 1142 `GET_WIFI_RSSI`, 1141 sub-GHz RSSI | sub-device | signal |
+| 1113 `GET_IRMODE` | camera | night vision currently on |
+| 1191 working days, 1192 PIR count, 1193 record count | camera | the app's power-manager figures since the last USB charge |
+| 2111 `BATTERY_STATUS` | camera | charging source: 0/2 not charging, 1 USB, 3 AC, 4 built-in solar, 5 USB + built-in solar, 6 or 8 external panel, 7 or 12 external + built-in (per-model thing descriptions), 20 a connected panel (handler `is_connected_solar_panel`). The app's command table names the id `SUB1G_REP_UNPLUG_POWER_LINE`. Parameter ids and XZYH frame types are separate namespaces: frame type `0x083F` (2111, seen when a session ends, [p2p-transport.md](p2p-transport.md#frame-types)) only shares the number |
+| 1309 `SOLAR_INTENSITY` | camera | raw solar input; 0 without light or panel |
+| 1509–1513 | sub-device | per-mode siren action (Away, Home, Custom 1–3; named by the app) |
+| 1601 `MOTION_SENSOR_BAT_STATE` | motion sensor | low-battery flag (handler `sensor_is_low_power`) |
+| 1605 | motion sensor | epoch ms of the last PIR trigger |
+| 1609 | motion sensor | raw PIR sensitivity; the handler maps only 0–2 |
+| 3100 | camera | 30-day battery history |
+
+Names for every id: `src/anker_eufy_security/devices/command_types.py`.
+
+## Event database (1306) **[verified]**
+
+```json
+{"account_id": "<owner user id>", "cmd": 1306, "mChannel": 0, "mValue3": 0,
+ "payload": {"cmd": 10000, "table": "history_record_info", "transaction": "<ms>",
+   "payload": {"count": 100, "device_info": [{"device_sn": "T8160XXXXXXXXXXX"}],
+     "start_date": "20260101", "end_date": "20260107", "start_time": "20260101000000",
+     "start_id": 0, "end_id": 1, "need_ai": 1, "update_time": 0, "alarm_id": 0,
+     "event_type": 0, "detection_type": 0, "ai_type": 0, "flag": 0,
+     "res_unzip": 1, "storage_cloud": -1}}}
+```
+
+- **`start_id`, `end_id`, `need_ai`, `update_time` and `alarm_id` are mandatory.**
+  Without them the station never answers at all, which looks exactly like a rejected
+  `account_id`.
+- **Query verb.** `10000` returns rows. `10017` (the app's QUERY_LOCAL) answers
+  `-6006 ERROR_NO_SUPPORT`. `10006`, `10009` and `10011` answer `SUCCESSFUL` with no
+  rows. `10013` returns only the newest crop per device.
+- `device_info` may list the station serial as well as cameras; the paired serials
+  come from the cloud device list.
+- **Reply:** `0x051A` with `{"cmd": 10000, "count": n, "data": [...], "mIntRet": 0, "msg": "SUCCESSFUL"}`.
+  `data` is the string `"[]"` when empty.
+- Row fields include `device_sn`, `start_time`/`end_time` (local-time strings),
+  `video_type`, `storage_path` (`.zxvideo`), `thumb_path`, `crop_path`. Rows with
+  empty paths are **station** events (arming, alarms). Their details are a JSON
+  string in `str_extra` carrying the push `msg_type` ([events.md](events.md)).
+- **History list (verb `10011`), as the app sends it:** no `device_info`,
+  `mChannel` 255, `start_date` = the day, `end_date` = the next day, `count` 30 for the
+  first page and 50 for the next, `start_id` 0 and then the previous reply's `end_id`,
+  `end_id` 1. The reply (`0x051A`, ECB) names `cmd` 10011, echoes `transaction`, and
+  carries `start_id` / `end_id` = the newest and oldest `record_id` of the page. Rows
+  come newest first; a page asked from `start_id` repeats that row first. A page
+  shorter than `count` is the last. `record_id` is the day (`YYYYMMDD`) followed by a
+  five-digit counter.
+- **History list for other stations (verb `10017`), as the app sends it
+  [declared: app]:** the app reads the station's thing-description property
+  `query_event_list_cmd` (10011 for the T8030, T8025, T8N00 and T9000; absent, so the
+  default 10017, for every other model: a HomeBase 2, a standalone camera) and sends
+  `{"table": "history_record_info", "cmd": 10017, "payload": {"count": 20, "start_date",
+  "end_date", "start_time": "0", "event_type": 0, "ai_type": 0, "storage_cloud": -1,
+  "trigger_type": 0, "detection_type": 0, "flag": 0}}`. For a camera-specific
+  query the app also supplies `"device_info": [{"device_sn": "..."}]`; a
+  station-wide query omits the field. A camera-specific filter reduces
+  the pages sent by the station; measured results are in
+  [hardware verification](../reference/hardware-verification.md#homebase-2-t8010-main-firmware-3426h-with-t8910-motion-sensor-fw-2011).
+  The next page passes the previous page's oldest `start_time` as `start_time`, separators stripped
+  (`YYYYMMDDHHMMSS`); a page shorter than `count`, or one that starts with the row the
+  last one started with, is the last. The app's per-query timeout is the thing
+  property `device_query_event_timeout` (default 13 s), `device_query_event_retry_time`
+  (default 2) retries; result codes `-1008` (storage removed) and `-118` (no card) mean
+  "no database" and end the listing. The reply shape is not observed on hardware; the
+  library takes it like a 10011 page naming `cmd` 10017. `async_list_history` picks
+  the verb by the station's model (`history_query_verb`).
+- **One day per query.** Asked for day D to day D+1, the station returned only D's
+  rows; asked for D+1 to D+2, or D+1 to D+1, D+1's. Whether it reads only
+  `start_date`, or treats `end_date` as exclusive unless it equals `start_date`, is
+  open — the app's one-day window satisfies both. The library therefore asks one day at
+  a time, newest day first, and pages each day: `async_list_history(start, end,
+  count=None, page_size=50)` includes both dates and returns records newest first,
+  up to `count`; `async_list_history_by_day` gives each row with the day its query
+  named. `before=<record_id>` pages from that row in its day: the day the id carries,
+  else `before_day` (a HomeBase 2's sequential ids carry none). Under 10017 the day is
+  then paged from its newest row and the rows from that id up are left out.
+- **Every page carries other tables** in `data` next to the `history_record_info`
+  wrapper: the AI crops, relations and head positions of that page's records, and the
+  whole `person_basic_info`, `face_feature_info` and `reid_feature_info` libraries
+  (hundreds of rows on every page). Only the `history_record_info` wrapper holds
+  history rows.
+- **A firmware update clears the event database.** An empty result after an update
+  is expected, not a query failure.
+
+## Image fetch (1308) **[verified]**
+
+```json
+{"account_id": "<owner user id>", "cmd": 1308, "mChannel": 0, "mValue3": 0,
+ "payload": [{"file": "/zx/hdd_data0/Camera00/<...>/snapshort.jpg"}], "transaction": "<any>"}
+```
+
+Reply: `0x051C`, ECB-tagged, `{"file": "<path>", "content": "<base64>"}`. The base64
+is **URL-safe** and may be unpadded. Content and formats: [media.md](media.md).
+
+## Storage (1307) **[verified]**
+
+### Which station answers which storage query **[declared: app]**
+
+Each station handler of the app builds its own `get_storage_info` request
+(`storage_info.storage_query`, table `STORAGE_QUERY_BY_MODEL`):
+
+| station | query |
+|---|---|
+| T8030 (HomeBase 3), T8025, T9000, T8N00 | `1307` / `11001` (this section) |
+| T8010 (HomeBase 2), listed `main_sw_version` ≥ 3.3.7.7 | `55000` ([below](#homebase-2-storage-55000-declared-app)) |
+| T8010 on older firmware, T8001, T8002, T8020, T8023 | `1144` ([below](#a-devices-sd-card-or-emmc-1144-get_sd_info_ext-verified)) |
+| T8024 | none |
+| a standalone device not listed | `1144`; any other station not listed: `1307` |
+
+Versions compare as the app's `compareVersions`: dot-separated parts as numbers, a part
+that is not a number (`6h`) counting as 0. Sent to a HomeBase 2 or a T8023, the `1307`
+query is refused with receipt −1 and no record **[reporter logs]**. The app's request
+client waits 30 s for a reply and ends the wait at a non-zero receipt; the library's
+`STORAGE_TIMEOUT` is the same.
+
+### The record (1307 / 11001)
+
+The app's HDD screen, reproduced by the library (read-only), with the handler's
+parameters:
+
+```json
+{"account_id": "<owner user id>", "cmd": 1307, "mChannel": 0, "mValue3": 0,
+ "payload": {"cmd": 11001, "version": 0, "mChannel": 255}}
+```
+
+A HomeBase 3 answers it as it answers `{"version": 1, "cmd": 11001}` **[verified]**.
+
+Receipt 0, then a `0x0547` in about 0.2 s: `{"cmd": 1307, "payload": {"cmd": 11001,
+"mIntRet": 0, "old_storage_label": "", "cur_storage_label": "", "body": {...}}}`.
+
+| `body` field | meaning (all sizes **MiB**) |
+|---|---|
+| `storage_days`, `storage_events` | days and event records kept |
+| `format_transaction`, `format_errcode` | the id of the last format request and its error (0) |
+| `hdd_info.device_module`, `serial_number`, `disk_path`, `hdd_type` | the attached disk (`/dev/sda`, a SATA SSD: `hdd_type` 1) |
+| `hdd_info.disk_size_1024` | disk size — the app's total (476940 MiB = 465.76 GiB) |
+| `hdd_info.disk_size` | nominal size (512000) |
+| `hdd_info.system_size`, `system_size_data` | reserved system areas |
+| `hdd_info.video_used`, `video_size` | recordings used / recording capacity |
+| `hdd_info.disk_used` | file-system use: `video_used` + about 633 MiB |
+| `hdd_info.cur_temperate` | disk temperature, °C |
+| `hdd_info.health`, `work_status` | 0 = healthy / idle |
+| `hdd_info.parted_status` | 1 ready, **2 formatting** |
+| `hdd_info.hdd_label` | file-system label; changes on every format |
+| `move_disk_info` | an external disk (empty when none) |
+| `emmc_info` | the built-in eMMC: `disk_nominal`, `disk_size`, `system_size`, `disk_used`, `data_used_percent`, `swap_size`, `video_size`, `video_used`, `data_partition_size`, `eol_percent` (wear), `work_status`, `health` |
+
+**The app's "used" figure** is `system_size + system_size_data + video_used`, divided
+by 1024 and labelled GB: 8065 + 18819 + 2237 = 29121 MiB → "28.44 GB", and after a
+format 26884 MiB → "26.25 GB". Its total is `disk_size_1024 / 1024`.
+
+**Library API.** `await station.async_get_storage()` (or the session's) sends the read
+under the command lock and returns a `StorageInfo`; a non-zero `mIntRet` raises
+`CommandRejectedError`, a reply without `body` `ProtocolError`, silence
+`DeviceTimeoutError` after `STORAGE_TIMEOUT` (30 s). A non-zero command receipt raises
+at once (`CommandRejectedError`, `CommandUnsupportedError` for -108). The reply is matched by `cmd` 1307 with inner `cmd` 11001 under
+either cipher (a fresh session gets it under ECB). `station.storage` holds the last
+record (None until one arrives), and the answer and every unsolicited GCM record —
+another client's query, the push after a format — whose parsed value differs from the
+last one emit `StorageChanged(station_sn, storage)`.
+
+| `StorageInfo` | from |
+|---|---|
+| `storage_days`, `storage_events`, `continuous_video_hours` | `storage_days`, `storage_events`, `con_video_hours` |
+| `format_transaction`, `format_error` | `format_transaction` (`""` → None), `format_errcode` |
+| `disk: DiskInfo \| None` | `hdd_info` |
+| `external: DiskInfo \| None` | `move_disk_info` (`disk_path`, `disk_size`, `disk_used` only) |
+| `emmc: EmmcInfo \| None` | `emmc_info` |
+| `formatting` | any disk formatting |
+
+`DiskInfo` and `EmmcInfo` are both a **`StorageMedium`**: the same fields and derived
+figures, so a consumer reads a disk and the eMMC alike. A figure a record does not
+carry is None (a disk record has no wear, an eMMC record no temperature, path or
+serial). The keys `hdd_info` and `emmc_info` name alike are read by one parser, so a
+field one record gains later is not lost.
+
+| `StorageMedium` (MiB unless noted) | `hdd_info` (`DiskInfo`) | `emmc_info` (`EmmcInfo`) |
+|---|---|---|
+| `size_mib` / `size_gib` | `disk_size_1024` — the app's total | `disk_size` |
+| `nominal_size_mib` | `disk_size` | `disk_nominal` |
+| `used_mib` / `used_gib` | `system_size + system_size_data + video_used` — the app's "used" | `disk_used` |
+| `system_mib` | `system_size + system_size_data` | `system_size` |
+| `free_mib` / `free_gib` | `size_mib - used_mib` | same |
+| `used_percent` (float) | `used_mib` of `size_mib`, one decimal | `data_used_percent` (the app's and param 1190's figure; 20 against a computed 19.2 on the one station seen), else computed |
+| `station_used_percent` | `data_used_percent` if present | `data_used_percent` |
+| `recordings_used_mib` / `_gib`, `recordings_capacity_mib` / `_gib` | `video_used`, `video_size` | same |
+| `filesystem_used_mib` | `disk_used` | `disk_used` |
+| `data_partition_mib`, `swap_mib` | `data_partition_size`, `swap_size` if present | same |
+| `wear_percent` | `eol_percent` if present | `eol_percent` (life used, 0-100) |
+| `temperature_c` | `cur_temperate` (°C) | `cur_temperate` if present |
+| `health` / `healthy`, `work_status` | `health` (the app flags 1, 2, 3 as a fault; `healthy` is False for those), `work_status` (0 idle) | same |
+| `status_group`, `state`, `usable` | None: this record carries no such status (nor does `55000`) | same; set only on a `1144` record ([below](#a-devices-sd-card-or-emmc-1144-get_sd_info_ext-verified)) |
+| `parted_status`, `ready`, `formatting` | `parted_status` (1 ready, 2 formatting) | same, if present |
+| `model`, `disk_type`, `path` | `device_module`, `hdd_type`, `disk_path` | same, if present |
+| `serial`, `label` | `serial_number`, `hdd_label` — left out of `repr`; redact them in logs | same, if present |
+
+An external disk (`move_disk_info`) is a `DiskInfo` with `size_mib` = `disk_size` and
+`used_mib` = `disk_used`. GiB figures are rounded to two decimals, like the app.
+
+Every field is validated on its own: a missing, non-integer or out-of-range value
+(negative sizes, percentages above 100, temperatures outside −40…150 °C) becomes None
+and the rest still parses; `used_mib` is None when one of its terms is. **No disk:**
+`disk` is None when `hdd_info` is missing or has neither a size nor a device path, and
+`external` is None unless `move_disk_info` names a path or a size. That rule follows
+the record's shape; a station without an internal disk, and any external disk, have
+not been seen.
+
+### HomeBase 2 storage (55000) **[declared: app]**
+
+A HomeBase 2 from firmware 3.3.7.7 is asked `APP_CMD_GET_HUB_STORAGE_INFO` (55000):
+
+```json
+{"account_id": "<owner user id>", "cmd": 55000, "mChannel": 0, "mValue3": 0,
+ "payload": {"account_id": "<owner user id>", "type": 1, "value": 0}}
+```
+
+The answer is a `0x0547` (the app parses it as `HbCard`):
+`{"cmd": 55000, "hdd_exist": 1, "emmc_status": 0, "usb_status": 0, "payload":
+{"emmc_total", "emmc_free", "hdd_total", "hdd_free"}}`. The sizes are numbers in **MB**
+(the app shows them as MB, or ÷1000 as GB). The app shows a medium whose status is 1 or
+26 as empty (free = total) and a disk only when `hdd_exist` is 1.
+
+These statuses are not grouped like the `1144` status: the app reads `emmc_status` and
+`usb_status` only as empty (1 or 26) or not, and its storage summary for this record
+says "no storage" when both totals are 0 and "normal" otherwise, without reading either
+status. The codes are not the `1144` codes (there 1 and 26 fall into group 10), so the
+library gives this record no `status_group`, `state` or `usable` (None); `work_status`
+keeps the raw code.
+
+**Library API.** `station.async_get_storage()` sends it on such a station
+(`session.async_get_hub_storage()`), and returns a `StorageInfo` with `emmc` and, when
+`hdd_total` > 0 and `hdd_exist` is 1 (or absent), `disk`: `size_mib` = total, `used_mib`
+= total − free (0 for status 1 or 26), `work_status` = `emmc_status` / `usb_status`.
+The sizes keep the station's MB in the `*_mib` fields, as the `1144` figures do. Not
+verified on hardware: the reply's exact layout comes from the app's parser.
+
+### A device's SD card or eMMC (1144 `GET_SD_INFO_EXT`) **[verified]**
+
+A standalone camera (a T8170, a T817L) does not answer the HomeBase storage record (1307 /
+11001). Its handler's `get_storage_info` recipe resolves, for a non-station device, to
+a bare **`GET_SD_INFO_EXT`** command (app enum `SDINFO_EX`) — an XZYH frame of type **1144 (`0x0478`)** with an empty
+body (`msgType 10`, no JSON). The camera answers with a frame
+of the **same type on channel 0**, GCM-tagged but **clear** (like a command receipt),
+whose 12-byte body is three little-endian `int32`:
+
+| offset | `int32` | meaning |
+|---|---|---|
+| 0 | status | the medium's status code, grouped as below |
+| 4 | total | total size; 0 when the device reports no size (no card) |
+| 8 | free | free size |
+
+The app reads the status through a grouping table in each product's handler
+**[declared: app]**: each code falls into a display group, a code the table does not
+list into group 1. The groups whose meaning the app names are 0 (in use, no prompt), 2
+(its "no SD card" prompt) and 4 (its "SD card corrupted" prompt); the others are not
+normal, their meaning is not named here. The tables differ between products, so the
+library groups each device's status by its own model's table, generated from the
+model's handler into its settings file (`sd_status_groups`,
+[models-schema.md](../reference/models-schema.md);
+`devices.model_settings.sd_status_groups`), which says which of these applies:
+
+- **A table read from the answer** (`from` `answer`): the handler's parse of the answer
+  groups its status. The tables differ in a few codes: the T8170 groups 30 as 0 and
+  leaves 33 out (group 1), the T8030 groups 33 as 22, the T8115 leaves 29, 30, 31 and 33
+  out.
+- **The status parameter in place of the answer's status** (`param`, e.g. on the
+  T8600): whenever the device lists `1135` (`APP_CMD_GET_TFCARD_STATUS`) with a value,
+  that value is grouped instead (an empty value keeps the answer's status; a value that
+  is no decimal code falls to group 1). The library does the same with the device's
+  parameters as last reported (the station's over the cloud's copy), and groups the
+  answer's status while the device reports none.
+- **A table read from the status property** (`from` `status_property`, e.g. on the
+  T8160): the handler's parse of this answer reads no status (it reads a field the
+  answer does not carry, or there is no parse of it), so the app shows group 1 for
+  every answer. The library groups the status by the table the same handler applies to
+  the device's status parameter (`1135`), the library's choice: a group that ignores
+  the status would report every card as not usable.
+- **No table** (no settings file, or a handler that reads no status anywhere, e.g. a
+  smart lock): the library's own table (`sd_status_group`, `SD_STATUS_GROUPS`), the
+  union of the products' tables, below; the library's choice.
+
+The library's table:
+
+| group | status codes |
+|---|---|
+| 0 | 0, 25, 30 |
+| 1 | 27, 28, and every code not listed |
+| 2 | 4, 31 |
+| 4 | 22 |
+| 6 | 11 |
+| 7 | 5, 6 |
+| 8 | 2, 3 |
+| 9 | 7, 14, 16, 17, 23 |
+| 10 | 1, 9, 10, 12, 19, 20, 26 |
+| 11 | 15 |
+| 12 | 13, 18, 21 |
+| 13 | 8 |
+| 18 | 29 |
+| 22 | 33 |
+
+The app formats the sizes as **MB** (base 1000, `< 1000` → "MB", else ÷1000 → "GB") and
+takes used as `total − free` (this query carries no system-reserve figure). So for the
+eMMC, used% = `(total − free) / total`. **Verified** on a T8170: the
+reply body was `00000000 e41b0000 c41b0000` = `[0, 7140, 7108]` (a ~7.14 GB eMMC, 32 MB
+= 0.4 % used); sent as a plain `1307` `DeviceMsgBean` instead the camera answered receipt
+code −1. The field order is by observation (free never exceeds total, so with status 0
+`[status, total, free]` is the only consistent reading of `[0, 7140, 7108]`). A T817L
+(microSD, no eMMC) answered every query within ~10 ms with `[4, 0, 0]`: status 4, group 2,
+no size **[verified: the answer; the card's state not checked]**.
+
+The app sends the same query to an older HomeBase 2 and to the T8001, T8002, T8020 and
+T8023 (see the table above); its layout there is not verified.
+
+**Library API.** On a standalone camera and those stations `station.async_get_storage()` sends this query
+instead (`session.async_get_sd_info()`): a bare `1144` frame, its answer bound by frame
+type on channel 0 and parsed from the 12-byte body. Any 12-byte answer is final,
+whatever its content (`[0, 0, 0]` included: `state` `normal`, `usable` False); a frame
+with a shorter body is not an answer. Unanswered, the query is resent every 2 s
+(`SD_INFO_RESEND`) and raises `DeviceTimeoutError("no SDINFO_EX answer within 15s")`
+after `SD_INFO_TIMEOUT`. It returns a `StorageInfo` with only `emmc` set: an `EmmcInfo`
+(`size_mib` = total, `used_mib` = `total − free`, `work_status` = the raw status code,
+`status_group` = its group in the model's table, above), whose `used_percent` is the
+figure the eMMC diagnostic shows. `state` names the group (`MediumState`: `normal`,
+`no_card`, `corrupted`, or `other`), and `usable` is True only for group 0 with a size.
+A total of 0 or less leaves the sizes and `used_percent` None and `usable` False; a
+status that is not normal with a size keeps its figures (`[22, 8000, 3000]`: 62.5 %
+used, `usable` False). `status_group`, `state` and `usable` are None on the `1307` and
+`55000` records. It
+is kept as `station.storage` and emits `StorageChanged` like the HomeBase record. The
+passive `emmc_used_percent` state field is HomeBase param 1190 (`GET_HB_EMMC_PERSENT`)
+only; a standalone camera has no such param, so read its eMMC use from `storage.emmc`.
+
+**Format** (a destructive write, verified once from the app):
+
+```json
+{"cmd": 1307, "payload": {"cmd": 11003, "version": 0,
+ "body": {"media_type": "hdd", "transaction": "<id>"}}}
+```
+
+The station answers after about 4 s with `{"cmd": 1307, "payload": {"cmd": 11003,
+"old_storage_label": "<label>", "cur_storage_label": "", "body": {"media_type": "hdd"}}}`.
+The storage record then shows `format_transaction` = the request's id and
+`parted_status` 2; about 60 s later `parted_status` 1, a new `hdd_label`,
+`video_used` 0, and fewer `storage_events`. The station **pushes** that final record to
+every open session unasked.
+
+`1082` (`NOTIFY_MIGRATION_STATUS`, payload `{}`) is sent by the same screen and
+answers `{"devices": [], "code": 0, "HB3SN": "<station>", "DID": "", "SN": "", "type": 0}`.
+
+Replies to one client's storage and 1082 requests reach **every** session on the
+station, so a passive session sees another client's queries.
+
+## Mode actions, delays and schedule (app writes) **[verified]**
+
+Captured from the eufy app. These travel as GCM frames whose **frame type
+is the command id** with a JSON body — not as a `DeviceMsgBean` — and each is answered
+by a receipt (code 0) and no `0x0547`.
+
+**`SET_ALL_ACTION` (1255, frame `0x04E7`)** replaces one mode's whole action table:
+
+```json
+{"account_id": "<owner>", "mode_id": 1,
+ "devices": [{"device_channel": 16, "action": 0}, {"device_channel": 1, "action": 1}, {"device_channel": 0, "action": 1}],
+ "count_down_alarm": {"channel_list": [1, 0], "delay_time": 30},
+ "count_down_arm": {"channel_list": [1], "delay_time": 30},
+ "siren_sensor_action": [{"device_channel": 16, "action": 0}, ...]}
+```
+
+- `mode_id` is the guard-mode code: 0 Away, 1 Home, 3/4/5 Custom 1–3 **[app]**.
+  `devices[].action` lands in the device's per-mode action param
+  (1239 for Away). `delay_time` lands in the alarm delay
+  (1166–1170) of every channel in `count_down_alarm.channel_list` and the leaving
+  delay (1171–1175) of every channel in `count_down_arm.channel_list`; other channels
+  keep theirs.
+- **`action` is a bitmask** (the app's constants), stored per device per
+  mode in 1239 (Away), 1225 (Home), 1148–1150 (Custom 1–3):
+
+  | bit | app name | meaning |
+  |---|---|---|
+  | 1 | `BIT_RECORD` | record video |
+  | 2 | `BIT_ALARM` | the camera's own siren ("sound alarm") |
+  | 4 | `BIT_STATION_ALARM` | the HomeBase alarm |
+  | 8 | `BIT_NOTIFICATION` | push notification: the device's detection pushes leave the station in this mode (below) |
+  | 16, 256 | `BIT_PRAVACY_ON`, `BIT_PRIVACY_ON_NEW` | privacy (camera off in this mode) |
+  | 32 | `BIT_MOTION_SENSOR_RESPOND` | respond to the motion sensor |
+  | 64 | `BIT_REPORT_MONITOR_CENTER` | report to professional monitoring |
+  | 128 | `BIT_LIGHT_ALARM` | light alarm |
+
+  **[verified]** against the station: a camera at 143 (record, notify, camera siren,
+  HomeBase alarm, light) raised the camera siren (`0x04B2`), the HomeBase tone
+  (`0x04B1`) and its light (`0x0578`) when it triggered in Away, while a camera at 9
+  (record, notify) raised nothing. Its bit names are **[app]**.
+- **Notification (8) gates the detection pushes [observed: HomeBase 3].** The bit is
+  the device's Notification switch in the eufy app's mode editor **[declared: app]**.
+  While a mode was in force, the station sent a device's detection pushes (the P2P
+  `2037` push and the cloud push alike) only when that device's action for the mode had
+  bit 8; with it clear the device still recorded, and nothing was pushed. Observed
+  read-only on a HomeBase 3 with two eufyCam 3 (12 of 12 records pushed in a mode at 9,
+  none of 214 in a mode at 1) and reported on a second HomeBase 3 with an indoor and a
+  battery camera (pushes, P2P included, only after bit 8 was set); not checked by
+  toggling the bit. A device a mode's table does not list reads as on, as the eufy app
+  reads it **[declared: app]**. Off and Disarmed read the Disarmed table (1177 on
+  HomeBase 3, 61306 on pro-alarm models). `Station.detection_delivery` reports it per
+  device.
+- The table carries every device of the mode, so a client must write back the other
+  devices' current actions and the delays unchanged.
+- Which bits a device has depends on its type **[app]**: a camera
+  (eufyCam 3 is type 19) gets record, notification, camera siren, HomeBase alarm and
+  light; a motion sensor (type 10) notification, HomeBase alarm and respond (32); every
+  device the monitoring-centre report (64). The privacy bits belong to indoor cameras.
+- The delay ids run Home first: alarm 1166 Home, 1167 Away, 1168–1170 Custom 1–3;
+  leaving 1171 Home, 1172 Away, 1173–1175 Custom 1–3 **[app]**.
+  The app reads a count-down back from the dump as "the channels whose delay for this
+  mode is non-zero, at that value", so a delay is **one value per mode**, switched on
+  per device.
+- `siren_sensor_action` **[app]**: per device, 1 when its trigger sounds a paired eufy
+  siren accessory, else 0. All 0 on a station without one.
+- 1157–1161 (`ARM_DELAY_*`, not in the parameter dump) are, to the app, a base64 JSON
+  copy of each mode's table, not a number.
+- **The body is the same on every model [app]**; models differ in where the station's
+  copy of the table lives after the write (`mode_table_storage`):
+
+  | layout | models | the mode's table after a 1255 |
+  |---|---|---|
+  | `ACTION_PARAMS` | T8001, T8002, T8010, T8025 | each device's per-mode params (actions 1239/1225/1148–1150, delays 1166–1175) |
+  | `HB3_TABLES` | T8030 | the devices' params, and the whole table in 1158 Away, 1157 Home, 1159–1161 Custom 1–3, 1177 Disarmed |
+  | `PRO_ALARM` | T8020, T8023, T8024, T8026 (and the T8N00/T9000, not supported) | the devices' params, and the whole table in 61301 Away, 61300 Home, 61307–61309 Custom 1–3, 61306 Disarmed |
+
+  The eufy app reads the `PRO_ALARM` models' tables from the devices' params; the
+  library does the same and falls back to the stored copy where no device reports the
+  mode (see [Station configuration params](#station-configuration-params-app)).
+- 1177 (`GET_OFF_ACTION`) is the Off mode's action param; the Off mode has no delay ids
+  and the library writes no table for it.
+
+**Library write path [verified].** A mode-table setting (the
+`camera_action_<mode>`, `doorbell_action_<mode>`, `sensor_action_<mode>`,
+`alarm_delay_<mode>` and `leaving_delay_<mode>` settings) is written by
+`Station.async_set_setting` / `async_set_mode_action`, never as a frame of its own:
+
+1. Read a fresh parameter dump that includes every paired channel; a paired channel
+   missing from it refuses the write (a table without it would drop it).
+2. Build the mode's table from it (`p2p.mode_actions.mode_table_from_params`): every
+   sub-device block that reports the mode's action param is a device of the table;
+   an unreported delay counts as 0. On a `PRO_ALARM` model whose devices report none,
+   the table is the station's stored copy (61300–61309: the dump, else the library's own
+   last write, else the cloud list); with neither, the write is refused.
+3. Apply the one change. An action replaces that device's mask (named flags only
+   change their bit). A delay follows the one-value-per-mode rule: **non-zero** sets the
+   value on the target **and on every device whose delay for that mode is already on**
+   (the count-down lists them all); **zero** turns the target off and leaves the others.
+   When no device keeps it on, the target is listed with `delay_time` 0 so the station
+   writes the 0; otherwise the target is left out of the list, and the station writes 0
+   into every device of the table that the list leaves out [verified].
+4. Refuse before sending (`UnsupportedError`) when the setting does not apply to the
+   target's device kind, when a device of the table is of a kind without catalogued
+   actions (not a camera, doorbell or sensor; it may be a siren accessory: the library
+   always sends `siren_sensor_action` 0 and would clear its triggers), or when the
+   count-down the table must carry unchanged has devices at different non-zero values
+   (one table cannot carry two).
+5. Send it (`StationSession.async_set_mode_table`, frame type 1255, no resend). A
+   non-zero receipt raises `CommandRejectedError`; a zero receipt is not success: every
+   action and every listed or turned-off delay is read back, and a value that does not
+   hold after three reads raises `CommandNotAppliedError`. A table built from a stored
+   copy is confirmed against that param instead: a fresh dump carrying it must hold the
+   table; where the dump lacks it, the zero receipt confirms the write and the sent body
+   (base64) is filed as the param's value until the cloud's copy changes. A stored copy
+   that names a siren-accessory trigger (`siren_sensor_action` 1) refuses the write.
+
+The library's 1255 write is proven on a HomeBase 3 with two eufyCam 3 and a motion
+sensor: every delay of Home, Away and Custom 1 on a camera and the Home delays on the
+sensor were written, read back from an independent dump and restored, each moving only
+its own parameter; the one-value-per-mode rule held with two devices; action masks were
+written and restored on a camera and the sensor. The delays are proven for those
+modes; Custom 2 and 3 (no table on this station) are not, and the action flag names
+come from the app and are unproven. See the verification log's mode-table row.
+
+**`SET_JSON_SCHEDULE` (1254, frame `0x04E6`)** replaces the whole weekly schedule:
+
+```json
+{"account_id": "<owner>",
+ "schedules": [{"week": 1, "start_h": 7, "start_m": 50, "end_h": 17, "end_m": 10, "mode_id": 3}, ...]}
+```
+
+`week` 0–6, one row per slot, slots covering each day. Every edit in the app resends
+the full table (27 rows for a Monday–Friday three-slot plan), so a delete that picks
+the wrong row silently drops it. Selecting the schedule sets param 1224 to 2.
+
+**Hub speaker volume (1235, frame `0x04D3`)**: 132-byte body `u32le value ‖
+char[128] owner account id`. The app's slider maximum sent 26.
+
+**Hub alarm tone (1281)**: `DeviceMsgBean` `{"type": <n>}`.
+
+**Stop the alarm (1202, frame `0x04B2`)**: an 8-byte body `u32le 1, u32le 0`. The
+app sends it from the live view it opens on an alarm; the station stops the siren and
+light and reports `0x04B1` = `[16, 0]` on channel 255 ([events.md](events.md#alarm-over-p2p)).
+
+## Station actions **[verified: T8030; declared: app]**
+
+Explicit calls, not settings (`Station.async_restart`, `async_trigger_alarm`,
+`async_stop_alarm`). Per-model support and the restart request come from
+`devices/station_config_support.py` (`config_support`, `restart_command`); a model graded
+*unknown* there is refused before anything is sent. All three are verified on a HomeBase 3
+(T8030) and declared on the other models.
+
+| action | wire | success |
+|---|---|---|
+| restart | ECB station scalar 1034 (`HUB_REBOOT`), value 0, header channel 255 | the 1034 result frame with code 0; the station then drops the session while it boots |
+| sound the alarm | `DeviceMsgBean` cmd 1201 (`SET_TONE_FILE`), `mChannel` 0, payload `{"time_out": 30, "user_name": <name>}` | a `0x0547` reply naming 1201 with code 0, or an alarm-tone frame (`0x04B1`) after the send showing the siren on |
+| stop the alarm | the same with `"time_out": 0` | as sound, the alarm-tone frame showing the siren ended |
+
+`time_out` is the siren's duration in seconds; the app always sends 30. The library sends
+1 to 180 (`SOUND_ALARM_MAX_SECONDS`); a HomeBase 3 (T8030) sounded 60 s and 180 s and
+stopped by itself after exactly that time. The station also reports the siren in its `0x04B1` alarm frames
+([events.md](events.md#alarm-over-p2p)); a HomeBase 3 acknowledges 1201 without a reply,
+so that frame is its answer. A reply with a non-zero code is a rejection; an ACK without
+a reply (or, for the siren, the frame) is not success. The models per action are in
+[devices.md § Station configuration](../reference/devices.md#station-configuration).
+
+## Device siren **[declared: app]**
+
+A device's own siren or light (`Station.async_trigger_device_alarm`,
+`async_stop_device_alarm`, choices from `device_alarms`) is sent as the model's handler
+sends the thing-model property `set_alarm_type`, per connect type
+(`devices/_device_alarm_data.py`, generated by `scripts/gen_device_alarm.py`). Where the
+thing description has a `set_alarm_type__v<n>` whose `read_conditions` pass for the
+device's station (a `parent_sn` pattern), the app reads that one. The choices are the
+property's enum without the HomeBase-alarm choice (3): 0 sound only, 1 light only, 2
+sound and light; the default is the enum's default.
+
+Each model's handler picks the command per request and per connect type: the start
+and the stop of one choice may use different commands (a standalone camera that starts
+with 1201 and stops with 1202), and a device behind a station may use 1201. A request is
+confirmed by the command it was sent with:
+
+| request command | wire | success |
+|---|---|---|
+| 1202 (`SET_DEVS_TONE_FILE`) | `DeviceMsgBean` cmd 1202, `mChannel` = the device's channel, payload `{"channel": <ch>, "type": <t>, "time_out": 30, "user_name": <name>}`; stop: `time_out` 0 (and the handler's stop `type`) | a `0x0547` reply naming 1202 with code 0, or a device-siren frame (`0x04B2`) on that channel after the send reading on for a start, off for a stop ([alarm over P2P](events.md#alarm-over-p2p)) |
+| 1201 (`SET_TONE_FILE`) | cmd 1201 with the handler's payload, `mChannel` = the device's channel (0 for a HomeBase's own siren) | a `0x0547` reply naming 1201 with code 0, or an alarm-tone frame on any channel after the send showing the alarm on or ended, as [sound the alarm](#station-actions-verified-t8030-declared-app) |
+
+A HomeBase's own serial offers sound only, light only and sound and light, as the app
+does, even where all three send the same station siren request; it is the station siren
+of [sound the alarm](#station-actions-verified-t8030-declared-app), refused where that is.
+
+`type` is the handler's per-choice alarm type (10 sound, 22 light, 23 sound and light on
+most models; 4 on some). A handler 1350 wrapper is sent as its sub-command, as every
+1350 write. A model whose handler sends any other command for it (a siren accessory's)
+is not listed. Not verified on hardware.
+
+## Station configuration params **[app]**
+
+A station keeps its mode list, schedule, stored mode tables and cross-camera tracking
+choice as parameters whose value is the base64 of a compact JSON document. On a
+HomeBase 3 the cloud device list carries 1254, 1256 and 1157–1159, and the parameter
+dump carries 1072, 1073 and 1257 (shapes seen on hardware).
+Codec: `p2p/station_config_codecs.py` (pure); absent or blank means "not set".
+
+| param | holds | JSON |
+|---|---|---|
+| 1256 `SET_CUSTOM_MODE` | the mode list | `{"account_id", "mode_id", "modes": [{"detail", "iconType", "mode", "mode_action", "title"}], "operate_type"}` |
+| 1254 `SET_JSON_SCHEDULE` | the weekly schedule | `{"account_id", "schedules": [{"end_h", "end_m", "mode_id", "start_h", "start_m", "week"}]}` |
+| 1257 `SET_SCHEDULE_DEFAULT` | the mode outside every slot | a plain integer, not base64 |
+| 1157 Home, 1158 Away, 1159–1161 Custom 1–3, 1177 Disarmed | a mode's whole action table (HomeBase 3) | the 1255 body above |
+| 61300 Home, 61301 Away, 61307–61309 Custom 1–3, 61306 Disarmed | a mode's whole action table (pro-alarm models: T8020, T8023, T8024, T8026, T8N00, T9000) | the 1255 body above, as sent |
+| 1072 | cameras chosen for cross-camera tracking | `["<serial>", ...]`; absent = every camera of the station |
+| 1073 | cross-camera tracking groups | `[{"value": ["<serial>", ...]}, ...]` |
+
+**Mode list (1256).** Home (1), Away (0) and Disarmed (63) always exist and the app
+shows them as "Home", "Away" and "Disarmed" whatever the list says; Custom 1–3 (3, 4,
+5) exist only when listed, under their `title`. A write is a frame of type 1256 whose
+body is the same document, stored as-is: `operate_type` 100 adds (the list with the new
+entry), 101 deletes (the list without the mode), 102 modifies (the list with the entry
+changed); `mode_id` names the mode concerned. The written list never carries Disarmed.
+An added entry has `mode_action` = `mode << 24 | 9` (record and notification) and
+`detail` "" unless given. The codec refuses (`ValueError`): deleting or modifying a
+built-in mode, a fourth custom mode, a title that is empty or longer than 30
+characters after trimming or already used by another mode, a `detail` over 60
+characters, and deleting a mode the schedule uses.
+
+**Schedule (1254).** `week` 0 is Sunday; a slot runs from `start` up to `end` within one
+day. A slot that runs to midnight ends at 23:59 as the app stores it (its whole day is
+00:00–23:59, and it stores a slot over midnight as one to 23:59 and one from 00:00 on the
+next day); it reads an end of 24:00 as 23:59 too. The codec reads both as an end of
+midnight (`ScheduleSlot.end` 00:00, `ends_at_midnight`) and writes it as 23:59, so the
+app's form round-trips unchanged; this is **[declared]** from the app, not tested on a
+station. A write (frame type 1254) carries the whole table. The codec requires `start`
+before `end`, no two slots of a weekday sharing a minute, and a slot mode (and the 1257
+default) among Away, Home, Custom 1–3 and Disarmed.
+
+**Stored mode tables.** The same keys and key order as the 1255 body. The codec reads
+a count-down as the app does (each listed device of the table at `delay_time`, the
+others at 0) and turns a table into the `mode_actions.ModeTable` a 1255 write
+starts from; Disarmed has no 1255 table. A pro-alarm model's 613xx value is the base64
+of the compact 1255 body exactly as sent (`decode_pro_alarm_mode_table`,
+`encode_stored_mode_table`); a table written from the app's newer settings pages may
+also carry `auto_camera_action`, `count_down_pro_alarm` and `method`, which the codec
+ignores. Example (Home, 61300, decoded):
+
+```json
+{"account_id": "<owner>", "mode_id": 1,
+ "devices": [{"device_channel": 1, "action": 9}, {"device_channel": 0, "action": 143}],
+ "count_down_alarm": {"channel_list": [0], "delay_time": 30},
+ "count_down_arm": {"channel_list": [1, 0], "delay_time": 60},
+ "siren_sensor_action": [{"device_channel": 1, "action": 0}, {"device_channel": 0, "action": 0}]}
+```
+
+**Cross-camera tracking (1072, 1073).** A write is a 1350 `DeviceMsgBean` on channel
+255 whose `cmd` is the param and whose `payload` is the whole list (the serials, or the
+`{"value": [...]}` groups); the station stores its base64. The app offers every device
+paired to the station except its sensors, keypads and sirens (serial prefixes T8900,
+T8910, T8920, T8931, T8960, T8970, T870G, T90C0, T90E0, T90F0, T90G0, T90K0, T90M0,
+T90P0, T90R0, T90R1, T90S0; the product handlers drop the same prefixes, T870G aside,
+when they read 1072); the library takes the catalogued cameras and doorbells among them
+(`devices.cross_camera_candidate`) **[declared]**.
+
+**Library writes [app].** `Station.async_create_custom_mode` / `async_rename_custom_mode` /
+`async_delete_custom_mode` send 1256 and `async_set_schedule` 1254 as frames of their own
+type with the document as the body, each answered by a receipt; the 1257 default goes as
+an ECB scalar (`u32le mode ‖ char[128] owner account id`). The cross-camera calls send
+the 1350 lists above. A write is confirmed by a fresh parameter dump where it carries the
+param; on a HomeBase 3 the dump lacks 1256 and 1254, so a zero receipt confirms them and
+the library files the written value as its own until the cloud's copy changes.
+Verified on a HomeBase 3 (fw 3.8.7.4) for 1256, 1254, 1072 and 1073: written,
+confirmed, checked in the eufy app and restored; the 1257 write is declared.
+
+**JSON style.** The codec writes compact JSON (`,` and `:` without spaces), non-ASCII
+as UTF-8, `<` `>` `&` `=` `'` U+2028 U+2029 as `\uXXXX`, keys sorted in 1256 and 1254,
+the 1255 order in mode tables, and standard padded base64: the style of the values
+the station stores, which therefore round-trip byte for byte.
+
+## Recording triggers
+
+HomeBase 3 fw 3.8.7.4, eufyCam 3 (T8160). The station starts a camera recording only on
+its own events. No client command records directly. A clip comes from one of these
+paths:
+
+| path | what starts the clip | status |
+|---|---|---|
+| detection | the camera's detection, when the record bit (value 1, `BIT_RECORD`) of its action mask for the mode in force is set ([Mode actions](#mode-actions-delays-and-schedule-app-writes-verified)) | **[verified]** that detections record with masks 1 and 9. The effect of the record bit on its own is **[open]** |
+| automation rule | a station-held rule (1278) whose trigger fires, with a RECORD action on the camera | **[verified]** with a hub-alarm trigger |
+| continuous (24/7) | 6010 enable, 6011 time type, 6013 schedule, sent in the 1700 wrapper | **[app]**: only the T8170 handler registers these ids; the T8160 and T8030 handlers do not |
+
+**No direct record command [verified negative].** Each of these was sent to a T8160 on
+channel 1 in Away and no recording row appeared in the event database within 150 s:
+- 1202 camera siren `{channel, type 10, time_out 10}`, stopped after 5 s. The siren
+  sounded.
+- 1201 hub alarm `{channel, type 0, time_out 5}`. The hub siren sounded.
+- Bare 1009 held for 20 s, then bare 1010. These are `START/STOP_FIXED_RESOLUTION`
+  (`live_record_set`), a live-picture setting despite the app enum's `START_RECORD` name.
+
+The app's handlers have no "record now" identifier for the HomeBase, the T8160
+or the T8170 **[app]**.
+
+**Automation list (1278, `device_linkage_mode`) [verified].** A `DeviceMsgBean` with
+cmd 1278 on `mChannel` 255 whose payload is the whole rule list as a JSON array. The
+handler frames it as 1350 / sub 1278. A write replaces the whole list, so it must carry
+the existing rules. The station answers with a receipt of 0 and no `0x0547`, and applies
+the list at once. The cloud copy of 1278 (base64, in the device list) changes only when
+the app uploads it, so it is not a read-back. Verify a restore by behaviour: fire the
+trigger and confirm that the removed rule no longer records.
+
+```json
+[{"automation_id": <int>, "automation_name": "<text>", "automation_enable": 1,
+  "automation_trigger": [{"device_sn": "<sn>", "device_type": <type>, "trigger_mode": <BCTriggerMode>}],
+  "automation_action": [{"device_sn": "<sn>", "device_type": <type>, "action_mode": <BCActionMode>}]}]
+```
+
+- `trigger_mode` (BCTriggerMode) **[app]**: 0 close, 1 open, 2 motion (camera detection
+  and motion sensor), 3 HomeBase alarm, 4 delayed HomeBase alarm, 5 doorbell press,
+  6 water, 7 smoke, 8 temperature, 16 sound, 32 recognition, 64 lock, 65 lock error,
+  66 unlock, 144/145 cloud motion, 149 glass break, 150 tamper. Only 3 is
+  **[verified]**.
+- `action_mode` (BCActionMode) **[app]**: 1 RECORD, 2 device alarm, 4 HomeBase alarm,
+  8 push, 64 call 911, 256 privacy, 512 quick response, 1024 camera on/off, 2048
+  doorbell lock, 4096 light lock, 8192 PTZ record, 65536 light effect. Only 1 is
+  **[verified]**.
+- The app's extended rule shape **[app]** adds `trigger_config` (camera detection:
+  `{detectValue, other}` with bits human 3, vehicle 4, pet 8, take-package 512,
+  package 1536, motion 32768), `action_config`, and `automation_time`
+  `{repeat, from, to}` (the window in which the rule is active). The rule the station
+  holds on fw 3.8.7.4 has the shape shown above.
+- **Which triggers and actions a device offers [app].** A device takes these from its
+  thing-model property `automation_config` (`{"trigger": [...], "action": [...]}`, in
+  the app's own codes, not BC codes): T8030 triggers 3/4 (HomeBase alarm, delayed alarm)
+  and has no actions; T8160 on a HomeBase 3 has trigger 12 (its own detection) and
+  actions 0/3/6 (camera on/off, RECORD, alarm); T8170 has trigger 12 and actions 0/4/6,
+  where 4 is PTZ record. A motion sensor (T8910) only triggers. A sensor has no record
+  bit in its mode action mask, so a rule is the only way for it to cause a clip.
+- **Where a rule runs [app].** If the trigger device is on a HomeBase, the rule is
+  written to that station's 1278 and the station runs it (no cloud, no app). If the
+  trigger device is standalone, the app stores the rule in the cloud
+  (`app/automation/insert_automation_link_setting`).
+- **Clip length [verified].** The RECORD action carries no duration: its
+  `action_config` is always `{}`, and PTZ record's config chooses a preset position. A
+  hub-alarm-triggered RECORD clip was a fixed 10–12 s in five runs, whatever the
+  settings: `clip_length` (1249) 60 or 20, `power_mode` (1246) 1 or 2, alarm
+  `time_out` 5 or 15 s. The clip started 1–2 s after the alarm, and its
+  event-database row appeared 20–35 s after the alarm, carrying the rule's
+  `automation_id` and `trigger_type` 1. `clip_length` sets the camera's own detection
+  clip, not this one.
+
+**On-demand recording [verified].** Install a rule with HomeBase-alarm trigger (3) and
+RECORD action (1), then send 1201 `{channel, type 0, time_out n}`. This records every
+time, but it costs:
+- the hub siren (the minimum volume, 1 of 26, is still audible),
+- the station's alarm state (`triggered` over FCM),
+- a fixed 10–12 s clip.
+
+The siren-free triggers this hardware offers (camera detection, sensor motion) need
+something to move in view. A client cannot fire them.
+
+**[open]**
+- Clip length when one camera's detection triggers RECORD on another camera, and whether
+  the target camera's `clip_length` applies.
+- Whether clearing the record bit (1) of the Away mask stops the clip while the push still fires.
+- A second 1201 during a clip: in one session, 1201s sent after a stop (`time_out` 0)
+  were acknowledged and ignored, while a fresh session worked.
+- Whether a command id unused by the app would start a recording. None has been
+  probed.
+
+## GET commands: not served **[verified]**
+
+The app's `APP_CMD_GET_*` ids sent as a `DeviceMsgBean` with an empty payload, on
+`mChannel` 255 and 0, all return receipt −108 and nothing else — no `0x0547`
+result and no parameter push (HomeBase 3, fw 3.8.7.4): 1101
+`GET_BATTERY` (handler `BATTERY_VALUE`), 1107 `GET_ARMING_INFO`, 1108 `GET_ARMING_STATUS`, 1126
+`GET_HUB_TONE_INFO`, 1128 `GET_HUB_NAME`, 1131 `GET_DEV_STATUS` (handler `DEVICE_STATUS`), 1137
+`GET_HUB_POWWER_SUPPLY`, 1140 `GET_HUB_LOGIG` (handler `GET_HUB_LOGIN`), 1151 `GET_ALARM_MODE`, 1152
+`GET_DEVICE_PING`, 1164 `GET_DELAY_ALARM`, 1176 `GET_HUB_LAN_IP` (handler `GET_IP_ADDRESS`), 1177
+`GET_OFF_ACTION`, 1239 `GET_AWAY_ACTION`, 1265 `GET_WAN_MODE`, 1268
+`GET_WAN_LINK_STATUS`, 1274 `GET_DEVS_RSSI_LIST`, 61025 `GET_DELAY_PRO_ALARM`.
+
+The parameter query with its second `u32le` changed from 903 to a single id (1158,
+1140, 1235, 1254) or 0 got no parameter reply either, and the subheader dev_type (255, 0, 1 or 16)
+is ignored: each returns the same full dump, with no parameter added. **So the
+parameter dump is the only local read.** The app agrees **[app]**: its P2P commands
+have only the 1103 query as a read and
+only SET shapes for the parameters the dump lacks (1235 as a value, 1254 and 1256 as
+JSON). Those values reach the app through the cloud device list.
+
+Their ids (1157–1159, 1235, 1254, 1256, 1278) are SET commands. Never send one as
+an empty "read": the station may take it as a write.
+
+## The 1700 wrapper: a standalone device's commands **[verified]**
+
+A standalone device takes many commands inside XZYH type `0x06A4` (1700
+`DOOR_BELL_PAYLOAD`, app enum `DOORBELL_SET_PAYLOAD`), GCM, on channel 0: `{"commandType": <sub-command>, "data":
+{…}}`. It answers with a receipt of type `0x06A4` and, for a query, a 1351 notify whose
+`cmd` is the sub-command. Which command a device takes this way comes from the app's
+handler for its model ([thing-models.md](../reference/thing-models.md)). Where the app
+reaches the device over WebRTC ([media.md](media.md#webrtc-or-p2p-declared-eufy-app)) it
+sends these commands over WebRTC too, and the library sends none of the live, pan/tilt,
+preset or zoom ones there (`Station.live_support` and `Station.ptz_support` grade them
+`UNKNOWN`). Verified on a T8170 (firmware 3.3.5.4, reached over P2P):
+
+| sub-command | body `data` | answer |
+|---|---|---|
+| 1000 start live stream | see [media.md](media.md#standalone-device-open-17001000-stop-bare-1004-ping-1139-verified) | the stream |
+| 6034 preset query | `{"value": 0}` | notify `{"cmd": 6034, "payload": {"points": [{"index", "enable", "zoom", "isdefault"} × 10]}}` |
+| 6035 go to preset | `{"value": <slot>}` | receipt; 6203 `{"dstZoom": …}` about 2 s later; the camera stands still within 7 s |
+| 6030 pan/tilt one step | `{"cmd_type": 1, "rotate_type": 1-4, "zoom": 1, "ivalue": -1}` | receipt only; the camera moves one fixed step and holds |
+| 6032 store preset | `{"value": <slot>, "settingstate": 0}` | receipt only; confirm with a 6034 read |
+| 6033 delete preset | `{"value": <slot>}` | receipt only; confirm with a 6034 read |
+| 6097 preset picture | `{"value": <slot>}` | notify `{"cmd": 6097, "payload": {"index", "data"}}`; `data` is the slot's stored JPEG in URL-safe base64, empty for an empty slot |
+
+**Pan/tilt (6030)** is a **step, not a drag**: each send moves the camera one fixed
+amount and it then stands still, so there is no stop command — the app's pad sends one
+6030 per press. `rotate_type` is **1 left, 2 right, 3 up, 4 down**, named as the
+camera turns (the view follows) **[verified, T8170]**, measured by correlating keyframes
+*within one held live stream*: the camera returns to its default preset about 7 s after its last traffic,
+so a turn compared against a freshly opened stream reads back as no movement at all.
+
+**Storing a preset (6032)** is receipt-only and **silently does nothing when the camera
+is full**: a T8170 keeps **at most 5 slots** of the ten indices the 6034 read reports,
+and a store beyond that is receipted exactly like one that worked. Only a 6034 read-back
+distinguishes them; 6033 frees a slot and the next store then takes
+**[verified, T8170]**.
+
+**A preset command sent while the camera is still moving is rejected with receipt
+code 1** — a 6034 read right after a 6032 store got code 1 and the same read succeeded
+seconds later. Code 1 here means "busy", not "bad command", so it is worth re-sending
+**[verified, T8170]**.
+
+**6249 `device_thumbnail_path` is a HomeBase (T8030) command, not a camera one**: it is
+`cmd 1350 / subCmd 6249` (notify `1351/6249`) in the T8030 handler and absent from the
+T8170 and T8160 handlers. A standalone camera's `device_thumbnail_path` is the 10013
+event-count query instead.
+
+**Set the default preset** — the slot the camera returns to on its own when idle — is
+**not** a 1700 command but a **1350** `DeviceMsgBean` (`CMD_TRANSFER`, cmd 6242
+`COMMAND_APP_SET_DEFAULT_POSITION`, on channel 0): `payload {"index": <slot>,
+"settingstate": 0}`. The camera answers a receipt only (no result frame); the new
+default shows up as `isdefault` in a following 6034 read. `settingstate` is 1 to confirm
+a slot the camera first refuses with code −502 (the app's "set anyway?" dialog). The
+app follows the write with a 6035 turn to the slot and a 6097 picture; the library sends
+the turn and re-reads 6034 **[verified, T8170]**. The camera then returns to
+that slot by itself after any manual turn, preset capture or tracking, once it goes idle
+(verified: turned to another preset, it was back at the default after a 90 s sleep).
+
+**Picture zoom** is a **1350** `DeviceMsgBean` too (`CMD_TRANSFER`, cmd 6203
+`COMMAND_DUAL_CAMERA_ZOOM`, the handler's `set_picture_zoom`, on the camera's channel, which
+subheader byte 2 names as well): `payload
+{"x": 0, "y": 0, "w": 0, "h": 0, "offset": false, "orgZoom": 0, "dstZoom": <zoom>}`, the
+centre zoom (`offset` true zooms into the x/y/w/h window instead; not used). `dstZoom` is
+the factor, a float. The camera receipts it and echoes the payload in a 1351 notify
+`{"cmd": 6203, …}` within 0.1 s; the picture follows within 3 s, in a running stream too.
+It also reports its zoom unasked, as notify `{"cmd": 6203, "payload": {"dstZoom": z}}`
+(ECB, channel 2), after each live open and about 2 s after each go-to; `z` 0 and 1 both
+mean 1x **[verified, T8170]**:
+
+- `dstZoom` below 1 gives 1x, 1–12 give the zoom asked for within 10 %, and beyond that
+  the camera stops at about 14x.
+- From 2.5x up the picture is streamed at 2304×1296 instead of 2880×1616; 2x and less
+  keep 2880×1616.
+- The zoom does not last: a go-to sets the slot's own stored zoom, and a reopened view
+  and the idle return are at 1x.
+- The handler's thing description offers it only in single view (6243 = 0).
+- Behind a HomeBase 3 the same command reaches a paired T8170 when subheader byte 2
+  names the camera's channel ([p2p-transport.md](p2p-transport.md#subheader)); the camera
+  echoes it on that channel and zooms as standalone (`dstZoom` 4 → 3.95x, 8 → about
+  7.7x). With byte 2 at 0 the HomeBase answers receipt −108 **[verified, T8170 behind a
+  HomeBase 3]**.
+- A 6030 step with `zoom` 1 turns the camera the same angle at any picture zoom, so the
+  view moves as many times further as the picture is zoomed; the app's pad sends the
+  picture's zoom there for a finer step.
+
+## Garage doors (1700 / 7500) **[declared: app]**
+
+A garage-door camera (the models whose settings file carries `garage`,
+[models-schema.md](../reference/models-schema.md#top-level)) drives up to two doors, the
+app's A and B (the library's 1 and 2). Its handler reads three parameters, the ids the
+`garage` block names (7500, 7501, 7502 on every bundled model):
+
+| parameter | bits |
+|---|---|
+| door state (7500) | 1 door 1 open, 2 door 1 closed, 4 door 2 open, 8 door 2 closed, 16 door 1 unknown, 32 door 2 unknown. The handler reads a door's unknown bit first, then open, then closed; none of them is unknown |
+| motors (7501) | 1 door 1, 2 door 2: a motor is bound |
+| sensors (7502) | 1 door 1, 2 door 2: a sensor is bound; 4 door 1, 8 door 2: calibrated (the app's door card) |
+
+The door command is the [1700 wrapper](#the-1700-wrapper-a-standalone-devices-commands-verified)
+with sub-command 7500 on the camera's channel: `{"commandType": 7500, "data": {"type": t,
+"user_name": <account nickname>, "source": 0, "disable_push": 0, "cmdType": 0}}`, `t` 0
+close door 1, 1 open door 1, 2 close door 2, 3 open door 2, 4 / 5 operate door 1 / 2 (the
+app sends operate when the door's state is unknown: the motor runs whichever way it moves
+the door). The receipt only says the camera took it. The door reports its new state in a
+`0x0547` notify `{"cmd": 7500, "payload": {"door_id": d, "type": <state bits>,
+"notify_tag": …}}` ([events.md](events.md#other-station-initiated-frames)); the app waits
+for that report (up to 300 s), shows the door opening or closing until it arrives, and
+ends the wait on it whatever state it carries, keeping its bits as the door-state
+parameter. The library (`Station.async_open_garage_door`, `async_close_garage_door`)
+waits as long, ends the wait on the commanded door's notify (one naming the other door is
+taken and the wait goes on; one without `door_id` counts for both) and keeps the notify's
+bits as the held parameter 7500: it returns when the report is the asked state and raises
+`DoorNotMovedError` with the reported state otherwise (an operate command waits for a
+known state). A parameter report of the asked state also ends the wait. When the call is
+cancelled after the camera took an open or close, the door reads opening or closing until a
+report of that door or of a new state, at most 300 s (`GARAGE_CONFIRM_TIMEOUT`) after the
+take (then its last report again, as the app's wait ends), and meanwhile the next open or
+close of that door is sent whatever the last report says.
+
+## Result codes
+
+| where | code | meaning |
+|---|---|---|
+| ECB scalar reply | 0, −103, −104, −106, −110 | see [session-crypto.md](session-crypto.md) |
+| JSON reply | `mIntRet` 0 / `msg` `"SUCCESSFUL"` | success |
+| JSON reply | `-6006` | ERROR_NO_SUPPORT (unsupported query verb) |
+| 132-byte receipt | 0 / −108 | taken off the queue / command not handled ([receipt](#command-receipt-verified)). `1051` (`STOP_DOWNLOAD_VIDEO`, app enum `DOWNLOAD_CANCEL`) is −108 **[verified]**. |
+| 132-byte receipt | −204 | the station could not wake the camera (live open) **[verified]** |
+| 1700 receipt, preset commands | 1 | the camera is still moving; the same command succeeds once it stops **[verified, T8170]** |
+| media / download | −104 | INVALID_ACCOUNT: the owner-id gate (`AccountRejectedError`) |
+| (none) | — | silence after an ACK: wrong `account_id`, or a database query missing its paging fields |

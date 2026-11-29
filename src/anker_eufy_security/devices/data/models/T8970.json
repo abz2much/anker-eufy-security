@@ -1,0 +1,170 @@
+{
+ "product_code": "T8970",
+ "schema_version": 3,
+ "settings": {
+  "audio_alert_volume": {
+   "access": "rw",
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Low",
+    "1": "High"
+   },
+   "read": {
+    "map": {
+     "": 0,
+     "0": 0,
+     "5": 1
+    },
+    "param": 1825
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1825,
+    "params": {
+     "volume": {
+      "$map": {
+       "0": 0,
+       "1": 5
+      }
+     }
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1825,
+     "paramValue": {
+      "$map": {
+       "0": "0",
+       "1": "5"
+      }
+     }
+    }
+   }
+  },
+  "battery_low_threshold": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_name": {
+   "access": "rw",
+   "control": "text",
+   "kind": "string",
+   "note": "round trip does not return the written value",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card",
+   "write": {
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
+   }
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1131
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "sensor_is_low_power": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "low_battery",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "card"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "4fe7d96e-98be-43bb-b795-ad4a03fca866_T8970Handle.mix.js",
+  "handler_date": "2026-10-10",
+  "td_version": 48
+ }
+}

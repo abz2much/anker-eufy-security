@@ -1,0 +1,513 @@
+{
+ "product_code": "T6010",
+ "schema_version": 3,
+ "settings": {
+  "change_wifi_is_support": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_cleaning_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_custody_time": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61410
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_disinfection_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_disinfection_time": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61407
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_dry_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_dry_time": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61409
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_existing_filter_screen": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_fault_status": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_filter_detection_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61421
+   },
+   "role": "status",
+   "section": "detection",
+   "shown": "page"
+  },
+  "device_filter_element_status": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Present",
+    "1": "Not present",
+    "2": "Illegal"
+   },
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61416
+   },
+   "role": "diagnostic",
+   "section": "other",
+   "values": [
+    0,
+    1,
+    2
+   ]
+  },
+  "device_filter_element_total_count": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_filter_element_used_count": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": null,
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_filter_last_time": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "other"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_model": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_mute_switch": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "page": "BottleWasherSettingScreen",
+   "read": null,
+   "role": "setting",
+   "section": "audio",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_notification_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 61415
+   },
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
+  "device_running_status": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61413
+   },
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_silent_ota_switch": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 6287
+   },
+   "role": "setting",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1131
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_storage_switch": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "page": "BottleWasherSettingScreen",
+   "read": null,
+   "role": "setting",
+   "section": "storage",
+   "shown": "page"
+  },
+  "device_temperature_format_set": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "0": "Celsius",
+    "1": "Fahrenheit"
+   },
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ]
+  },
+  "device_wash_remaining_time": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61411
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_wash_temperature": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61412
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_wash_total_time": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61414
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_wifi_name": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 6200
+   },
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_wifi_signal_strength": {
+   "access": "ro",
+   "default": "-55",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "device_work_mode": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61405
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "device_work_status": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "page": "BottleWasherHomeScreen",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61403
+   },
+   "role": "status",
+   "section": "other",
+   "shown": "page"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "firmware_sub_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "firmware_sub_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "hide_share_device_feature": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "hide_share_your_thoughts": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "ip_address": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "is_support_ble": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "is_support_mqtt": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "is_support_silent_ota_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "mac_address": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "sdk_model_config": {
+   "access": "ro",
+   "default": "{\"ble\":{\"uuid\":{\"write\":\"8c850002-0302-41c5-b46e-cf057c562025\",\"read\":\"\",\"service\":\"8c850001-0302-41c5-b46e-cf057c562025\",\"notify\":\"8c850003-0302-41c5-b46e-cf057c562025\"},\"bleOnline\":true,\"syncHeartBeat\":true}}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "structured": true
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "5b55759b-7f5d-4f59-9f21-29b22c983a20_T6010Handle.mix.js",
+  "handler_date": "2026-09-20",
+  "td_version": 105
+ }
+}

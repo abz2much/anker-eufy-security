@@ -1,0 +1,1136 @@
+{
+ "product_code": "T8025",
+ "schema_version": 3,
+ "sd_status_groups": {
+  "codes": {
+   "0": 0,
+   "1": 10,
+   "10": 10,
+   "11": 6,
+   "12": 10,
+   "13": 12,
+   "14": 9,
+   "15": 11,
+   "16": 9,
+   "17": 9,
+   "18": 12,
+   "19": 10,
+   "2": 8,
+   "20": 10,
+   "21": 12,
+   "22": 4,
+   "23": 9,
+   "25": 0,
+   "26": 10,
+   "29": 18,
+   "3": 8,
+   "30": 0,
+   "31": 2,
+   "4": 2,
+   "5": 7,
+   "6": 7,
+   "7": 9,
+   "8": 13,
+   "9": 10
+  },
+  "default": 1,
+  "from": "answer"
+ },
+ "settings": {
+  "4g_signal_strenght_level": {
+   "access": "ro",
+   "default": 60,
+   "kind": "range",
+   "max": 120,
+   "min": 10,
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "step": 1
+  },
+  "ai_empower": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "note": "handler ignores the value",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1299
+   },
+   "role": "setting",
+   "section": "detection",
+   "shown": "card",
+   "structured": true
+  },
+  "alarm_tones_mode": {
+   "access": "rw",
+   "control": "select",
+   "kind": "enum",
+   "labels": {
+    "1": "Alarm Tone1",
+    "2": "Alarm Tone2"
+   },
+   "read": {
+    "map": null,
+    "param": 1281
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "values": [
+    1,
+    2
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1281,
+    "params": {
+     "type": "$v"
+    },
+    "update": {
+     "cmd": 1281,
+     "needUpdate": true,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "alarm_volume_value": {
+   "access": "rw",
+   "control": "slider",
+   "default": 16,
+   "kind": "range",
+   "max": 26,
+   "min": 1,
+   "read": {
+    "map": null,
+    "param": 1235
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "step": 1,
+   "write": {
+    "cmd": 1235,
+    "params": {
+     "volume": "$v"
+    },
+    "update": {
+     "cmd": 1235,
+     "needUpdate": true,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "arming_cust_mode_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1256
+   },
+   "role": "setting",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_home_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1157
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_keypad_set_cus_model": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler ignores the value",
+   "page": "CUSButton",
+   "read": null,
+   "role": "setting",
+   "section": "modes",
+   "shown": "page"
+  },
+  "arming_modedetail_alarm_rules": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_modedetail_devices_rules": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_schedule_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1254
+   },
+   "role": "setting",
+   "section": "modes",
+   "structured": true
+  },
+  "arming_selected_mode": {
+   "access": "rw",
+   "control": "slider",
+   "default": 2,
+   "kind": "range",
+   "max": 100,
+   "min": -1,
+   "read": null,
+   "role": "setting",
+   "section": "modes",
+   "shown": "card",
+   "step": 1,
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1224,
+    "params": "$v",
+    "update": {
+     "needUpdate": true,
+     "cmd": 1224,
+     "paramValue": null
+    }
+   }
+  },
+  "arming_support_arm_delay": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_support_arming": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "modes",
+   "shown": "card"
+  },
+  "arming_support_custom_mode": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_support_geofence": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_support_off_mode": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_support_query_working_mode": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_support_show_user_name": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "arming_working_mode": {
+   "access": "ro",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1151
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page"
+  },
+  "automation_config": {
+   "access": "ro",
+   "default": "{\"trigger\":[3,4],\"action\":[]}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes",
+   "structured": true
+  },
+  "battery_healthy": {
+   "access": "ro",
+   "kind": "other",
+   "page": "PowerManager",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "page"
+  },
+  "battery_residue_time": {
+   "access": "ro",
+   "kind": "other",
+   "page": "PowerManager",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "page"
+  },
+  "database_synchronize": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler ignores the value",
+   "read": null,
+   "role": "setting",
+   "section": "storage"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_cross_cam_assistance_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": null,
+    "param": 1069
+   },
+   "role": "setting",
+   "section": "detection",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1069,
+    "params": {
+     "value": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1069,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "device_cross_cam_group": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1073
+   },
+   "role": "diagnostic",
+   "section": "detection",
+   "structured": true
+  },
+  "device_cross_cam_interval": {
+   "access": "rw",
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "2 min",
+    "1": "3 min",
+    "2": "4 min",
+    "3": "5 min",
+    "4": "10 min",
+    "5": "15 min",
+    "6": "30 min"
+   },
+   "read": {
+    "map": {
+     "120": 0,
+     "180": 1,
+     "1800": 6,
+     "240": 2,
+     "300": 3,
+     "600": 4,
+     "900": 5
+    },
+    "param": 1070
+   },
+   "role": "setting",
+   "section": "detection",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1070,
+    "params": {
+     "value": {
+      "$map": {
+       "0": 120,
+       "1": 180,
+       "2": 240,
+       "3": 300,
+       "4": 600,
+       "5": 900,
+       "6": 1800
+      }
+     }
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1070,
+     "paramValue": {
+      "$map": {
+       "0": 120,
+       "1": 180,
+       "2": 240,
+       "3": 300,
+       "4": 600,
+       "5": 900,
+       "6": 1800
+      }
+     }
+    }
+   }
+  },
+  "device_cross_cam_list": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1072
+   },
+   "role": "diagnostic",
+   "section": "detection",
+   "structured": true
+  },
+  "device_cross_cam_tracking_swtich": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": null,
+    "param": 1065
+   },
+   "role": "setting",
+   "section": "detection",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1065,
+    "params": {
+     "value": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1065,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "device_has_buzzer": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "alarm"
+  },
+  "device_is_battery_device": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "page"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_linkage_mode": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler rejects the probed values",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "shown": "page",
+   "structured": true
+  },
+  "device_model": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "cmd": 1216,
+       "params": {
+        "deviceName": "$v"
+       },
+       "update": {
+        "needUpdate": true,
+        "cmd": 1216,
+        "paramValue": "$v"
+       },
+       "payloadFrom": "mapOf",
+       "sendRequestUrl": "app/devicemanage/update_device_info"
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "text",
+   "kind": "string",
+   "note": "round trip does not return the written value",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card",
+   "write": {
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
+   }
+  },
+  "device_p2p_did": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_silent_ota_switch": {
+   "access": "rw",
+   "control": "switch",
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 6287
+   },
+   "role": "setting",
+   "section": "system",
+   "shown": "page",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 6287,
+    "params": {
+     "enable": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6287,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "device_status": {
+   "access": "ro",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1140
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_storage_medium": {
+   "access": "ro",
+   "default": "[0,2]",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "storage",
+   "structured": true
+  },
+  "device_storage_type": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Local",
+    "1": "Cloud",
+    "2": "NAS"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0,
+    1,
+    2
+   ],
+   "variants": [
+    {
+     "id": "device_storage_type__v1",
+     "key": "device_storage_type__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "^(?i)(JP).*$"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "device_storage_type__v1": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Local",
+    "2": "NAS"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0,
+    2
+   ],
+   "variant_of": "device_storage_type"
+  },
+  "device_wifi_signal_strength": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1266
+   },
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "encrypt_playback_version": {
+   "access": "ro",
+   "default": "2",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "recording"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "firmware_sub_version": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "get_device_old_p2p_did": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "note": "handler ignores the value",
+   "read": null,
+   "role": "setting",
+   "section": "network"
+  },
+  "hb_keypad_is_password_set": {
+   "access": "ro",
+   "kind": "bool",
+   "note": "status the eufy app only reads",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 1670
+   },
+   "role": "status",
+   "section": "modes",
+   "shown": "page"
+  },
+  "homekit_device_connect_homekit_status": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "ip_address": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "is_connect_webrtc": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "is_connect_webrtc_sub_device_list": {
+   "access": "ro",
+   "default": "[\"T8223\",\"T8224\",\"T8215\"]",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "structured": true,
+   "variants": [
+    {
+     "id": "is_connect_webrtc_sub_device_list__v1",
+     "key": "is_connect_webrtc_sub_device_list__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": ">=",
+        "type": "sdk_version",
+        "value": "2.2.4.0"
+       },
+       {
+        "qualifier": ">=",
+        "type": "device_version",
+        "value": "4.0.8.3"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "is_connect_webrtc_sub_device_list__v1": {
+   "access": "ro",
+   "default": "[\"T8223\",\"T8224\",\"T8215\",\"T8L60\",\"T85M1\",\"T8532\",\"T8404\",\"T8180\",\"T8217\"]",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "structured": true,
+   "variant_of": "is_connect_webrtc_sub_device_list"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1133
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "is_support_familiar_face": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "detection"
+  },
+  "is_support_silent_ota_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "mac_address": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "notification_alarm_delay_value": {
+   "access": "rw",
+   "control": "switch",
+   "kind": "bool",
+   "read": {
+    "map": null,
+    "param": 1282
+   },
+   "role": "setting",
+   "section": "modes",
+   "shown": "page",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1282,
+    "params": {
+     "notify_alarm_delay": "$v:int"
+    },
+    "update": {
+     "cmd": 1282,
+     "needUpdate": true,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "notification_ignore_switch": {
+   "access": "rw",
+   "bit": 256,
+   "control": "switch",
+   "kind": "bool",
+   "read": {
+    "map": null,
+    "param": 1283
+   },
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1283,
+    "params": {
+     "arm_push_mode": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1283,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "ordered_trigger_actions": {
+   "access": "ro",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes"
+  },
+  "power_source_mode": {
+   "access": "ro",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 2111
+   },
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "prompt_volume_value": {
+   "access": "rw",
+   "control": "slider",
+   "default": 16,
+   "kind": "range",
+   "max": 26,
+   "min": 1,
+   "read": {
+    "map": null,
+    "param": 1292
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "step": 1,
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1292,
+    "params": {
+     "value": "$v"
+    },
+    "update": {
+     "cmd": 1292,
+     "needUpdate": true,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "query_event_list_cmd": {
+   "access": "ro",
+   "default": "10011",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "sd_card_max_capacity": {
+   "access": "ro",
+   "default": "1000",
+   "kind": "other",
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "page"
+  },
+  "sd_card_repair_status": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "storage"
+  },
+  "setting_current_connection_type": {
+   "access": "ro",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1265
+   },
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "setting_model_config": {
+   "access": "ro",
+   "default": "{\"config\":{\"hb_migration_supported_list\":{\"T8010\":{\"T8134\":\"3.3.2.1\",\"T8224\":\"3.4.5.8\",\"T8170\":\"3.2.5.3\",\"T8223\":\"3.3.5.8\",\"T8160P0\":\"3.4.2.8\",\"T8160P1\":\"3.4.2.8\",\"T8160P2\":\"3.4.2.8\",\"T8160T2\":\"3.4.2.8\",\"T8160T1\":\"3.4.2.8\",\"T8160T3\":\"1.6.1.3\",\"T8144\":\"1.0.3.4\"},\"T8030\":{\"T8134\":\"3.3.2.1\",\"T8170\":\"3.2.5.3\",\"T8425\":\"1.6.0.6\",\"T8162\":\"3.1.2.2\",\"T8160P0\":\"3.4.2.8\",\"T8160P1\":\"3.4.2.8\",\"T8160P2\":\"3.4.2.8\",\"T8160T2\":\"3.4.2.8\",\"T8160T1\":\"3.4.2.8\",\"T8160T3\":\"1.6.1.3\",\"T8144\":\"1.0.3.4\"}}}}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "structured": true
+  },
+  "switching_notification": {
+   "access": "rw",
+   "control": "toggles",
+   "flags": {
+    "0": 64,
+    "1": 16,
+    "2": 32,
+    "3": 128
+   },
+   "kind": "flags",
+   "labels": {
+    "0": "Switch modes by schedule",
+    "1": "Switch modes from app",
+    "2": "Switch modes by Geofencing",
+    "3": "Switch modes from Keypad"
+   },
+   "read": {
+    "map": null,
+    "param": 1283
+   },
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1283,
+    "params": {
+     "arm_push_mode": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1283,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "time_format_set": {
+   "access": "rw",
+   "control": "select",
+   "default": 1,
+   "kind": "enum",
+   "labels": {
+    "0": "12-hour",
+    "1": "24-hour"
+   },
+   "read": {
+    "map": null,
+    "param": 1253
+   },
+   "role": "setting",
+   "section": "system",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1253,
+    "params": {
+     "timeSystem": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1253,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "timezone_set": {
+   "access": "rw",
+   "control": "select",
+   "domain": "timezone",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "param": 1215
+   },
+   "role": "setting",
+   "section": "system",
+   "shown": "page",
+   "write": {
+    "cmd": 1215,
+    "params": {
+     "value": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1215,
+     "paramValue": "$v"
+    }
+   }
+  },
+  "working_mode_value": {
+   "access": "rw",
+   "advanced": true,
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Standard",
+    "1": "Performance (beta)"
+   },
+   "note": "switching to Standard reduces the HomeBase's Wi-Fi range",
+   "read": {
+    "map": {
+     "": 0,
+     "EU": 0,
+     "US": 1
+    },
+    "param": 1296
+   },
+   "role": "setting",
+   "section": "system",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1296,
+    "params": {
+     "countrycode": {
+      "$map": {
+       "0": "EU",
+       "1": "US"
+      }
+     }
+    },
+    "update": {
+     "cmd": 1296,
+     "needUpdate": true,
+     "paramValue": {
+      "$map": {
+       "0": "EU",
+       "1": "US"
+      }
+     }
+    }
+   }
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T8025Handle.mix.js",
+  "handler_date": "2026-07-24",
+  "td_version": 124
+ }
+}

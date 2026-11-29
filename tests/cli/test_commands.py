@@ -1,0 +1,922 @@
+"""Commands run end to end: parsed arguments → library → rendered output.
+
+The cloud is replaced by a stub; the station is the loopback ``FakeStation``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any, ClassVar, cast
+from unittest.mock import Mock
+
+import pytest
+
+from anker_eufy_security import client as client_module
+from anker_eufy_security import network as network_module
+from anker_eufy_security.cli import commands
+from anker_eufy_security.cli.commands import Context, date_window, select_station
+from anker_eufy_security.cli.config import UsageError, parse_args
+from anker_eufy_security.cloud.api import CipherKeys, EufyCloudApi
+from anker_eufy_security.cloud.models import CloudDevice, CloudInvite
+from anker_eufy_security.devices import model_settings
+from anker_eufy_security.exceptions import LoginChallengeError
+from anker_eufy_security.models import GuardMode
+from anker_eufy_security.network import LanPath
+from anker_eufy_security.p2p import pppp
+from anker_eufy_security.p2p import session as session_module
+from anker_eufy_security.p2p.pppp import DISCOVERY_PORT
+from anker_eufy_security.push import fcm as fcm_module
+from anker_eufy_security.station import Station
+from anker_eufy_security.testing import SYNTHETIC
+from anker_eufy_security.testing.cloud import range_property, thing_description
+from anker_eufy_security.testing.station import MEDIA_AUDIO, MEDIA_KEYFRAME, FakeStation
+
+CURRENT: dict[str, FakeStation] = {}
+
+
+class StubCloud:
+    challenge: ClassVar[LoginChallengeError | None] = None
+    replaced: ClassVar[bool] = False
+
+    emails: ClassVar[list[str]] = []
+    device_refreshes: ClassVar[list[bool]] = []
+    rescans: ClassVar[list[bool]] = []
+    invites: ClassVar[list[CloudInvite]] = []
+    accepted: ClassVar[list[tuple[CloudInvite, str | None]]] = []
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self.user_name = "user"
+        self.logins: list[dict[str, Any]] = []
+        self.scanned_codes: list[list[str]] = []
+        self.session_replaced = StubCloud.replaced
+        self.device_list_source = "fetched"
+        StubCloud.emails.append(args[2])
+
+    async def async_login(self, **kwargs: Any) -> None:
+        self.logins.append(kwargs)
+        if StubCloud.challenge is not None and not kwargs.get("verify_code"):
+            raise StubCloud.challenge
+
+    async def async_get_devices(
+        self, *, refresh: bool = False, rescan_regions: bool = False
+    ) -> list[CloudDevice]:
+        StubCloud.device_refreshes.append(refresh)
+        StubCloud.rescans.append(rescan_regions)
+        return [
+            CloudDevice(
+                device_sn=SYNTHETIC.station_sn,
+                device_type=18,
+                name="Home Base",
+                p2p_did=SYNTHETIC.did,
+                local_ip="127.0.0.1",
+            ),
+            CloudDevice(
+                device_sn=SYNTHETIC.camera_sn,
+                device_type=19,
+                name="Front",
+                station_sn=SYNTHETIC.station_sn,
+                channel=0,
+            ),
+        ]
+
+    async def async_get_station_owner_id(self, station_sn: str, *, refresh: bool = False) -> str:
+        return SYNTHETIC.account_id
+
+    def regions_with_session(self) -> list[str]:
+        return ["eu"]
+
+    async def async_list_invites(self, region: str, *, login: bool = True) -> list[CloudInvite]:
+        return list(StubCloud.invites)
+
+    async def async_accept_invite(
+        self, invite: CloudInvite, *, code: str | None = None, login: bool = True
+    ) -> None:
+        StubCloud.accepted.append((invite, code))
+
+    async def async_get_cipher_keys(
+        self, station_sn: str, cipher_id: int = 40, *, refresh: bool = False
+    ) -> CipherKeys:
+        return CipherKeys(CURRENT["station"].ecc_private_key_hex, None)
+
+    async def async_get_thing_descriptions(
+        self, product_codes: Sequence[str]
+    ) -> list[Mapping[str, Any]]:
+        """The model scan's request: answered with no thing descriptions."""
+        self.scanned_codes.append(list(product_codes))
+        return []
+
+
+class StubPush:
+    def __init__(self, *args: Any, **kwargs: Any) -> None: ...
+
+    async def async_start(self) -> None: ...
+
+    async def async_stop(self) -> None: ...
+
+
+@pytest.fixture
+async def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> AsyncIterator[FakeStation]:
+    station = FakeStation()
+    station.params[255][1224] = "63"
+    await station.start()
+    CURRENT["station"] = station
+    StubCloud.challenge = None
+    StubCloud.invites = []
+    StubCloud.accepted = []
+    StubCloud.device_refreshes = []
+    StubCloud.rescans = []
+    monkeypatch.setattr(client_module, "EufyCloudApi", StubCloud)
+    monkeypatch.setattr(fcm_module, "PushListener", StubPush)
+    # The CLI passes the host only: bind every session and the LAN probe to the
+    # fake's discovery port.
+    monkeypatch.setattr(client_module, "EufySecurity", _bound_client(station.discovery_port))
+    monkeypatch.setenv("EUFY_PASSWORD", "pw")
+    yield station
+    station.stop()
+
+
+def _bound_client(port: int) -> type[client_module.EufySecurity]:
+    discovery_port = port
+
+    class Bound(client_module.EufySecurity):
+        async def async_probe_lan(
+            self, *, timeout: float | None = None, port: int = DISCOVERY_PORT
+        ) -> list[LanPath]:
+            return await super().async_probe_lan(timeout=0.5, port=discovery_port)
+
+        async def async_discover(
+            self, *, refresh: bool = False, rescan_regions: bool = False
+        ) -> list[Station]:
+            stations = await super().async_discover(refresh=refresh, rescan_regions=rescan_regions)
+            for st in stations:
+                st.session._port = port
+            return stations
+
+    return Bound
+
+
+async def run(argv: list[str], tmp_path: Any, prompt: Callable[[str], str] | None = None) -> int:
+    args = parse_args(
+        [*argv[:0], "--email", SYNTHETIC.email, "--store", str(tmp_path / "cache.json"), *argv]
+    )
+    # XDG_CONFIG_HOME keeps every default path inside tmp_path.
+    env = {"EUFY_PASSWORD": "pw", "XDG_CONFIG_HOME": str(tmp_path)}
+    async with Context(args, env=env, prompt=prompt or input) as ctx:
+        return await commands.COMMANDS[args.command](ctx)
+
+
+async def test_status_human_json_raw(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await run(["--host", "127.0.0.1", "status"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "Guard mode:  Disarmed" in out
+    assert '"Front"' in out
+    assert "battery 87%" in out
+    assert SYNTHETIC.station_sn in out  # full serials unless --redact-serials
+
+    assert await run(["--host", "127.0.0.1", "status", "--json"], tmp_path) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["serial"] == SYNTHETIC.station_sn
+    assert data["guard_mode"] == "disarmed"
+
+    assert await run(["--host", "127.0.0.1", "status", "--raw"], tmp_path) == 0
+    assert "SET_ARMING" in capsys.readouterr().out
+
+
+async def test_status_received_prints_every_key_of_the_dump(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake.dump_extra = {"future_list": [1]}
+    assert await run(["--host", "127.0.0.1", "status", "--received"], tmp_path) == 0
+    objects = json.loads(capsys.readouterr().out)
+    station_block = next(o for o in objects if "future_list" in o)
+    assert station_block["future_list"] == [1]
+    assert any(p["param_type"] == 1224 for p in station_block["params"])
+
+
+class ListedCloud(StubCloud):
+    """The stub cloud with the camera on an unbundled product code the cloud describes."""
+
+    async def async_get_devices(
+        self, *, refresh: bool = False, rescan_regions: bool = False
+    ) -> list[CloudDevice]:
+        devices = await super().async_get_devices(refresh=refresh, rescan_regions=rescan_regions)
+        return [
+            replace(d, raw={"device_new_pn": "T9999"}) if d.device_sn == SYNTHETIC.camera_sn else d
+            for d in devices
+        ]
+
+    async def async_get_thing_descriptions(self, product_codes: Sequence[str]) -> list[Any]:
+        return [thing_description("T9999", [range_property("record_time", 10, 120)])]
+
+
+async def test_status_names_a_model_listed_read_only_from_the_cloud(
+    fake: FakeStation,
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(client_module, "EufyCloudApi", ListedCloud)
+    assert await run(["--host", "127.0.0.1", "status"], tmp_path) == 0
+    assert "  T9999: not in bundled data: settings listed read-only" in capsys.readouterr().out
+
+
+async def test_guard_get_and_set(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await run(["--host", "127.0.0.1", "guard", "get"], tmp_path) == 0
+    assert "Guard mode: Disarmed" in capsys.readouterr().out
+    assert await run(["--host", "127.0.0.1", "guard", "set", "home"], tmp_path) == 0
+    assert "Guard mode set: Home" in capsys.readouterr().out
+    assert fake.guard_mode == GuardMode.HOME
+
+
+@pytest.mark.parametrize(
+    ("target", "shown"),
+    [(["--device", SYNTHETIC.camera_sn], SYNTHETIC.camera_sn), (["--channel", "0"], "channel 0")],
+)
+async def test_set_writes_a_device_setting_and_shows_its_label(
+    fake: FakeStation,
+    tmp_path: Any,
+    capsys: pytest.CaptureFixture[str],
+    target: list[str],
+    shown: str,
+) -> None:
+    argv = ["--host", "127.0.0.1", "set", "watermark_set", "2", *target]
+    assert await run(argv, tmp_path) == 0
+    out = capsys.readouterr().out
+    assert f"watermark_set = Timestamp and logo on {shown}: applied" in out
+    assert fake.ecb_received[-1] == (1214, 0, 2)
+
+
+async def test_set_shows_an_object_value_as_its_json_text(
+    fake: FakeStation,
+    tmp_path: Any,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    light = model_settings._build(
+        "T0000",
+        "light_setting",
+        {
+            "kind": "object",
+            "access": "rw",
+            "control": "object",
+            "section": "picture",
+            "role": "setting",
+            "structured": True,
+            "read": None,
+            "write": {"cmd": 1350, "subCmd": 1422, "params": "$v:json"},
+        },
+    )
+    monkeypatch.setattr(Station, "setting", lambda *_a, **_k: light)
+    value = '{"enable":1,"name":"ä"}'
+    argv = ["--host", "127.0.0.1", "set", "light_setting", value, "--channel", "0"]
+    assert await run(argv, tmp_path) == 0
+    out = capsys.readouterr().out
+    assert 'light_setting = {"enable": 1, "name": "ä"} on channel 0:' in out
+
+
+async def test_set_without_a_target_addresses_the_station(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for extra, target in (([], "the station"), (["--channel", "255"], "channel 255")):
+        argv = ["--host", "127.0.0.1", "set", "time_format_set", "1", *extra]
+        assert await run(argv, tmp_path) == 0
+        assert f"time_format_set = 24-hour on {target}: applied" in capsys.readouterr().out
+        assert fake.ecb_received[-1] == (1253, 255, 1)
+
+
+@pytest.mark.parametrize("channel", ["51", "-1"])
+async def test_set_refuses_a_channel_no_station_has_before_login(
+    fake: FakeStation, tmp_path: Any, channel: str
+) -> None:
+    StubCloud.emails.clear()
+    with pytest.raises(UsageError, match="--channel must be 0-50 or 255"):
+        await run(
+            ["--host", "127.0.0.1", "set", "watermark_set", "2", "--channel", channel], tmp_path
+        )
+    assert StubCloud.emails == []  # no account was built, so no login
+    assert fake.conn_inits == 0
+
+
+@pytest.mark.parametrize(
+    ("argv", "match"),
+    [
+        (["set", "watermark_set", "7", "--channel", "0"], r"7 is not one of \[0, 1, 2\]"),
+        (["set", "watermark_set", "big", "--channel", "0"], "not one of"),
+        (["set", "not_a_key", "1", "--channel", "0"], "unknown setting"),
+        (["set", "watermark_set", "1"], "unknown setting"),  # the station (T8030) has none
+        (["set", "watermark_set", "1", "--channel", "1"], "no paired device on channel 1"),
+        (["set", "device_name", "Porch", "--channel", "0"], "not writable: .*cloud request"),
+    ],
+)
+async def test_set_is_validated_on_the_device_and_sends_nothing(
+    fake: FakeStation, tmp_path: Any, argv: list[str], match: str
+) -> None:
+    with pytest.raises(UsageError, match=match):
+        await run(["--host", "127.0.0.1", *argv], tmp_path)
+    assert fake.received == []
+    assert fake.ecb_received == []
+
+
+@pytest.mark.parametrize(
+    ("block", "argv", "shown"),
+    [
+        (
+            {1246: "2"},
+            ["power_manager_mode", "--device", SYNTHETIC.camera_sn],
+            "3 (Custom recording)",
+        ),
+        ({1167: "30"}, ["alarm_delay_away", "--channel", "0"], "30 s"),
+        ({1251: "0"}, ["motion_stop_end_early", "--channel", "0"], "true"),
+        ({}, ["power_manager_mode", "--channel", "0"], "unknown"),
+    ],
+)
+async def test_get_prints_the_decoded_value_with_label_and_unit(
+    fake: FakeStation,
+    tmp_path: Any,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    block: dict[int, str],
+    argv: list[str],
+    shown: str,
+) -> None:
+    fake.params[0].update(block)
+    assert await run(["--host", "127.0.0.1", "get", *argv], tmp_path) == 0
+    assert capsys.readouterr().out.strip() == f"{argv[0]} = {shown}"
+
+
+async def test_get_reads_the_station_without_a_target(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake.params[255][1253] = "1"
+    assert await run(["--host", "127.0.0.1", "get", "time_format_set"], tmp_path) == 0
+    assert capsys.readouterr().out.strip().startswith("time_format_set = 1")
+
+
+@pytest.mark.parametrize(
+    ("argv", "match"),
+    [
+        (["get", "not_a_key", "--channel", "0"], r"unknown setting .*settings --model"),
+        (["get", "watermark_set", "--channel", "1"], "no paired device on channel 1"),
+    ],
+)
+async def test_get_refuses_an_unknown_key_or_target(
+    fake: FakeStation, tmp_path: Any, argv: list[str], match: str
+) -> None:
+    with pytest.raises(UsageError, match=match):
+        await run(["--host", "127.0.0.1", *argv], tmp_path)
+
+
+async def test_email_comes_from_the_cache_and_no_password_is_asked(
+    fake: FakeStation, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def never(_question: str) -> str:
+        raise AssertionError("the password must not be prompted for while a session is cached")
+
+    monkeypatch.delenv("EUFY_PASSWORD")
+    store = str(tmp_path / "cache.json")
+    with pytest.raises(UsageError, match="no account e-mail"):
+        await run_bare(["--store", store, "devices"], secret_prompt=never)
+
+    assert await run(["devices"], tmp_path) == 0  # remembers the account
+    StubCloud.emails.clear()
+    assert await run_bare(["--store", store, "devices"], secret_prompt=never) == 0
+    assert StubCloud.emails == [SYNTHETIC.email]
+
+
+async def run_bare(argv: list[str], *, secret_prompt: Callable[[str], str]) -> int:
+    """Like :func:`run` but with no e-mail or password from the command line or env."""
+    args = parse_args(argv)
+    async with Context(args, env={}, secret_prompt=secret_prompt) as ctx:
+        return await commands.COMMANDS[args.command](ctx)
+
+
+def _record_cloud_options(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Make each account's real cloud client record the options it is built with."""
+    seen: dict[str, Any] = {}
+
+    class Recording(EufyCloudApi):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            seen.update(kwargs)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(client_module, "EufyCloudApi", Recording)
+    return seen
+
+
+async def _open_account(tmp_path: Path, options: list[str]) -> None:
+    args = parse_args(
+        ["--email", SYNTHETIC.email, "--store", str(tmp_path / "cache.json"), *options, "devices"]
+    )
+    async with Context(args, env={}) as ctx:
+        await commands.open_account(ctx)
+
+
+@pytest.mark.parametrize(
+    ("country", "codes"),
+    [("EE,CH", ["EE", "CH"]), (" ee , ch ,", ["ee", "ch"]), ("", [])],
+)
+async def test_country_is_split_on_commas_and_region_passed_through(
+    country: str, codes: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = _record_cloud_options(monkeypatch)
+    await _open_account(tmp_path, ["--country", country, "--region", "us"])
+    assert seen["country"] == codes
+    assert seen["region"] == "us"
+
+
+async def test_a_bad_country_is_a_usage_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _record_cloud_options(monkeypatch)
+    with pytest.raises(UsageError, match="XYZ"):
+        await _open_account(tmp_path, ["--country", "XYZ"])
+
+
+async def test_status_reads_the_cached_device_list_then_devices_refreshes_it(
+    fake: FakeStation, tmp_path: Any
+) -> None:
+    args = ["--host", "127.0.0.1", "--station", "Home Base", "status"]
+    assert await run(args, tmp_path) == 0
+    # a normal command trusts the cache (--host adds a probe that reads it too)
+    assert StubCloud.device_refreshes
+    assert not any(StubCloud.device_refreshes)
+    StubCloud.device_refreshes = []
+    assert await run(["devices"], tmp_path) == 0
+    assert StubCloud.device_refreshes == [True]  # `devices` forces a fresh fetch
+    assert StubCloud.rescans[-1] is False
+    assert await run(["devices", "--rescan-regions"], tmp_path) == 0
+    assert StubCloud.rescans[-1] is True
+
+
+async def test_invites_lists_then_accepts_one_asking_for_its_code(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home = CloudInvite(kind="house", region="eu", invite_id=7, house_id="h-9", house_name="Lake")
+    device = CloudInvite(
+        kind="device",
+        region="eu",
+        invite_id=7,
+        device_sn=SYNTHETIC.camera_sn,
+        inviter="Kim",
+        encrypted_data="sealed",
+    )
+    StubCloud.invites = [home, device]
+    assert await run(["invites"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "H7" in out
+    assert "D7" in out
+    asked: list[str] = []
+
+    def answer(question: str) -> str:
+        asked.append(question)
+        return " 482913 "
+
+    assert await run(["invites", "accept", "d7"], tmp_path, prompt=answer) == 0
+    assert StubCloud.accepted == [(device, "482913")]
+    assert len(asked) == 1
+    assert await run(["invites", "accept", "D7", "--code", "111222"], tmp_path, prompt=answer) == 0
+    assert StubCloud.accepted[1:] == [(device, "111222")]
+    assert len(asked) == 1  # --code answers without a prompt
+    assert await run(["invites", "accept", "H7"], tmp_path, prompt=answer) == 0
+    assert StubCloud.accepted[2:] == [(home, None)]
+    assert len(asked) == 1  # a home invitation without a code asks for none
+    with pytest.raises(UsageError, match="no single pending invitation D8"):
+        await run(["invites", "accept", "D8"], tmp_path)
+    assert await run(["invites", "accept", "H7", "--code", "1"], tmp_path) == 0
+    assert "needs no code; --code ignored" in capsys.readouterr().err
+    assert StubCloud.accepted[3:] == [(home, None)]
+
+
+async def test_invites_name_a_region_when_two_list_the_same_id(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    eu, us = (
+        CloudInvite(kind="device", region=r, invite_id=3, device_sn=SYNTHETIC.camera_sn)
+        for r in ("eu", "us")
+    )
+    StubCloud.invites = [eu, us]
+    assert await run(["--redact-serials", "invites"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "D3@eu" in out
+    assert "D3@us" in out
+    assert SYNTHETIC.camera_sn not in out
+    with pytest.raises(UsageError, match=r"choices: D3@eu, D3@us"):
+        await run(["invites", "accept", "D3"], tmp_path)
+    assert await run(["invites", "accept", "d3@US"], tmp_path) == 0
+    assert StubCloud.accepted == [(us, None)]
+    assert "Accepted invitation D3@us;" in capsys.readouterr().out
+    StubCloud.invites = [eu]  # a qualified id still names its row once it is unique
+    assert await run(["invites", "accept", "D3@eu"], tmp_path) == 0
+    assert StubCloud.accepted[1:] == [(eu, None)]
+    assert "Accepted invitation D3;" in capsys.readouterr().out
+    with pytest.raises(UsageError, match=r"no single pending invitation D3@us \(choices: D3\)"):
+        await run(["invites", "accept", "D3@us"], tmp_path)
+    StubCloud.invites = [us, us]  # one region listing an id twice: refused, not guessed
+    with pytest.raises(UsageError, match="D3@us is listed more than once"):
+        await run(["invites", "accept", "D3@us"], tmp_path)
+    assert len(StubCloud.accepted) == 2
+
+
+async def test_invites_log_in_first(fake: FakeStation, tmp_path: Any) -> None:
+    """A host without a session gets one (and its challenge), not an empty list."""
+    StubCloud.challenge = LoginChallengeError("verify_code", login_id="L1")
+    with pytest.raises(LoginChallengeError):
+        await run(["invites"], tmp_path)
+
+
+async def test_select_refreshing_refetches_once_when_a_named_station_is_not_cached() -> None:
+    """A station added since the cache was written is found after one refresh; an
+    ambiguous or absent name is not retried (a refresh cannot disambiguate it)."""
+    home = Station(
+        CloudDevice(
+            device_sn=SYNTHETIC.station_sn, device_type=18, name="Home Base", p2p_did=SYNTHETIC.did
+        ),
+        session=Mock(),
+    )
+    garage = Station(
+        CloudDevice(
+            device_sn="T8030P0000009999", device_type=18, name="Garage", p2p_did=SYNTHETIC.did
+        ),
+        session=Mock(),
+    )
+
+    class Eufy:
+        def __init__(self) -> None:
+            self.refreshes: list[bool] = []
+
+        async def async_discover(self, *, refresh: bool = False) -> list[Station]:
+            self.refreshes.append(refresh)
+            return [home, garage] if refresh else [home]
+
+    ctx = Context(parse_args(["status"]), env={})
+    eufy = Eufy()
+    picked = await commands._select_refreshing(ctx, cast(Any, eufy), "Garage")
+    assert picked is garage
+    assert eufy.refreshes == [False, True]
+
+    eufy = Eufy()
+    with pytest.raises(UsageError):
+        await commands._select_refreshing(ctx, cast(Any, eufy), "Unknown")
+    assert eufy.refreshes == [False, True]  # tried a refresh, still missing
+
+
+async def test_login_and_network_say_what_the_firewall_must_allow(
+    fake: FakeStation,
+    tmp_path: Any,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The fake station's loopback address stands in for the cloud's LAN address.
+    lan = pppp.is_lan_address
+    monkeypatch.setattr(network_module, "is_lan_address", lambda ip: ip == "127.0.0.1" or lan(ip))
+    assert await run(["login"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "Logged in" in out
+    assert "allow all UDP from 127.0.0.1" in out
+    assert "--local-port 32109" in out  # the suggestion for the only station
+
+    assert await run(["--local-port", "32109", "network"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "allow UDP from 127.0.0.1 to this host's port 32109" in out
+    assert "allow all UDP" not in out
+    assert "did not answer LAN discovery" not in out  # the fake station answered the probe
+
+
+async def test_login_does_not_prompt_for_an_answer_it_cannot_use(
+    fake: FakeStation, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    logins: list[dict[str, Any]] = []
+
+    async def always_challenged(self: StubCloud, **kwargs: Any) -> None:
+        logins.append(kwargs)
+        raise LoginChallengeError("verify_code", login_id="L1")
+
+    monkeypatch.setattr(StubCloud, "async_login", always_challenged)
+    prompts: list[str] = []
+
+    def answer(question: str) -> str:
+        prompts.append(question)
+        return "123456"
+
+    with pytest.raises(UsageError, match="gave up"):
+        await run(["login"], tmp_path, prompt=answer)
+    assert len(logins) == commands.LOGIN_CHALLENGE_ROUNDS
+    assert len(prompts) == commands.LOGIN_CHALLENGE_ROUNDS - 1
+
+
+async def test_secret_answers_are_kept_verbatim() -> None:
+    ctx = Context(parse_args(["login"]), env={}, prompt=lambda _q: " code ")
+    ctx.secret_prompt = lambda _q: " pw "
+    assert await ctx.ask("password: ", secret=True) == " pw "
+    assert await ctx.ask("code: ") == "code"
+    ctx.secret_prompt = lambda _q: "  "
+    with pytest.raises(UsageError, match="no answer"):
+        await ctx.ask("password: ", secret=True)
+
+
+def _record_station_hosts(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Wrap the (already bound) client so each account records its ``station_hosts``."""
+    seen: list[Any] = []
+    base = client_module.EufySecurity
+
+    class Recording(base):  # type: ignore[valid-type, misc]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            seen.append(kwargs.get("station_hosts"))
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(client_module, "EufySecurity", Recording)
+    return seen
+
+
+async def test_host_applies_to_a_station_named_by_name(
+    fake: FakeStation, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = _record_station_hosts(monkeypatch)
+    assert await run(["--host", "127.0.0.1", "--station", "Home Base", "status"], tmp_path) == 0
+    assert seen[-1] == {SYNTHETIC.station_sn: "127.0.0.1"}
+
+
+@pytest.mark.parametrize("redact", [False, True])
+async def test_monitor_applies_host_and_shows_full_serials_unless_redacted(
+    fake: FakeStation,
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    redact: bool,
+) -> None:
+    seen = _record_station_hosts(monkeypatch)
+    argv = ["--host", "127.0.0.1", "--station", "Home Base"] + (["--redact-serials"] * redact)
+    task = asyncio.ensure_future(run([*argv, "monitor", "--no-push"], tmp_path))
+    err = ""
+    for _ in range(100):
+        await asyncio.sleep(0.05)
+        err += capsys.readouterr().err
+        if "Monitoring" in err or task.done():
+            break
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+    assert (f"({SYNTHETIC.station_sn})" in err) is not redact
+    assert seen[-1] == {SYNTHETIC.station_sn: "127.0.0.1"}
+
+
+async def test_login_carries_the_challenge_login_id_into_the_answer(
+    fake: FakeStation, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    logins: list[dict[str, Any]] = []
+
+    async def challenged_once(self: StubCloud, **kwargs: Any) -> None:
+        logins.append(kwargs)
+        if not kwargs.get("verify_code"):
+            raise LoginChallengeError("verify_code", login_id="L1")
+
+    monkeypatch.setattr(StubCloud, "async_login", challenged_once)
+    assert await run(["login"], tmp_path, prompt=lambda _q: "123456") == 0
+    assert (logins[-1].get("verify_code"), logins[-1].get("login_id")) == ("123456", "L1")
+
+
+@pytest.mark.parametrize("replaced", [False, True])
+async def test_login_takes_back_only_a_replaced_session(
+    fake: FakeStation, tmp_path: Any, monkeypatch: pytest.MonkeyPatch, replaced: bool
+) -> None:
+    logins: list[dict[str, Any]] = []
+
+    async def record(self: StubCloud, **kwargs: Any) -> None:
+        logins.append(kwargs)
+
+    monkeypatch.setattr(StubCloud, "replaced", replaced)
+    monkeypatch.setattr(StubCloud, "async_login", record)
+    assert await run(["login"], tmp_path) == 0
+    # A healthy cached session is reused; running `login` after a kick-out is the
+    # user's decision to log in again.
+    assert logins[0]["force"] is replaced
+
+
+async def test_login_answers_a_verify_code(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    StubCloud.challenge = LoginChallengeError("verify_code", login_id="L1")
+    assert await run(["login"], tmp_path, prompt=lambda _q: "123456") == 0
+    assert "Logged in" in capsys.readouterr().out
+
+
+async def test_events_and_image(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake.rows = [
+        {
+            "device_sn": SYNTHETIC.camera_sn,
+            "thumb_path": "/zx/t.jpg",
+            "start_time": 1_700_000_000_000,
+        }
+    ]
+    fake.images["/zx/t.jpg"] = b"\xff\xd8\xff" + b"x" * 32
+    assert await run(["--host", "127.0.0.1", "events", "--days", "2"], tmp_path) == 0
+    assert "thumb: /zx/t.jpg" in capsys.readouterr().out
+    out = tmp_path / "still.jpg"
+    assert (
+        await run(["--host", "127.0.0.1", "image", "/zx/t.jpg", "--out", str(out)], tmp_path) == 0
+    )
+    assert out.read_bytes() == fake.images["/zx/t.jpg"]
+
+
+async def test_media_commands_write_playable_files(
+    fake: FakeStation, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_module, "MEDIA_IDLE_TIMEOUT", 0.3)
+    host = ["--host", "127.0.0.1"]
+    live = tmp_path / "live"
+    argv = [*host, "live", "--channel", "0", "--seconds", "0.1", "--out", str(live)]
+    assert await run(argv, tmp_path) == 0
+    assert (tmp_path / "live.hevc").read_bytes().startswith(MEDIA_KEYFRAME)
+    assert (tmp_path / "live.aac").read_bytes().startswith(MEDIA_AUDIO)
+
+    clip = tmp_path / "clip"
+    argv = [
+        *host,
+        "recording",
+        "/zx/c.zxvideo",
+        "--device",
+        SYNTHETIC.camera_sn,
+        "--out",
+        str(clip),
+    ]
+    assert await run(argv, tmp_path) == 0
+    assert (tmp_path / "clip.hevc").read_bytes().count(MEDIA_KEYFRAME) >= 2
+
+    still = tmp_path / "still.hevc"
+    argv = [
+        *host,
+        "snapshot",
+        "--channel",
+        "0",
+        "--recording",
+        "/zx/c.zxvideo",
+        "--out",
+        str(still),
+    ]
+    assert await run(argv, tmp_path) == 0
+    assert still.read_bytes() == MEDIA_KEYFRAME
+
+
+async def test_storage_prints_the_apps_figures(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await run(["--host", "127.0.0.1", "storage"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "14.16 GB used of 232.89 GB (6.1 %)" in out
+    assert "218.73 GB free" in out
+    assert "38 °C  healthy" in out
+    assert "eMMC:          2.93 GB used of 15.62 GB (25.0 %)" in out
+    assert "12.70 GB free" in out
+    assert "wear 2 %  healthy" in out
+    assert SYNTHETIC.disk_serial not in out
+
+    argv = ["--host", "127.0.0.1", "--redact-serials", "storage", "--json"]
+    assert await run(argv, tmp_path) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert (data["disk"]["used_gib"], data["disk"]["size_gib"]) == (14.16, 232.89)
+    assert (data["disk"]["formatting"], data["formatting"]) == (False, False)
+    assert data["disk"]["serial"] != SYNTHETIC.disk_serial
+    assert (data["emmc"]["wear_percent"], data["emmc"]["used_percent"]) == (2, 25.0)
+    assert (data["emmc"]["free_gib"], data["emmc"]["healthy"]) == (12.7, True)
+    assert data["external"] is None
+
+
+async def test_history_lists_records(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # One record today and one two days ago: the window covers both, today included.
+    today = datetime.now().astimezone().date()
+    fake.rows = [
+        {
+            "record_id": int(day.strftime("%Y%m%d")) * 100_000 + 34,
+            "device_sn": SYNTHETIC.camera_sn,
+            "start_time": f"{day.isoformat()} 15:14:43",
+            "str_extra": '{"arm_mode":0,"msg_type":9,"user_name":"someone"}',
+        }
+        for day in (today, today - timedelta(days=2))
+    ]
+    assert await run(["--host", "127.0.0.1", "history", "--days", "2"], tmp_path) == 0
+    assert "2 record(s)" in capsys.readouterr().out
+    assert await run(["--host", "127.0.0.1", "history", "--count", "1"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "1 record(s)" in out
+    assert today.isoformat() in out
+
+
+async def test_persons_lists_the_picture_library(
+    fake: FakeStation, tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake.rows = [
+        {
+            "person_id": 17,
+            "name": "stranger14",
+            "relation": "family",
+            "update_time": "2026-09-09",  # hygiene: ok
+        }
+    ]
+    assert await run(["--host", "127.0.0.1", "persons"], tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "recognised people" in out
+    assert "stranger14 · person 17 · family" in out
+
+
+def test_select_station_by_name_or_serial_else_usage_error() -> None:
+    def st(sn: str, name: str) -> Station:
+        return Station(
+            CloudDevice(device_sn=sn, device_type=18, name=name, p2p_did=SYNTHETIC.did),
+            session=Mock(),
+        )
+
+    a, b = st(SYNTHETIC.station_sn, "Home Base"), st("T8030P2000054321", "Garage")
+    assert select_station([a, b], "garage", show=False) is b
+    assert select_station([a, b], SYNTHETIC.station_sn, show=False) is a
+    assert select_station([a], None, show=False) is a
+    with pytest.raises(UsageError, match="several stations"):
+        select_station([a, b], None, show=False)
+    with pytest.raises(UsageError, match="no station matches"):
+        select_station([a, b], "attic", show=False)
+    with pytest.raises(UsageError, match="no station"):
+        select_station([], None, show=False)
+
+
+def test_date_window() -> None:
+    assert date_window(2, date(2026, 3, 1)) == ("20260227", "20260301")
+
+
+# ── Settings from the CLI ────────────────────────────────────────────────────
+
+
+async def _run_offline(tmp_path: Path, argv: list[str]) -> int:
+    """A network-free command: asserts no HTTP session was ever opened."""
+    args = parse_args(["--store", str(tmp_path / "cache.json"), *argv])
+    async with Context(args, env={"XDG_CONFIG_HOME": str(tmp_path)}) as ctx:
+        code = await commands.COMMANDS[args.command](ctx)
+        assert ctx.http is None
+    return code
+
+
+async def test_settings_without_a_model_lists_the_per_mode_settings(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await _run_offline(tmp_path, ["settings"]) == 0
+    out = capsys.readouterr().out
+    row = next(line for line in out.splitlines() if line.strip().startswith("alarm_delay_away "))
+    values = ["0,", "15,", "30,", "45,", "60,", "180,", "300"]
+    assert row.split()[1:] == [*values, "s", "cameras,", "doorbells", "and", "sensors"]
+    camera = next(line for line in out.splitlines() if "camera_action_home " in line)
+    assert camera.split()[-1] == "cameras"
+    doorbell = next(line for line in out.splitlines() if "doorbell_action_home " in line)
+    assert doorbell.split()[-1] == "doorbells"
+    assert "settings --model PN" in out
+    assert "TIER" not in out
+
+
+@pytest.mark.parametrize("typed", ["T8160", "t8160"])
+async def test_settings_model_lists_the_models_settings_offline(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], typed: str
+) -> None:
+    assert await _run_offline(tmp_path, ["settings", "--model", typed]) == 0
+    out = capsys.readouterr().out
+    lines = out.splitlines()
+    assert "settings of T8160" in lines
+    header = next(line for line in lines if line.strip().startswith("KEY"))
+    assert header.split() == ["KEY", "KIND", "VALUES", "UNIT", "WRITABLE", "APPLIES", "WHEN"]
+    power = next(line for line in lines if line.strip().startswith("power_manager_mode "))
+    assert "0=Optimal battery life, 1=Optimal surveillance, 3=Custom recording" in power
+    assert power.split()[-1] == "-"  # applies always, writable yes
+    name = next(line for line in lines if line.strip().startswith("device_name "))
+    assert "cloud request" in name
+    clip = next(line for line in lines if line.strip().startswith("video_clip_length "))
+    assert "power_manager_mode = 3" in clip
+    assert "per-mode settings of a paired T8160" in out
+    assert any(line.strip().startswith("camera_action_home ") for line in lines)
+    assert "TIER" not in out
+
+
+async def test_settings_model_of_a_station_has_no_per_mode_settings(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await _run_offline(tmp_path, ["settings", "--model", "T8030"]) == 0
+    out = capsys.readouterr().out
+    assert "settings of T8030" in out
+    assert "per-mode settings" not in out
+
+
+@pytest.mark.parametrize("typed", ["T0000", "T8-160"])
+async def test_settings_model_unknown_code(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], typed: str
+) -> None:
+    assert await _run_offline(tmp_path, ["settings", "--model", typed]) == 0
+    assert f"no bundled settings for {typed}" in capsys.readouterr().out

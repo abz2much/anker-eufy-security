@@ -1,0 +1,273 @@
+{
+ "battery": [
+  {
+   "param": 1101
+  }
+ ],
+ "product_code": "T90S0",
+ "schema_version": 3,
+ "settings": {
+  "automation_config": {
+   "access": "ro",
+   "default": "{\"trigger\":[9],\"action\":[]}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes",
+   "structured": true
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "100",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1101
+   },
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_model": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "rw",
+   "control": "text",
+   "kind": "string",
+   "note": "round trip does not return the written value",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card",
+   "write": {
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
+   }
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1131
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_to_hb_connect_type": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "ignore_set_alarm": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "alarm"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "notification_jump_to_mode_page": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "notifications"
+  },
+  "sensor_alarm_timeout": {
+   "access": "rw",
+   "control": "select",
+   "default": 1,
+   "kind": "enum",
+   "labels": {
+    "0": "1 min",
+    "1": "5 min",
+    "2": "10 min",
+    "3": "15 min"
+   },
+   "read": {
+    "map": {
+     "": 1,
+     "300": 1,
+     "60": 0,
+     "600": 2,
+     "900": 3
+    },
+    "param": 61006
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "values": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 61006,
+    "params": {
+     "value": {
+      "$map": {
+       "0": 60,
+       "1": 300,
+       "2": 600,
+       "3": 900
+      }
+     }
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 61006,
+     "paramValue": {
+      "$map": {
+       "0": "60",
+       "1": "300",
+       "2": "600",
+       "3": "900"
+      }
+     }
+    }
+   }
+  },
+  "sensor_is_low_power": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "low_battery",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "card"
+  },
+  "sensor_smoke_status": {
+   "access": "ro",
+   "flag_meanings": {
+    "alarm": "smoke",
+    "battery": "low_battery",
+    "endoflife": "end_of_life",
+    "highAlarm": "smoke",
+    "localTesting": "testing",
+    "muting": "muted",
+    "remotingTesting": "testing",
+    "trouble": "problem"
+   },
+   "flags": {
+    "alarm": 1,
+    "battery": 8,
+    "endoflife": 64,
+    "highAlarm": 128,
+    "localTesting": 2,
+    "muting": 32,
+    "remotingTesting": 4,
+    "trouble": 16
+   },
+   "kind": "flags",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1823
+   },
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T90S0Handle.mix.js",
+  "handler_date": "2026-01-30",
+  "td_version": 85
+ }
+}

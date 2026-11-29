@@ -1,0 +1,280 @@
+{
+ "battery": [
+  {
+   "param": 1101
+  }
+ ],
+ "product_code": "T90G0",
+ "schema_version": 3,
+ "settings": {
+  "automation_config": {
+   "access": "ro",
+   "default": "{\"trigger\":[11],\"action\":[]}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes",
+   "structured": true
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "100",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1101
+   },
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_model": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "rw",
+   "control": "text",
+   "kind": "string",
+   "note": "round trip does not return the written value",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card",
+   "write": {
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
+   }
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1131
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_to_hb_connect_type": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "ignore_set_alarm": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "alarm"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "notification_jump_to_mode_page": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "notifications"
+  },
+  "sensor_alarm_timeout": {
+   "access": "ro",
+   "kind": "other",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page"
+  },
+  "sensor_disassemble_status": {
+   "access": "ro",
+   "kind": "bool",
+   "meaning": "tamper",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 61015
+   },
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "sensor_grass_detection_sensitivity_level": {
+   "access": "rw",
+   "control": "select",
+   "default": 1,
+   "kind": "enum",
+   "labels": {
+    "0": "Low",
+    "1": "Medium",
+    "2": "High"
+   },
+   "read": {
+    "map": {
+     "": 1,
+     "0": 0,
+     "1": 1,
+     "2": 2
+    },
+    "param": 1876
+   },
+   "role": "setting",
+   "section": "detection",
+   "shown": "page",
+   "values": [
+    0,
+    1,
+    2
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1876,
+    "params": {
+     "value": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1876,
+     "paramValue": "$v:str"
+    }
+   }
+  },
+  "sensor_grass_last_break_time": {
+   "access": "ro",
+   "kind": "string",
+   "meaning": "timestamp",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1874
+   },
+   "role": "status",
+   "section": "detection",
+   "shown": "card"
+  },
+  "sensor_grass_testing_break_event": {
+   "access": "ro",
+   "kind": "bool",
+   "page": "GlassBreakReadyToTest",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1243
+   },
+   "role": "status",
+   "section": "detection",
+   "shown": "page"
+  },
+  "sensor_is_low_power": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "low_battery",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "card"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T90G0Handle.mix.js",
+  "handler_date": "2026-03-31",
+  "td_version": 54
+ }
+}

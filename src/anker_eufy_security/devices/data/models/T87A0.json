@@ -1,0 +1,78 @@
+{
+ "battery": [
+  {
+   "param": 8001
+  }
+ ],
+ "product_code": "T87A0",
+ "schema_version": 3,
+ "settings": {
+  "battery_value": {
+   "access": "ro",
+   "default": "100",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 8001
+   },
+   "role": "status",
+   "section": "power",
+   "shown": "card"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_name": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 8003
+   },
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T87A0Handle.mix.js",
+  "handler_date": "2025-09-24",
+  "td_version": 8
+ }
+}

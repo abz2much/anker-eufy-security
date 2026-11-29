@@ -1,0 +1,532 @@
+{
+ "battery": [
+  {
+   "param": 1101
+  }
+ ],
+ "product_code": "T7401",
+ "schema_version": 3,
+ "settings": {
+  "ai_empower": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "shown": "card"
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1101
+   },
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "camera_on_off": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card"
+  },
+  "charging_status": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "cloud_storage_support_trail": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "storage"
+  },
+  "detection_type_set": {
+   "access": "ro",
+   "default": 6,
+   "kind": "enum",
+   "labels": {
+    "5": "Human Only",
+    "6": "All Motions"
+   },
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "shown": "card",
+   "values": [
+    5,
+    6
+   ],
+   "variants": [
+    {
+     "id": "detection_type_set__v1",
+     "key": "detection_type_set__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T8030|T9000).*$"
+       },
+       {
+        "default": "0",
+        "prop": "ai_empower",
+        "qualifier": "=",
+        "type": "associated_field",
+        "value": "1"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "detection_type_set__v1": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Human Recognition",
+    "1": "Human Detection",
+    "2": "Vehicle",
+    "3": "Pet",
+    "4": "All Other Motions"
+   },
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "shown": "card",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "variant_of": "detection_type_set"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_charging_mode": {
+   "access": "ro",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power"
+  },
+  "device_is_battery_device": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "page"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_model": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "ro",
+   "kind": "string",
+   "note": "no handler write path",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1217
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_serial_number": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_storage_type": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "0": "Local",
+    "1": "Cloud"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0,
+    1
+   ]
+  },
+  "device_text_event_data_type": {
+   "access": "ro",
+   "default": "2",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_wifi_name": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 6200
+   },
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_wifi_signal_strength": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "page"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "ip_address": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "is_support_ble": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "mac_address": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
+  },
+  "montion_detection_ui_show_type": {
+   "access": "ro",
+   "default": "{\"HB3+AI\": 1}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "detection",
+   "shown": "page",
+   "structured": true
+  },
+  "motion_detection_status": {
+   "access": "ro",
+   "contexts": [
+    {
+     "entry": {
+      "read": null
+     },
+     "names": [
+      "HB1",
+      "HB2",
+      "HB3",
+      "HB4",
+      "M8020",
+      "M8021",
+      "M8022",
+      "M8023",
+      "M8024",
+      "M8025",
+      "NVR",
+      "T7000",
+      "T9000"
+     ]
+    }
+   ],
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 6040
+   },
+   "role": "setting",
+   "section": "detection",
+   "shown": "card"
+  },
+  "motion_stop_end_early": {
+   "access": "ro",
+   "applies_when": [
+    "power_manager_mode",
+    3
+   ],
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "page": "CustomizeRecording",
+   "read": null,
+   "role": "setting",
+   "section": "recording",
+   "shown": "page"
+  },
+  "nightvision_type": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "picture",
+   "shown": "page"
+  },
+  "notification_type": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Most Efficient",
+    "1": "Full Effect",
+    "2": "Include Thumbnail"
+   },
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page",
+   "values": [
+    0,
+    1,
+    2
+   ]
+  },
+  "power_manager_mode": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Optimal battery life",
+    "1": "Optimal surveillance",
+    "3": "Custom recording"
+   },
+   "note": "no handler write path",
+   "page": "MotionDetection",
+   "read": null,
+   "role": "setting",
+   "section": "power",
+   "shown": "page",
+   "values": [
+    0,
+    1,
+    3
+   ]
+  },
+  "power_source_mode": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "default:0": "default:0"
+   },
+   "read": null,
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card",
+   "values": [
+    "default:0"
+   ]
+  },
+  "smart_lock_add_fingerprint_nums": {
+   "access": "ro",
+   "default": "8",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_calibrate_ui_show_type": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "smart_lock_night_vision_optimization": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "picture"
+  },
+  "smart_lock_onoff_status": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "time_format_set": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "12-hour",
+    "1": "24-hour"
+   },
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ]
+  },
+  "trigger_interval_time": {
+   "access": "ro",
+   "applies_when": [
+    "power_manager_mode",
+    3
+   ],
+   "default": 5,
+   "kind": "range",
+   "max": 60,
+   "min": 5,
+   "note": "no handler write path",
+   "page": "CustomizeRecording",
+   "read": null,
+   "role": "setting",
+   "section": "recording",
+   "shown": "page",
+   "step": 1,
+   "unit": "s"
+  },
+  "watermark_set": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "picture",
+   "shown": "page"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T7401Handle.mix.js",
+  "handler_date": "2026-01-19",
+  "td_version": 32
+ }
+}

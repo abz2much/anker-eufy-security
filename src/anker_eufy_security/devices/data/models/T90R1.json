@@ -1,0 +1,198 @@
+{
+ "battery": [
+  {
+   "param": 1101
+  }
+ ],
+ "product_code": "T90R1",
+ "schema_version": 3,
+ "settings": {
+  "audio_alert_volume": {
+   "access": "ro",
+   "default": 1,
+   "kind": "enum",
+   "labels": {
+    "0": "Low",
+    "1": "Medium",
+    "2": "High"
+   },
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "values": [
+    0,
+    1,
+    2
+   ]
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1101
+   },
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_model": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "rw",
+   "control": "text",
+   "kind": "string",
+   "note": "round trip does not return the written value",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card",
+   "write": {
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
+   }
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1131
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "sensor_alarm_timeout": {
+   "access": "ro",
+   "kind": "other",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page"
+  },
+  "sensor_is_low_power": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "low_battery",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "card"
+  },
+  "sensor_siren_ring_status": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "siren_ringing",
+   "read": null,
+   "role": "status",
+   "section": "alarm",
+   "shown": "card"
+  },
+  "sensor_siren_ring_time": {
+   "access": "ro",
+   "kind": "other",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "alarm"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T90R1Handle.mix.js",
+  "handler_date": "2025-12-05",
+  "td_version": 41
+ }
+}

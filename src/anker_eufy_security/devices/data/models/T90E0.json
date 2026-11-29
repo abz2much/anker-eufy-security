@@ -1,0 +1,329 @@
+{
+ "battery": [
+  {
+   "param": 1101
+  }
+ ],
+ "product_code": "T90E0",
+ "schema_version": 3,
+ "settings": {
+  "alarm_volume_value": {
+   "access": "rw",
+   "control": "slider",
+   "default": 0,
+   "kind": "range",
+   "max": 26,
+   "min": 1,
+   "read": {
+    "map": null,
+    "param": 1508
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "step": 1,
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1508,
+    "params": {
+     "channel": "$channel",
+     "volume": "$v"
+    },
+    "update": {
+     "cmd": 1508,
+     "needUpdate": true,
+     "paramValue": "$v"
+    }
+   }
+  },
+  "automation_config": {
+   "access": "ro",
+   "default": "{\"trigger\":[6,7],\"action\":[]}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "modes",
+   "structured": true
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "100",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1101
+   },
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
+  },
+  "device_ability_data": {
+   "access": "ro",
+   "default": " 0",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1103
+   },
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "device_alarm_sound_type": {
+   "access": "rw",
+   "control": "select",
+   "kind": "enum",
+   "labels": {
+    "0": "None",
+    "1": "Water",
+    "2": "Classics",
+    "3": "Light",
+    "4": "Ding"
+   },
+   "read": {
+    "map": {
+     "": 0,
+     "0": 0,
+     "1": 1,
+     "2": 2,
+     "3": 3,
+     "4": 4
+    },
+    "param": 1507
+   },
+   "role": "setting",
+   "section": "alarm",
+   "shown": "page",
+   "values": [
+    4,
+    3,
+    2,
+    1,
+    0
+   ],
+   "write": {
+    "cmd": 1507,
+    "params": {
+     "msgType": 10,
+     "mValue": "$v",
+     "mValueStr": "",
+     "mValueStrSub": " "
+    },
+    "update": {
+     "cmd": 1507,
+     "needUpdate": true,
+     "paramValue": "$v"
+    }
+   }
+  },
+  "device_is_online": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_model": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "device_name": {
+   "access": "rw",
+   "control": "text",
+   "kind": "string",
+   "note": "round trip does not return the written value",
+   "read": null,
+   "role": "setting",
+   "section": "system",
+   "shown": "card",
+   "write": {
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
+   }
+  },
+  "device_status": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1131
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "device_to_hb_connect_type": {
+   "access": "ro",
+   "default": "0",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
+  "device_wifi_signal_strength_level": {
+   "access": "ro",
+   "default": "4",
+   "kind": "other",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network",
+   "shown": "card"
+  },
+  "firmware_main_version": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "firmware_main_version_time": {
+   "access": "ro",
+   "default": "0",
+   "kind": "string",
+   "page": "AboutDevice",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "page"
+  },
+  "is_device_upgrade": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1134
+   },
+   "role": "diagnostic",
+   "section": "system",
+   "shown": "card"
+  },
+  "notification_jump_to_mode_page": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "notifications"
+  },
+  "sensor_disassemble_status": {
+   "access": "ro",
+   "kind": "bool",
+   "meaning": "tamper",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 61015
+   },
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "sensor_door_bypass_status": {
+   "access": "ro",
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "sensor_door_daily_check_status_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler ignores the value",
+   "page": "OpenStatusAlert",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
+  "sensor_door_open_status_alert_config": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "10": "10 min",
+    "15": "15 min",
+    "30": "30 min",
+    "5": "5 min",
+    "60": "60 min"
+   },
+   "note": "handler ignores the value",
+   "page": "OpenStatusAlert",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page",
+   "values": [
+    5,
+    10,
+    15,
+    30,
+    60
+   ]
+  },
+  "sensor_door_status": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "opening",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "no_default": true,
+    "param": 1550
+   },
+   "role": "status",
+   "section": "system",
+   "shown": "card"
+  },
+  "sensor_is_low_power": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "meaning": "low_battery",
+   "read": null,
+   "role": "status",
+   "section": "power",
+   "shown": "card"
+  }
+ },
+ "source": {
+  "app_version": "6.1.32",
+  "handler": "T90E0Handle.mix.js",
+  "handler_date": "2026-03-02",
+  "td_version": 86
+ }
+}
