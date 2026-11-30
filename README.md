@@ -31,8 +31,8 @@ is listed in [CHANGES-FROM-UPSTREAM.md](CHANGES-FROM-UPSTREAM.md); see also
 
 - **Local P2P to the station**: guard mode, status (battery, signal, storage,
   firmware), device settings, live video and audio, stored recordings and stills, the
-  station's event history, and pan/tilt presets. Once connected, commands and state
-  stay on your LAN.
+  station's event history, pan/tilt presets and doorbell quick responses. Once
+  connected, commands and state stay on your LAN.
 - **eufy cloud** (the `eufy_mega` backend): login with the e-mailed code or captcha,
   the device list, the per-station keys a local session needs, and firmware-update
   notices.
