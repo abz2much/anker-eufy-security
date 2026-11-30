@@ -240,6 +240,11 @@ PARAM_QUERY_TIMEOUT = 8.0
 STILL_FETCH_TIMEOUT = 12.0
 """A still (1308) download's wait."""
 COMMAND_RESEND_AFTER = 1.5
+#: The subheader channel (byte 2) the eufy app always writes on a JSON-text frame other
+#: than 1204/1271, a string command, the parameter query and an empty-body query, to
+#: every station. A 1350 command to the station itself names the session's
+#: :attr:`StationSession.command_channel` instead (see docs/protocol/p2p-transport.md).
+STATION_HEADER_CHANNEL: Final = STATION_CHANNEL
 RSA_RESULT_WINDOW = 35.0
 """How long (seconds) after a send on an RSA session a channel-0 frame of the sent type
 is read as its result: the longest the eufy app waits for one (declared)."""
@@ -547,7 +552,9 @@ class StationSession:
         lan_reply_blocked: bool = False,
         local_networks: Sequence[IPv4Network] | None = None,
         e2e_keys: E2EKeyProvider | None = None,
+        command_channel: int = STATION_CHANNEL,
     ) -> None:
+        # command_channel: see the command_channel property.
         # max_sessions: see the max_sessions property.
         # expect_channels: the paired sub-devices' channels, used by every parameter
         # read that does not name its own (the liveness probes included).
@@ -567,6 +574,7 @@ class StationSession:
         # e2e_keys: the cloud cipher keys of end-to-end encrypted recordings (none: such
         # a recording fails naming its cipher).
         self.serial = serial.strip()
+        self._command_channel = _checked_command_channel(command_channel)
         self._e2e_keys = e2e_keys
         self._e2e_cipher_keys: dict[int, rsa.RSAPrivateKey] = {}
         """The cloud cipher keys fetched for end-to-end encrypted recordings, by key id
@@ -930,6 +938,19 @@ class StationSession:
         self._param_state.expect_channels = channels
 
     @property
+    def command_channel(self) -> int:
+        """The channel a 1350 command to the station itself names, in subheader byte 2
+        (its low byte) and in the body's ``mChannel``: 255 for a HomeBase-class station,
+        a standalone device's own channel (see
+        :func:`~...station.base.command_channel`). -1 to 255; a ``ValueError`` outside.
+        """
+        return self._command_channel
+
+    @command_channel.setter
+    def command_channel(self, channel: int) -> None:
+        self._command_channel = _checked_command_channel(channel)
+
+    @property
     def unread_dump_keys(self) -> frozenset[str]:
         """Top-level keys of this session's parameter dumps that the library does not read."""
         return self._param_state.unread_dump_keys
@@ -1213,7 +1234,9 @@ class StationSession:
 
         def send() -> None:
             self._send_secure(
-                PARAM_QUERY_ALL, frame_type=FrameType.PARAM_NOTIFY, dev_type=STATION_CHANNEL
+                PARAM_QUERY_ALL,
+                frame_type=FrameType.PARAM_NOTIFY,
+                dev_type=STATION_HEADER_CHANNEL,
             )
 
         async with self._op("parameter read"):
@@ -1290,7 +1313,9 @@ class StationSession:
                 return self._send_request(CMD_SET_ARMING, frame, self._require_transport())
 
         else:
-            body = device_msg(creds.account_id, CMD_SET_ARMING, arm_payload(mode, creds.user_name))
+            body = self._station_msg(
+                creds.account_id, CMD_SET_ARMING, arm_payload(mode, creds.user_name)
+            )
 
             def send_once() -> int:
                 return self._send_secure(body)
@@ -1429,9 +1454,9 @@ class StationSession:
     ) -> CommandOutcome:
         """Send a GCM ``DeviceMsgBean`` command and report how far it got.
 
-        The frame's subheader names ``channel`` (0 for the station, 255), as the app's
-        does for a device: a HomeBase passes the command on to a paired Wi-Fi camera
-        only then.
+        The frame's subheader and the body's ``mChannel`` name ``channel``, and for the
+        station itself (255) the session's :attr:`command_channel`, as the app's do: a
+        HomeBase passes the command on to a paired Wi-Fi camera only then.
 
         ``APPLIED`` needs a 0x0547 reply naming ``command`` with a zero code; a
         non-zero code raises :class:`CommandRejectedError`. ``DELIVERED`` means the
@@ -1461,16 +1486,16 @@ class StationSession:
         timeout = _or(timeout, COMMAND_TIMEOUT)
         await self.async_connect()
         creds = self._require_creds()
+        target = self._command_channel if channel == STATION_CHANNEL else channel
         body = device_msg(
             creds.account_id,
             command,
             payload if payload is not None else {},
-            channel=channel,
+            channel=target,
             value3=value3,
             transaction=str(int(time.time() * 1000)),
         )
         receipt = asyncio.Event()
-        header = _command_header_channel(channel)
 
         def match(inbound: Inbound) -> bool | None:
             if inbound.type == FrameType.CMD_TRANSFER and (code := inbound.receipt()) is not None:
@@ -1504,7 +1529,7 @@ class StationSession:
                 if confirm is not None:
                     confirmed = confirm()
                     confirmed.add_done_callback(settle)
-                indices = [self._send_secure(body, dev_type=header)]
+                indices = [self._send_secure(body, dev_type=target)]
                 started = time.monotonic()
                 clock, label = _StallClock(), f"cmd {command}"
                 await self._wait_until(
@@ -1522,7 +1547,7 @@ class StationSession:
                         self._param(command, channel).label,
                         COMMAND_RESEND_AFTER,
                     )
-                    indices.append(self._send_secure(body, dev_type=header))
+                    indices.append(self._send_secure(body, dev_type=target))
                 await self._wait_until(waiter.future, started + timeout, label, clock=clock)
                 if not waiter.future.done() and not receipt.is_set() and self._acked(indices):
                     _LOGGER.debug(
@@ -1589,7 +1614,7 @@ class StationSession:
         command: int,
         body: Callable[[str], bytes],
         *,
-        header_channel: int = 0,
+        header_channel: int = STATION_HEADER_CHANNEL,
         timeout: float | None = None,
     ) -> bool:
         """Send ``body(owner account id)`` (a JSON document) as a frame whose type is
@@ -1762,7 +1787,8 @@ class StationSession:
         """Send a handler recipe (:mod:`~...devices.recipes`) and wait for its answer.
 
         The recipe's frame (:meth:`Recipe.plaintext`, of type ``recipe.cmd``) goes to
-        ``channel``'s subheader. A receipt with code -108 raises
+        ``channel``'s subheader; the station itself (255) is named by
+        :attr:`command_channel`, as in :meth:`async_send_command`. A receipt with code -108 raises
         :class:`CommandUnsupportedError`, -104 :class:`AccountRejectedError`, any other
         non-zero code :class:`CommandRejectedError`. A notify-answered recipe returns the
         payload of the 1351 notify naming its :attr:`~Recipe.answer_cmd` (``APPLIED``)
@@ -1787,6 +1813,8 @@ class StationSession:
             return await self._run_recipe(recipe, channel=channel, timeout=timeout)
 
     async def _run_recipe(self, recipe: Recipe, *, channel: int, timeout: float) -> RecipeReply:
+        if channel == STATION_CHANNEL:
+            channel = self._command_channel
         await self.async_connect()
         plaintext = recipe.plaintext()
         command = recipe.sub_cmd if recipe.sub_cmd is not None else recipe.cmd
@@ -1943,7 +1971,9 @@ class StationSession:
                     int,
                     await self._request(
                         lambda: indices.append(
-                            self._send_secure(body, frame_type=command, dev_type=STATION_CHANNEL)
+                            self._send_secure(
+                                body, frame_type=command, dev_type=STATION_HEADER_CHANNEL
+                            )
                         ),
                         match,
                         timeout=timeout,
@@ -2022,7 +2052,7 @@ class StationSession:
         timeout = _or(timeout, STORAGE_TIMEOUT)
         await self.async_connect()
         creds = self._require_creds()
-        body = device_msg(
+        body = self._station_msg(
             creds.account_id,
             command,
             dict(payload(creds.account_id)),
@@ -2083,7 +2113,9 @@ class StationSession:
 
         async with self._op("sd info read"):
             info = await self._request_resending(
-                lambda: self._send_secure(b"", frame_type=CMD_SD_INFO),
+                lambda: self._send_secure(
+                    b"", frame_type=CMD_SD_INFO, dev_type=STATION_HEADER_CHANNEL
+                ),
                 match,
                 timeout=timeout,
                 every=SD_INFO_RESEND,
@@ -2114,7 +2146,7 @@ class StationSession:
             table=table,
             transaction=str(int(time.time() * 1000)),
         )
-        body = device_msg(creds.account_id, CMD_DATABASE, payload)
+        body = self._station_msg(creds.account_id, CMD_DATABASE, payload)
 
         def match(inbound: Inbound) -> list[dict[str, Any]] | None:
             if inbound.type != FrameType.DB_SYNC or (obj := inbound.json()) is None:
@@ -2168,7 +2200,7 @@ class StationSession:
         def send() -> None:
             transaction = str(int(time.time() * 1000))
             payload = event_count_payload(transaction)
-            self._send_secure(device_msg(creds.account_id, CMD_DATABASE, payload))
+            self._send_secure(self._station_msg(creds.account_id, CMD_DATABASE, payload))
 
         async with self._op("event count"):
             summary = await self._request_resending(
@@ -2333,7 +2365,7 @@ class StationSession:
         timeout = _or(timeout, STILL_FETCH_TIMEOUT)
         await self.async_connect()
         creds = self._require_creds()
-        body = device_msg(
+        body = self._station_msg(
             creds.account_id, CMD_DATABASE_IMAGE, image_request_payload(path), transaction=path
         )
 
@@ -2540,6 +2572,7 @@ class StationSession:
             lan_reply_blocked=self._lan_reply_blocked,
             local_networks=self._local_networks,
             e2e_keys=self._e2e_keys,
+            command_channel=self._command_channel,
         )
         short._e2e_cipher_keys = self._e2e_cipher_keys
         short._e2e_key_fetches = self._e2e_key_fetches
@@ -4077,17 +4110,41 @@ class StationSession:
             self._remove_waiter(waiter)
         _raise_waiter_error(waiter)
 
+    def _station_msg(
+        self,
+        account_id: str,
+        command: int,
+        payload: Mapping[str, Any] | Sequence[Any],
+        *,
+        transaction: str | None = None,
+    ) -> bytes:
+        """A 1350 command body to the station itself (:func:`~..messages.device_msg`): its
+        ``mChannel`` is :attr:`command_channel`, the subheader channel :meth:`_send_secure`
+        sends it with by default, as the app's body names its header channel."""
+        return device_msg(
+            account_id, command, payload, channel=self._command_channel, transaction=transaction
+        )
+
+    def _station_header_channel(self) -> int:
+        """The subheader channel of a 1350 command to the station itself,
+        :attr:`command_channel` (the subheader holds its low byte: 255 for -1)."""
+        return self._command_channel
+
     def _send_secure(
         self,
         plaintext: bytes,
         *,
         frame_type: int = FrameType.CMD_TRANSFER,
-        dev_type: int = 0,
+        dev_type: int | None = None,
         flag: int = 0,
     ) -> int:
         """Send ``plaintext`` under the session's cipher: GCM after an ECIES handshake,
         AES-128-ECB under the session key after an RSA one (subheader
-        ``01 <seq> <dev_type> 02 <flag> 00``, as the app sends every command then)."""
+        ``01 <seq> <dev_type> 02 <flag> 00``, as the app sends every command then).
+        ``dev_type`` is the subheader channel; None: a 1350 command to the station itself
+        (:meth:`_station_header_channel`)."""
+        if dev_type is None:
+            dev_type = self._station_header_channel()
         if self._keys.aes_key is not None:
             return self._send_session_ecb(
                 plaintext, frame_type=frame_type, dev_type=dev_type, flag=flag
@@ -4245,15 +4302,12 @@ def _session_budget(value: object) -> int:
     return value
 
 
-def _command_header_channel(channel: int) -> int:
-    """The subheader channel (byte 2) of a 1350 command to ``channel``: the device's
-    channel, 0 for the station (255).
-
-    A HomeBase passes a command on to a paired Wi-Fi camera (a T8170) only when the
-    header names its channel; with 0 it answers receipt -108 (see
-    docs/protocol/p2p-transport.md).
-    """
-    return 0 if channel == STATION_CHANNEL else channel
+def _checked_command_channel(value: object) -> int:
+    """``value`` as a :attr:`StationSession.command_channel`: an int from -1 (a device the
+    cloud gives no channel) to 255, else ``ValueError``."""
+    if isinstance(value, bool) or not isinstance(value, int) or not -1 <= value <= STATION_CHANNEL:
+        raise ValueError(f"command_channel must be an int from -1 to 255, got {value!r}")
+    return value
 
 
 def _scalar_result(inbound: Inbound, command: int) -> int | None:
