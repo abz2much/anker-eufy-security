@@ -4,6 +4,23 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.0](https://github.com/abz2much/anker-eufy-security/compare/v0.1.12...v0.2.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* Station.async_quick_response, talkback.QUICK_RESPONSE and talkback.QUICK_RESPONSE_IDS are removed; use Station.async_play_quick_response and Station.async_quick_responses.
+
+### Features
+
+* **devices:** siren accessory alarms through the device-alarm API ([83ebcc8](https://github.com/abz2much/anker-eufy-security/commit/83ebcc86243ec011b526c723f397d77f8483ff6f))
+* doorbell quick responses (list and play) from each model's thing description ([84e82cc](https://github.com/abz2much/anker-eufy-security/commit/84e82cc59509c57eec1af3259ebe56b6e1a09c47))
+
+
+### Bug Fixes
+
+* **p2p:** name the station's own channel in station-level commands, as the eufy app does ([afbd187](https://github.com/abz2much/anker-eufy-security/commit/afbd187e65f3b677eb76161b297bba62d8bdc24f))
+
 ## [0.1.12](https://github.com/abz2much/anker-eufy-security/compare/v0.1.11...v0.1.12) (2026-11-29)
 
 
