@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.2](https://github.com/abz2much/anker-eufy-security/compare/v0.2.1...v0.2.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **devices:** a HomeBase 3's receipt confirms a siren accessory alarm ([6f9b3ec](https://github.com/abz2much/anker-eufy-security/commit/6f9b3eccddc2a560a8338eafc66161e6826724f2))
+
 ## [0.2.1](https://github.com/abz2much/anker-eufy-security/compare/v0.2.0...v0.2.1) (2026-11-30)
 
 
