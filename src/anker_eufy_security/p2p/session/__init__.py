@@ -1450,6 +1450,7 @@ class StationSession:
         payload: Mapping[str, Any] | Sequence[Any] | None = None,
         timeout: float | None = None,
         confirm: Callable[[], asyncio.Future[Any]] | None = None,
+        receipt_applies: bool = False,
     ) -> CommandOutcome:
         """Send a GCM ``DeviceMsgBean`` command and report how far it got.
 
@@ -1481,6 +1482,10 @@ class StationSession:
         ``confirm``, for a command whose effect the station reports in another frame, is
         called under the command lock just before the send; the future it returns counts
         as the result once done (``APPLIED``), ending the wait like a 0x0547 reply.
+
+        ``receipt_applies``, for a command the station answers with its receipt alone
+        (a siren accessory's alarm on a HomeBase 3), makes receipt code 0 the result
+        (``APPLIED``) too.
         """
         timeout = _or(timeout, COMMAND_TIMEOUT)
         await self.async_connect()
@@ -1501,7 +1506,7 @@ class StationSession:
                 receipt.set()
                 if code != RECEIPT_TAKEN:
                     raise _receipt_error(command, code)
-                return None
+                return True if receipt_applies else None
             code = self._command_code(inbound, command)
             if code is None:
                 return None
@@ -1722,6 +1727,7 @@ class StationSession:
         channel: int,
         on: bool,
         timeout: float | None = None,
+        receipt_applies: bool = False,
     ) -> CommandOutcome:
         """Start (``on``) or stop an alarm: ``command`` with ``payload`` on ``channel``; a
         payload value equal to :data:`~..devices.device_alarm.USER_NAME_SLOT` is the
@@ -1734,8 +1740,10 @@ class StationSession:
         device-siren frame on ``channel`` (:attr:`~..alarm.AlarmFrame.alarm_state`; a
         frame that changes no state, ``[10, 0]`` or ``[16, 5]``, confirms nothing). A
         frame arriving after the command's own wait still counts within ``timeout``
-        (:data:`TONE_CONFIRM_TIMEOUT`) of the call. Otherwise returns and raises as
-        :meth:`async_send_command` (``DELIVERED``: acknowledged, never confirmed).
+        (:data:`TONE_CONFIRM_TIMEOUT`) of the call. With ``receipt_applies`` the station's
+        receipt code 0 confirms it too (:meth:`async_send_command`). Otherwise returns and
+        raises as :meth:`async_send_command` (``DELIVERED``: acknowledged, never
+        confirmed).
         """
         await self.async_connect()
         creds = self._require_creds()
@@ -1756,7 +1764,12 @@ class StationSession:
 
         try:
             outcome = await self.async_send_command(
-                command, channel=channel, payload=body, timeout=timeout, confirm=watch
+                command,
+                channel=channel,
+                payload=body,
+                timeout=timeout,
+                confirm=watch,
+                receipt_applies=receipt_applies,
             )
             if outcome is CommandOutcome.APPLIED:
                 return outcome
