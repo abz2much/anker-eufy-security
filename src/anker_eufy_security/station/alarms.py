@@ -19,6 +19,7 @@ from ..devices.station_config_support import StationFeature
 from ..events import AlarmChanged, DeviceAlarmChanged, EventBus
 from ..exceptions import UnsupportedError
 from ..p2p.alarm import AlarmFrame
+from ..p2p.messages import CMD_SET_DEVS_TONE_FILE, CMD_SET_TONE_FILE
 from ..p2p.session import CommandOutcome, StationSession
 from ..p2p.xzyh import FrameType
 from .base import own_channel
@@ -245,4 +246,34 @@ class StationAlarms:
             on=start,
             timeout=timeout,
         )
-        return self._station._answered(request.command, outcome)
+        answered = self._station._answered(request.command, outcome)
+        if choice is not None and request.command not in (
+            CMD_SET_TONE_FILE,
+            CMD_SET_DEVS_TONE_FILE,
+        ):
+            self._take_answered_accessory_alarm(device_sn, channel, start, choice)
+        return answered
+
+    def _take_answered_accessory_alarm(
+        self, device_sn: str, channel: int, on: bool, choice: DeviceAlarm
+    ) -> None:
+        """A siren accessory's start or stop the station answered sets ``channel``'s
+        state and announces it for ``device_sn``, unless a device-siren frame already
+        did. A T8970 behind a HomeBase 3 sends no such frame for 1826 or 1871 and its
+        alarm test sounds until stopped (seen live, 30 November 2026), so an answered
+        start gets no expiry."""
+        if self.sirens.get(channel, False) == on:
+            return
+        self.sirens[channel] = on
+        if not on and (timer := self.siren_expiry.pop(channel, None)) is not None:
+            timer.cancel()
+        self._station._bus.emit(
+            DeviceAlarmChanged(
+                station_sn=self._station.serial,
+                device_sn=device_sn,
+                on=on,
+                alarm=choice if on else None,
+                event_type=None,
+                at=datetime.now(UTC),
+            )
+        )
