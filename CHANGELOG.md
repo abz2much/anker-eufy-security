@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.1](https://github.com/abz2much/anker-eufy-security/compare/v0.2.0...v0.2.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **devices:** a siren accessory alarm the station answered reads on until stopped ([0654b71](https://github.com/abz2much/anker-eufy-security/commit/0654b71dfe1288d18d9a026e52a908b6239eb720))
+
 ## [0.2.0](https://github.com/abz2much/anker-eufy-security/compare/v0.1.12...v0.2.0) (2026-11-30)
 
 
