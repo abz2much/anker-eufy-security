@@ -47,7 +47,17 @@ from anker_eufy_security import set_wire_logging
 set_wire_logging(True)
 ```
 
-The CLI does the same with `--wire`.
+The CLI does the same with `--wire`. Put `-vv --wire` before the command and send
+stderr to a file; for example, one start and one stop of a device's own alarm, with every
+datagram the station sent in between:
+
+```sh
+anker-eufy-security -vv --wire device-alarm trigger --device SN 2> alarm-trigger.log
+anker-eufy-security -vv --wire device-alarm stop --device SN 2> alarm-stop.log
+```
+
+Such a log carries no secret or identifier (see [Redaction](#redaction)) unless
+`--secrets` is given.
 
 ## Redaction
 
