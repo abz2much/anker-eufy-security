@@ -12,7 +12,7 @@ from anker_eufy_security.cloud.models import CloudDevice
 from anker_eufy_security.exceptions import UnsupportedError
 from anker_eufy_security.p2p.session import P2PCredentials, StationSession
 from anker_eufy_security.station import Station
-from anker_eufy_security.testing import SYNTHETIC
+from anker_eufy_security.testing import SYNTHETIC, FakeQuickResponses
 from anker_eufy_security.testing.station import FakeStation
 
 _DOORBELL_SN = "T8214P0000000001"
@@ -55,6 +55,7 @@ async def fake() -> AsyncIterator[FakeStation]:
     station = FakeStation()
     station.params[_CHANNEL] = station.params.pop(0)
     station.reply_to_settings = True
+    station.quick_responses[_CHANNEL] = FakeQuickResponses(channel=_CHANNEL)
     await station.start()
     yield station
     station.stop()
@@ -139,21 +140,27 @@ async def test_talk_and_quick_replies_are_only_for_a_doorbell_that_has_them(
     with pytest.raises(UnsupportedError):
         await station.async_talk(SYNTHETIC.camera_sn, [_adts(b"x")])
     with pytest.raises(UnsupportedError):
-        await station.async_quick_response(SYNTHETIC.camera_sn, 1)
+        await station.async_play_quick_response(SYNTHETIC.camera_sn, 1)
     assert fake.audio_frames_received == []
 
 
 async def test_a_quick_reply_sends_its_id_on_the_doorbells_channel(
     station: Station, fake: FakeStation
 ) -> None:
-    await station.async_quick_response(_DOORBELL_SN, 3)
+    """The E340's play as verified behind a HomeBase 3: ECB 1706 with the id."""
+    await station.async_play_quick_response(_DOORBELL_SN, 3)
     assert (1706, _CHANNEL, 3) in fake.ecb_received
 
 
-@pytest.mark.parametrize("reply", [0, 256, -1])
-async def test_a_reply_id_outside_1_to_255_is_refused_unsent(
+@pytest.mark.parametrize("reply", [256, 1000, 2**31 - 1])
+async def test_a_recorded_reply_id_above_255_is_sent(
     station: Station, fake: FakeStation, reply: int
 ) -> None:
-    with pytest.raises(ValueError, match="1 to 255"):
-        await station.async_quick_response(_DOORBELL_SN, reply)
-    assert not any(cmd == 1706 for cmd, *_ in fake.ecb_received)
+    """A recorded reply's id is a 32-bit int, as the eufy app reads it."""
+    await station.async_play_quick_response(_DOORBELL_SN, reply)
+    assert (1706, _CHANNEL, reply) in fake.ecb_received
+
+
+def test_the_old_e340_only_quick_reply_is_gone(station: Station) -> None:
+    """Quick replies follow each model's thing description, not a fixed model list."""
+    assert not hasattr(station, "async_quick_response")

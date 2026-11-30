@@ -1,12 +1,12 @@
-"""Talkback and quick replies at a video doorbell (an E340, T8214).
+"""Talkback at a video doorbell (an E340, T8214).
 
 Proven on an E340 behind a HomeBase 3 (26 November 2026), on bropat's wire
 (eufy-security-client, MIT): with the doorbell's live stream open, talkback starts with a
 1700 ``{"commandType":1001}`` (CMD_START_SPEAK) on the doorbell's channel, each AAC-LC
 ADTS frame (16 kHz mono, 1024 samples = 64 ms) goes as an XZYH 1301 (CMD_AUDIO_FRAME)
 frame on P2P channel 1 at real time, and a 1700 ``{"commandType":1002}`` (CMD_END_SPEAK)
-ends it. A quick reply is the ECB scalar 1706 (QUICK_RESPONSE) with the reply's id on the
-doorbell's channel: 1-3 are eufy's built-in replies, 100 and up recorded ones.
+ends it. Quick replies are :mod:`.station.quick_response` (the ECB scalar 1706 with the
+reply's id, proven on the same E340).
 """
 
 from __future__ import annotations
@@ -25,12 +25,8 @@ if TYPE_CHECKING:
     from .p2p.session import StationSession
     from .p2p.session.media_stream import MediaStream
 
-#: Models whose talkback and quick replies the library sends (proven on an E340).
+#: Models whose talkback the library sends (proven on an E340).
 TALKBACK_MODELS: Final = frozenset({"T8214"})
-#: The doorbell's quick-reply command: an ECB scalar of the reply's id.
-QUICK_RESPONSE: Final = 1706
-#: Reply ids a quick reply takes: 1-3 built in, 100 and up recorded.
-QUICK_RESPONSE_IDS: Final = range(1, 256)
 START_SPEAK: Final = 1001
 END_SPEAK: Final = 1002
 #: The P2P channel talkback audio goes on.
