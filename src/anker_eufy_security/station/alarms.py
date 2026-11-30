@@ -239,29 +239,33 @@ class StationAlarms:
         if device_sn == self._station.serial and own_channel(self._station.device) is None:
             self._station._require_action(StationFeature.SOUND_ALARM)
         channel = self._alarm_channel(device_sn)
+        accessory = request.command not in (CMD_SET_TONE_FILE, CMD_SET_DEVS_TONE_FILE)
         outcome = await self._station.session.async_send_alarm(
             request.command,
             render_alarm(request.params, channel=channel),
             channel=channel,
             on=start,
             timeout=timeout,
+            # A HomeBase 3 answers a siren accessory's alarm with its receipt alone (a
+            # T8970, seen live 30 November 2026); a HomeBase 2 sends a 0x0547 reply that
+            # can still refuse it (alaraun #255), so its receipt confirms nothing.
+            receipt_applies=accessory
+            and self._station._connect_type_of(device_sn) is ConnectType.HB3,
         )
         answered = self._station._answered(request.command, outcome)
-        if choice is not None and request.command not in (
-            CMD_SET_TONE_FILE,
-            CMD_SET_DEVS_TONE_FILE,
-        ):
+        if choice is not None and accessory:
             self._take_answered_accessory_alarm(device_sn, channel, start, choice)
         return answered
 
     def _take_answered_accessory_alarm(
         self, device_sn: str, channel: int, on: bool, choice: DeviceAlarm
     ) -> None:
-        """A siren accessory's start or stop the station answered sets ``channel``'s
-        state and announces it for ``device_sn``, unless a device-siren frame already
-        did. A T8970 behind a HomeBase 3 sends no such frame for 1826 or 1871 and its
-        alarm test sounds until stopped (seen live, 30 November 2026), so an answered
-        start gets no expiry."""
+        """A siren accessory's start or stop the station answered (its receipt or a
+        0x0547 reply) sets ``channel``'s state and announces it for ``device_sn``, unless a
+        device-siren frame already did. A HomeBase 3 sends no such frame when a T8970's
+        alarm test starts, only when it ends by itself about 5 s later (``(0, 0)`` on the
+        siren's channel, seen live 30 November 2026), so an answered start gets no expiry:
+        that report, or a stop, ends it."""
         if self.sirens.get(channel, False) == on:
             return
         self.sirens[channel] = on
