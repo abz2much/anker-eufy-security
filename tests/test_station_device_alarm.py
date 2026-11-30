@@ -423,6 +423,43 @@ async def test_the_siren_frame_on_its_channel_confirms_the_accessory_alarm(
     assert siren.device_alarm_on(CAMERA.device_sn) is False
 
 
+async def test_an_accessory_alarm_the_station_answered_reads_on_until_its_stop(
+    siren: Station, fake: FakeStation
+) -> None:
+    """A T8970 behind a HomeBase 3 answers 1826 and 1871 with the station's reply only,
+    no device-siren frame: the answered start sets the alarm on and announces it, with
+    no expiry (the alarm test sends no duration and sounds until stopped, seen live);
+    the answered stop sets it off and announces that."""
+    fake.reply_to_settings = True
+    events: list[Event] = []
+    siren.subscribe(events.append)
+    assert await siren.async_trigger_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+    assert siren.device_alarm_on(CAMERA.device_sn) is True
+    assert CHANNEL not in siren._alarms.siren_expiry
+    assert await siren.async_stop_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+    assert siren.device_alarm_on(CAMERA.device_sn) is False
+    changes = [(e.device_sn, e.on, e.alarm) for e in events if isinstance(e, DeviceAlarmChanged)]
+    assert changes == [
+        (CAMERA.device_sn, True, DeviceAlarm.SOUND),
+        (CAMERA.device_sn, False, None),
+    ]
+
+
+async def test_an_accessory_alarm_its_frame_confirmed_is_announced_once(
+    siren: Station, fake: FakeStation
+) -> None:
+    """A start the device-siren frame already confirmed is not announced again."""
+    events: list[Event] = []
+    siren.subscribe(events.append)
+    answer = asyncio.create_task(_answer_with_siren_frames(fake, (10, 30), (0, 0)))
+    async with asyncio.timeout(3):
+        await siren.async_trigger_device_alarm(CAMERA.device_sn, timeout=2)
+        await siren.async_stop_device_alarm(CAMERA.device_sn, timeout=2)
+        await answer
+    changes = [e.on for e in events if isinstance(e, DeviceAlarmChanged)]
+    assert changes == [True, False]
+
+
 async def test_an_alarm_tone_frame_does_not_confirm_the_accessory_alarm(
     siren: Station, fake: FakeStation
 ) -> None:
