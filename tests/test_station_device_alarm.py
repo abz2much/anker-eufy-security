@@ -28,7 +28,7 @@ from anker_eufy_security.p2p.session import CommandOutcome, P2PCredentials, Stat
 from anker_eufy_security.p2p.xzyh import FrameType
 from anker_eufy_security.station import Station
 from anker_eufy_security.testing import SYNTHETIC
-from anker_eufy_security.testing.station import FakeStation
+from anker_eufy_security.testing.station import FakeStation, request_params
 
 HB3 = CloudDevice(
     device_sn=SYNTHETIC.station_sn,
@@ -85,11 +85,14 @@ async def station(fake: FakeStation) -> AsyncIterator[Station]:
 
 
 def _sent(fake: FakeStation, cmd: int) -> list[dict[str, Any]]:
-    return [
-        {k: v for k, v in obj.items() if k != "transaction"}
-        for obj in fake.received
-        if obj.get("cmd") == cmd
-    ]
+    """Every ``cmd`` body the fake received, the request's ``transaction`` checked inside
+    the payload and dropped (ported from upstream #264)."""
+    bodies = [obj for obj in fake.received if obj.get("cmd") == cmd]
+    for obj in bodies:
+        assert list(obj) == ["account_id", "cmd", "mChannel", "mValue3", "payload"]
+        assert list(obj["payload"])[-1] == "transaction"
+        assert obj["payload"]["transaction"].isdigit()
+    return [{**obj, "payload": request_params(obj)} for obj in bodies]
 
 
 def _siren(seconds: int, kind: int = 10) -> dict[str, Any]:

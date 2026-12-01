@@ -54,22 +54,76 @@ def test_database_command_ids_are_their_reply_frame_types() -> None:
 
 
 def test_device_msg_shape() -> None:
-    raw = messages.device_msg(SYNTHETIC.account_id, 1224, {"mode_type": 0}, channel=255, value3=7)
-    assert json.loads(raw) == {
-        "account_id": SYNTHETIC.account_id,
-        "cmd": 1224,
-        "mChannel": 255,
-        "mValue3": 7,
-        "payload": {"mode_type": 0},
-    }
-
-
-def test_device_msg_keeps_a_list_payload_and_optional_transaction() -> None:
-    doc = json.loads(
-        messages.device_msg(SYNTHETIC.account_id, 1308, [{"file": "/x"}], transaction="t")
+    """Compact JSON in the bean's member order; without a ``transaction`` none is added."""
+    raw = messages.device_msg("acct", 1224, {"mode_type": 0}, channel=255, value3=7)
+    assert raw == (
+        b'{"account_id":"acct","cmd":1224,"mChannel":255,"mValue3":7,"payload":{"mode_type":0}}'
     )
-    assert doc["payload"] == [{"file": "/x"}]
-    assert doc["transaction"] == "t"
+    raw = messages.device_msg("acct", 1308, [{"file": "/x"}])
+    assert raw == (
+        b'{"account_id":"acct","cmd":1308,"mChannel":0,"mValue3":0,"payload":[{"file":"/x"}]}'
+    )
+
+
+def _app_bean(
+    account_id: str,
+    cmd: int,
+    params: dict[str, Any] | list[dict[str, str]],
+    channel: int,
+    transaction: str,
+) -> bytes:
+    """The app's request client, written independently: the parameters map gets the
+    request's ``transaction`` put into it, and the bean carries it as ``payload``; a list
+    of parameters replaces the payload and drops the map."""
+    payload: object = params
+    if isinstance(params, dict):
+        payload = dict(params)
+        payload["transaction"] = transaction  # put: a key already there keeps its place
+    bean: dict[str, object] = {"account_id": account_id, "cmd": cmd, "mChannel": channel}
+    bean["mValue3"] = 0
+    bean["payload"] = payload
+    return json.dumps(bean, separators=(",", ":")).encode()
+
+
+@pytest.mark.parametrize(
+    ("cmd", "params", "expected_payload"),
+    [
+        (1826, {}, b'{"transaction":"1700000000000"}'),
+        (
+            1224,
+            {"mode_type": 1, "user_name": "u"},
+            b'{"mode_type":1,"user_name":"u","transaction":"1700000000000"}',
+        ),
+        (
+            1306,
+            {"cmd": 10000, "transaction": "old", "table": "t"},
+            b'{"cmd":10000,"transaction":"1700000000000","table":"t"}',
+        ),
+        (1308, [{"file": "/x"}], b'[{"file":"/x"}]'),
+    ],
+    ids=["empty-object", "object", "object-holding-a-transaction", "list"],
+)
+def test_device_msg_puts_the_transaction_where_the_app_does(
+    cmd: int, params: dict[str, Any] | list[dict[str, str]], expected_payload: bytes
+) -> None:
+    """Ported from upstream #264 (8560bed): an object payload carries the request's
+    ``transaction`` as its last member (one already there keeps its place), a list payload
+    carries none, and the bean never does."""
+    raw = messages.device_msg("acct", cmd, params, channel=3, transaction="1700000000000")
+    assert raw == (
+        b'{"account_id":"acct","cmd":%d,"mChannel":3,"mValue3":0,"payload":%s}'
+        % (cmd, expected_payload)
+    )
+    assert raw == _app_bean("acct", cmd, params, 3, "1700000000000")
+
+
+def test_a_media_command_keeps_the_transaction_on_the_bean() -> None:
+    """A media command's bean is its request's own fields: ``transaction`` is its last member."""
+    raw = messages.device_msg("acct", 1003, {"a": 1}, channel=2, transaction="7", media=True)
+    assert raw == (
+        b'{"account_id":"acct","cmd":1003,"mChannel":2,"mValue3":0,"payload":{"a":1},'
+        b'"mValueStrSub":"acct","mValue5":0,"transaction":"7"}'
+    )
 
 
 def test_arm_payload() -> None:

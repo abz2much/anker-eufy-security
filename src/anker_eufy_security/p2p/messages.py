@@ -3,7 +3,9 @@
 The command channel carries a ``DeviceMsgBean`` — a compact JSON object the app
 serializes for every command::
 
-    {"account_id", "cmd", "mChannel", "mValue3", "payload"[, "transaction"]}
+    {"account_id", "cmd", "mChannel", "mValue3", "payload"}
+
+with the request's ``transaction`` inside an object ``payload`` (:func:`device_msg`).
 
 ``account_id`` must be the station **owner's** cloud user id; the station drops,
 in silence, a command bearing any other id. Two wire schemes coexist: modern
@@ -260,7 +262,17 @@ def device_msg(
     download (cmd 1308 takes ``[{"file": path}]``). ``media`` adds the fields the
     app sends on media commands only: ``mValueStrSub`` (the account id) and
     ``mValue5``.
+
+    ``transaction`` goes where the app's request client puts it (ported from upstream
+    #264): an object payload's last member (a ``transaction`` already there keeps its
+    place and takes the value), nowhere with any other payload (the image fetch's list),
+    and the bean's last member for a media command, whose request fields ride on the bean
+    itself.
     """
+    if transaction is not None and not media:
+        if isinstance(payload, Mapping):
+            payload = {**payload, "transaction": transaction}
+        transaction = None
     obj: dict[str, Any] = {
         "account_id": account_id,
         "cmd": cmd,
