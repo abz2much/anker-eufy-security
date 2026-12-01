@@ -590,6 +590,51 @@ def test_a_body_within_the_depth_bound_decodes() -> None:
     assert event.detection is DetectionType.DOORBELL_PRESS
 
 
+def test_a_local_press_carries_the_recognised_name() -> None:
+    # Wire capture of an E340 (T8214) on a HomeBase 3, 1 Dec 2026 (serials, ids and the
+    # name made up): the local press (cmd 2037, 3103) carries the visitor's nick_name and
+    # person_id, 0.4 s after the press. Its pic_content is an older record's crop, of an
+    # unrecognised face (person_id -1); that does not unname the press.
+    press_ms = 1_789_223_120_176
+    inner = {
+        "msg_type": 18,
+        "event_type": 3103,
+        "channel": 0,
+        "device_sn": SYNTHETIC.camera_sn,
+        "create_time": press_ms,
+        "trigger_time": press_ms,
+        "session_id": "20260101_120009",
+        "unique_id": "0123456789abcdef0123456789abcdef",
+        "record_id": 2026010100094,
+        "push_count": 1,
+        "person_id": 11,
+        "nick_name": "Alice",
+        "pic_url": "",
+        "pic_filepath": "/userdata/push/Camera_00-20260101120005AI.jpg",
+        "pic_content": [
+            {
+                "record_id": 2026010100061,
+                "person_id": -1,
+                "person_recog_flag": 1,
+                "group_id": 11,
+                "detection_type": 2,
+            }
+        ],
+    }
+
+    event = decode_camera_push(
+        {"cmd": 2037, "payload": json.dumps(inner)},
+        station_sn=SYNTHETIC.station_sn,
+        frame_cipher=FrameCipher.GCM,
+        now_ms=lambda: NOW_MS,
+    )
+
+    assert event is not None
+    assert event.detection is DetectionType.DOORBELL_PRESS
+    assert event.person_name == "Alice"
+    assert event.authenticated
+
+
 def test_a_press_that_reuses_the_detection_unique_id_still_reaches_the_consumer() -> None:
     # Captured on an E340 (T8214) on a HomeBase 3, 26 Nov 2026 (serials and ids made up):
     # a recognised face (3111) and, 5.8 s later, a press (3103) carry the same unique_id

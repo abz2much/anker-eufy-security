@@ -585,6 +585,21 @@ def test_a_unique_id_shared_by_two_kinds_is_two_occurrences() -> None:
     assert dedupe.admit(dataclasses.replace(press, source=EventSource.CLOUD)) is None
 
 
+def test_a_later_press_copy_that_adds_a_name_is_an_enrichment() -> None:
+    """E340 on a HomeBase 3 (1 Dec 2026): the press's cloud copy can be the first to
+    carry the recognised name. It is admitted for the name alone, with no new picture
+    or path; a copy repeating a name already delivered is not."""
+    press = dataclasses.replace(_P2P, unique_id="u-1", event_type=DetectionType.DOORBELL_PRESS)
+    named = dataclasses.replace(press, source=EventSource.CLOUD, person_name="Alice")
+    dedupe = EventDeduplicator()
+    assert dedupe.admit(press) is press
+    enrichment = dedupe.admit(named)
+    assert enrichment is not None
+    assert enrichment.enriches
+    assert enrichment.person_name == "Alice"
+    assert dedupe.admit(named) is None
+
+
 def test_the_cloud_copy_after_the_p2p_copy_is_dropped() -> None:
     dedupe = EventDeduplicator()
     assert dedupe.admit(_P2P) is _P2P
