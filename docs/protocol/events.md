@@ -566,8 +566,11 @@ The app uses FCM as its only push transport **[app]**. A headless client registe
 - `androidId` (Google's) and `openudid` (eufy's) are separate identities. Mint both
   per install and never reuse another install's. Several registrations on one
   account (the phone plus headless clients) all receive pushes.
-- The MCS socket is long-lived, with heartbeats of 60 s from the
-  server and 120 s from the client.
+- The MCS socket is long-lived. The server is asked for a heartbeat every 60 s (it
+  sends one about every 90 s); the client pings after 45 s without a message. Live
+  (1 Dec 2026) a socket survived 90 s of silence but was reset by the peer after
+  120 s, about every 4 minutes, so with a 120 s client ping pushes waited at the
+  server for up to two minutes.
 - The upstream FCM client gives up after repeated connect failures and does not
   retry on its own. The listener therefore supervises it: when the client stops
   listening it is rebuilt from the stored credentials, with a back-off that starts
@@ -720,6 +723,7 @@ by its length (more than 10 digits = ms) **[app]**.
 | key seen, and the copy carries a media path (`thumb_path`, `crop_path`, `video_path`) no earlier copy had | delivered as an **enrichment**: `SecurityEvent.enriches` is True. Typically the P2P copy, with the thumbnail and crop, after the cloud copy. Update the occurrence already shown; do not count a new detection. |
 | key seen, and the copy names a picture source (`SecurityEvent.picture_sources`) no earlier copy named | delivered as an enrichment: fetch the push picture again ([Push pictures](#push-pictures)) |
 | key seen, and the copy's `detection` was not delivered yet and is at least as specific as the most specific so far (motion < person, pet, vehicle < stranger < identified person) | delivered as an enrichment: update the occurrence's kind (motion becomes person), do not count a new detection |
+| key seen, and the copy carries a `person_name` no earlier copy had | delivered as an enrichment: the visitor's name. An E340 on a HomeBase 3 can name the visitor on a press's cloud copy only |
 | key seen, nothing new | dropped; counted in `dropped_repeats` when `push_count` > 1, else `dropped_duplicates` |
 
 The push listener also drops FCM redeliveries by `span_id` (`SecurityEvent.push_id`)

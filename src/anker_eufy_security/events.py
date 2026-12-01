@@ -1789,6 +1789,7 @@ class _Occurrence:
     pictures: frozenset[PushPictureSource]
     kinds: frozenset[DetectionType]
     rank: int
+    names: frozenset[str] = frozenset()
 
 
 def _moment_key(event: SecurityEvent) -> str | None:
@@ -1823,8 +1824,10 @@ class EventDeduplicator:
       ``thumb_path`` / ``crop_path``, arriving after the cloud copy), a picture source
       (:attr:`SecurityEvent.picture_sources`), or a :attr:`SecurityEvent.detection`
       not delivered yet that is at least as specific as the most specific one so far
-      (motion < person, pet, vehicle < stranger < identified person). A less specific
-      kind adds nothing;
+      (motion < person, pet, vehicle < stranger < identified person), or a recognised
+      ``person_name`` none of the earlier copies carried (an E340 on a HomeBase 3 can
+      name the visitor on the press's cloud copy only). A less specific kind adds
+      nothing;
     * anything else is dropped, counted in :attr:`dropped_repeats` when
       ``push_count > 1`` and in :attr:`dropped_duplicates` otherwise.
     """
@@ -1870,6 +1873,7 @@ class EventDeduplicator:
         pictures = frozenset(event.picture_sources)
         rank = _kind_rank(event)
         kinds = frozenset() if event.detection is None else frozenset({event.detection})
+        names = frozenset({event.person_name}) if event.person_name else frozenset()
         seen = self._seen.get(key)
         moment = _moment_key(event)
         if seen is None and moment is not None and (event.push_count or 0) > 1:
@@ -1877,7 +1881,7 @@ class EventDeduplicator:
             if seen is not None:
                 self._seen[key] = seen  # later copies under this key are the same occurrence
         if seen is None:
-            occurrence = _Occurrence(now, media, pictures, kinds, rank)
+            occurrence = _Occurrence(now, media, pictures, kinds, rank, names)
             self._seen[key] = occurrence
             if moment is not None and moment != key:
                 self._seen[moment] = occurrence
@@ -1890,6 +1894,7 @@ class EventDeduplicator:
                 ("media path", not media <= seen.media),
                 ("picture", not pictures <= seen.pictures),
                 ("kind", not kinds <= seen.kinds and rank >= seen.rank),
+                ("name", not names <= seen.names),
             )
             if new
         ]
@@ -1898,6 +1903,7 @@ class EventDeduplicator:
             seen.pictures |= pictures
             seen.kinds |= kinds
             seen.rank = max(seen.rank, rank)
+            seen.names |= names
             _LOGGER.debug(
                 "admitting a %s copy as an enrichment (new %s)", event.source, ", ".join(news)
             )

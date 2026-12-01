@@ -404,6 +404,14 @@ class _EufyFcmRegister(FcmRegister):
         return urlsafe_b64encode(bytes(raw)).decode()[:22]
 
 
+def _mcs_config() -> FcmPushClientConfig:
+    """The MCS client's heartbeat settings (:mod:`.const`)."""
+    return FcmPushClientConfig(
+        server_heartbeat_interval=const.SERVER_HEARTBEAT_INTERVAL,
+        client_heartbeat_interval=const.CLIENT_HEARTBEAT_INTERVAL,
+    )
+
+
 class _EufyFcmPushClient(FcmPushClient):
     """The library's MCS client, reading app-flavour ``app_data`` messages."""
 
@@ -622,10 +630,7 @@ class PushListener:
             _fcm_config(),
             credentials,
             self._save_credentials,
-            config=FcmPushClientConfig(
-                server_heartbeat_interval=const.SERVER_HEARTBEAT_INTERVAL,
-                client_heartbeat_interval=const.CLIENT_HEARTBEAT_INTERVAL,
-            ),
+            config=_mcs_config(),
             http_client_session=self._session,
             openudid=self._cache.openudid,
         )

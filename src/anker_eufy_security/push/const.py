@@ -41,10 +41,15 @@ HTTP_TIMEOUT_SECONDS: Final = 30.0
 CHECKIN_RETRIES: Final = 3
 REGISTER_RETRIES: Final = 5
 
-# MCS heartbeats: the values that keep an MCS socket up for many hours without a
-# reconnect. Raising them risks the backend dropping an idle socket silently.
+# MCS heartbeats. The server is asked for one every 60 s (it sends about every 90 s).
+# The client pings after CLIENT_HEARTBEAT_INTERVAL s without a message and resets the
+# socket when no answer comes. Live (1 Dec 2026, a HomeBase 3 owner's network) a socket
+# survived 90 s of silence but was gone after 120 s, reset by the peer on the next write,
+# every ~4 minutes: with a 120 s ping, pushes waited at the server for up to two minutes.
+# Pinging after 45 s keeps traffic flowing both ways inside that window and finds a dead
+# socket within about 50 s.
 SERVER_HEARTBEAT_INTERVAL: Final = 60
-CLIENT_HEARTBEAT_INTERVAL: Final = 120
+CLIENT_HEARTBEAT_INTERVAL: Final = 45
 
 # Stopping waits at most this for the MCS client's tasks; the socket is aborted, not
 # closed gracefully, so they normally end within milliseconds.
