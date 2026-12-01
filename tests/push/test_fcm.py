@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import logging
 import socket
@@ -24,6 +25,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 from firebase_messaging.const import FCM_INSTALLATION, GCM_CHECKIN_URL, GCM_REGISTER_URL
+from firebase_messaging.fcmpushclient import FcmPushClientRunState
 from firebase_messaging.proto.checkin_pb2 import AndroidCheckinRequest
 
 from anker_eufy_security._logging import set_secret_logging
@@ -684,6 +686,34 @@ def test_deleted_messages_notice_is_ignored() -> None:
     kv = SimpleNamespace(key="message_type", value="deleted_messages")
     client._handle_data_message(SimpleNamespace(app_data=[kv], persistent_id="p"))
     assert calls == []
+
+
+async def test_a_socket_silent_for_50_s_is_pinged() -> None:
+    """Live on a HomeBase 3 owner's network (1 Dec 2026) the MCS socket survived 90 s
+    of silence but was gone after 120 s; the client only pinged after 120 s, so pushes
+    waited at the server for up to two minutes. The client now pings after 45 s."""
+    pinged = asyncio.Event()
+    config = fcm_module._mcs_config()
+    config.monitor_interval = 0.01
+    client = _EufyFcmPushClient(
+        _ignore_event, _fcm_config(), None, None, config=config, openudid="0123456789abcdef"
+    )
+
+    async def ping() -> None:
+        pinged.set()
+
+    client._send_heartbeat = ping  # type: ignore[method-assign]
+    client.do_listen = True
+    client.run_state = FcmPushClientRunState.STARTED
+    client.last_message_time = time.time() - 50
+    monitor = asyncio.create_task(client._do_monitor())
+    try:
+        await asyncio.wait_for(pinged.wait(), 1)
+    finally:
+        client.do_listen = False
+        monitor.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await monitor
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
