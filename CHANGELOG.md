@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.4](https://github.com/abz2much/anker-eufy-security/compare/v0.2.3...v0.2.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* **p2p:** send a command's transaction inside its payload, as the app does ([#38](https://github.com/abz2much/anker-eufy-security/issues/38)) ([3aeac7a](https://github.com/abz2much/anker-eufy-security/commit/3aeac7adfc81644273e255d460f9befebae78027))
+
 ## [0.2.3](https://github.com/abz2much/anker-eufy-security/compare/v0.2.2...v0.2.3) (2026-12-01)
 
 
