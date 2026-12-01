@@ -2441,9 +2441,7 @@ class StationSession:
         timeout = _or(timeout, STILL_FETCH_TIMEOUT)
         await self.async_connect()
         creds = self._require_creds()
-        body = self._station_msg(
-            creds.account_id, CMD_DATABASE_IMAGE, image_request_payload(path), transaction=path
-        )
+        body = self._station_msg(creds.account_id, CMD_DATABASE_IMAGE, image_request_payload(path))
 
         def match(inbound: Inbound) -> bytes | None:
             if inbound.type != FrameType.MEDIA_DOWNLOAD or (obj := inbound.json()) is None:
