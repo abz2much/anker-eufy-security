@@ -1730,7 +1730,11 @@ reads (declared: eufy app, not verified on hardware):
   from an alarm type with time left, off from an off type with none, other frames
   ignored; an on state reads off by itself (`event_type` None) a little after its time
   left runs out without an end frame, also across a dropped session. A parameter dump
-  does not count;
+  does not count. On the channel of a model the app files as a sensor (the sirens and
+  sensors with an alarm, `frames_read_by_type`) the time left is not read: an alarm type
+  reads on (a siren an automation sounds, reported on a HomeBase 2: `event_type` 53)
+  until the off frame on its channel or about 27 s (`ACCESSORY_ALARM_WINDOW_S` plus the
+  margin), and an off type reads off;
 - a device whose alarm request is 1201 (a HomeBase's own serial, most standalone
   devices, a few devices behind a station): the station's alarm tone, which is
   `alarming` and `AlarmChanged`, with their rules (no countdown); every such device of

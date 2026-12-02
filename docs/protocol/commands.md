@@ -1011,6 +1011,12 @@ confirmed by the command it was sent with:
 | 1201 (`SET_TONE_FILE`) | cmd 1201 with the handler's payload, `mChannel` = the device's channel (0 for a HomeBase's own siren) | a `0x0547` reply naming 1201 with code 0, or an alarm-tone frame on any channel after the send showing the alarm on or ended, as [sound the alarm](#station-actions-verified-t8030-declared-app) |
 | a siren accessory's 1826 (`SIREN_SENSOR_ALARM_TEST`); stop 1871 (`SIREN_SENSOR_MANUAL_STOP_ALARM`) or 61017 (`DEV_SIREN_STOP_ALARM`) | the command as a 1350 write, `mChannel` and the frame's channel byte = the device's channel, payload `{}` | as 1202: a `0x0547` reply naming the command with code 0, or a device-siren frame on that channel after the send |
 
+A device-siren frame confirms a 1202 request as the device's state reads it ([device
+alarm state](events.md#device-alarm-state), `AlarmFrame.state`): on a camera's channel by
+its time left too, so `[10, 0]` and `[16, 5]` confirm nothing; on the channel of a model
+the app files under its Sensor category (the T870G sensor) by its type alone, so
+`[10, 0]` confirms a start and `[16, 5]` a stop, as either sets the state.
+
 A HomeBase's own serial offers sound only where the app's three choices all send the
 same station siren request (the T8025, T8030 and T8040); it is the station siren of
 [sound the alarm](#station-actions-verified-t8030-declared-app), refused where that is.
