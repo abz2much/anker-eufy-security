@@ -11,7 +11,7 @@ from typing import Protocol
 
 from .._logging import redact_serial
 from ..cloud.models import CloudDevice
-from ..devices.device_alarm import DeviceAlarm, DeviceAlarms
+from ..devices.device_alarm import DeviceAlarm, DeviceAlarms, frames_read_by_type
 from ..devices.device_alarm import device_alarms as alarms_for
 from ..devices.device_alarm import render as render_alarm
 from ..devices.recipes import ConnectType
@@ -30,9 +30,10 @@ _LOGGER = logging.getLogger(__name__)
 @dataclass(frozen=True, slots=True)
 class AlarmWaits:
     """The waits a :class:`StationAlarms` reads, as ``station`` holds them when asked
-    (``SIREN_EXPIRY_MARGIN_S``)."""
+    (``SIREN_EXPIRY_MARGIN_S``, ``ACCESSORY_ALARM_WINDOW_S``)."""
 
     siren_expiry_margin: float
+    accessory_alarm_window: float
 
 
 class AlarmsOwner(Protocol):
@@ -120,10 +121,15 @@ class StationAlarms:
     def on_alarm_frame(self, frame: AlarmFrame) -> None:
         """Take a device-siren frame's state for its channel; an on state expires after
         its time left plus :data:`~.SIREN_EXPIRY_MARGIN_S`, the next counted frame on that
-        channel replaces or cancels the expiry."""
+        channel replaces or cancels the expiry. On an accessory's channel
+        (:meth:`_accessory_channel`) the frame's type alone sets the state, and its time
+        left is :data:`~.ACCESSORY_ALARM_WINDOW_S`, whatever the frame carries."""
         if frame.param_id != FrameType.SIREN_NOTIFY:
             return
-        on = frame.alarm_state
+        waits = self._station._alarm_waits()
+        by_type = self._accessory_channel(frame.channel)
+        on = frame.state(by_type=by_type)
+        left = waits.accessory_alarm_window if by_type else frame.seconds_left
         if on is None:
             return
         timer = self.siren_expiry.pop(frame.channel, None)
@@ -131,11 +137,24 @@ class StationAlarms:
             timer.cancel()
         if on:
             self.siren_expiry[frame.channel] = asyncio.get_running_loop().call_later(
-                frame.seconds_left + self._station._alarm_waits().siren_expiry_margin,
-                self._expire_siren,
-                frame.channel,
+                left + waits.siren_expiry_margin, self._expire_siren, frame.channel
             )
         self._set_siren(frame.channel, on, frame.values[0])
+
+    def _accessory_channel(self, channel: int) -> bool:
+        """Whether a device here whose frames the app reads by type
+        (:func:`~..devices.device_alarm.frames_read_by_type`) is on ``channel``. A sensor
+        without an alarm of its own may count: its state is never read."""
+        for device in (self._station.device, *self._station.sub_devices):
+            sn = device.device_sn
+            if not frames_read_by_type(self._station._product_code(sn)):
+                continue
+            try:
+                if self._alarm_channel(sn) == channel:
+                    return True
+            except UnsupportedError:
+                continue
+        return False
 
     def _expire_siren(self, channel: int) -> None:
         # A loop callback: an error is logged, the state is set before the emit.
@@ -245,6 +264,7 @@ class StationAlarms:
             render_alarm(request.params, channel=channel),
             channel=channel,
             on=start,
+            by_type=self._accessory_channel(channel),
             timeout=timeout,
             # A HomeBase 3 answers a siren accessory's alarm with its receipt alone (a
             # T8970, seen live 30 November 2026); a HomeBase 2 sends a 0x0547 reply that

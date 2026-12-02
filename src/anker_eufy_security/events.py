@@ -1205,7 +1205,9 @@ class DeviceAlarmChanged:
     alarm from the library or the app), None for any other alarm (a detection's
     siren) and when off. ``event_type`` is the frame's or the station alarm's event
     type (see :class:`AlarmChanged`), None for a siren whose time left ran out without
-    an end frame. ``at`` is when the library saw the change (UTC, the host clock); it is
+    an end frame (for an accessory, whose frames carry no time the app reads, the
+    window :data:`~.station.ACCESSORY_ALARM_WINDOW_S`). ``at`` is when the library saw the
+    change (UTC, the host clock); it is
     not part of equality.
     """
 
