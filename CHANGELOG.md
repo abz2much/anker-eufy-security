@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.5](https://github.com/abz2much/anker-eufy-security/compare/v0.2.4...v0.2.5) (2026-12-02)
+
+
+### Bug Fixes
+
+* **station:** read a siren accessory's frames by their type ([#40](https://github.com/abz2much/anker-eufy-security/issues/40)) ([56fa5e4](https://github.com/abz2much/anker-eufy-security/commit/56fa5e41401aed8ff815a76dcaa0403c546476c8))
+
 ## [0.2.4](https://github.com/abz2much/anker-eufy-security/compare/v0.2.3...v0.2.4) (2026-12-01)
 
 
