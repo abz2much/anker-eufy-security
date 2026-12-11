@@ -1106,9 +1106,15 @@ def _credentials_line(event: CredentialsRefreshed, show: bool) -> str:
 @_renders(DevicesChanged)
 def _devices_line(event: DevicesChanged, show: bool) -> str:
     changes = _serial_changes(
-        (("added", event.added), ("removed", event.removed), ("moved", event.moved)), show
+        (
+            ("added", event.added),
+            ("removed", event.removed),
+            ("moved", event.moved),
+            ("new firmware", event.firmware),
+        ),
+        show,
     )
-    return _on_serial(event.station_sn, show, f"paired devices changed: {changes}")
+    return _on_serial(event.station_sn, show, f"devices changed: {changes}")
 
 
 @_renders(StationsChanged)

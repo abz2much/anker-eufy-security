@@ -388,8 +388,10 @@ async def test_a_refresh_takes_the_stations_new_firmware_into_its_routing(refres
     hub = station_device() | {"main_sw_version": "3.8.0.0"}
     camera = camera_device(camera_sn) | {"device_new_pn": "T8L60"}
     cloud = FakeCloud(devices=[hub, camera])
+    events: list[Event] = []
     async with aiohttp.ClientSession() as http:
         eufy = account(http, cloud)
+        eufy.subscribe(events.append)
         (home,) = await eufy.async_discover()
         assert not home.app_uses_webrtc(camera_sn)
         assert home.ptz_support(camera_sn, Capability.PTZ_CONTROL).support is Support.DECLARED
@@ -399,12 +401,35 @@ async def test_a_refresh_takes_the_stations_new_firmware_into_its_routing(refres
         else:
             await eufy.async_refresh_cloud_state()
         await eufy.async_close()
+    assert [e for e in events if isinstance(e, DevicesChanged)] == [
+        DevicesChanged(station_sn=SYNTHETIC.station_sn, firmware=(SYNTHETIC.station_sn,))
+    ]
     assert home.device.main_sw_version == "3.8.8.0"
     assert home.app_uses_webrtc(camera_sn)
     control = home.ptz_support(camera_sn, Capability.PTZ_CONTROL)
     assert control.support is Support.UNKNOWN
     assert "over WebRTC" in control.source
     assert home.live_support(camera_sn).support is Support.UNKNOWN
+
+
+async def test_a_discovery_reports_a_paired_devices_new_firmware() -> None:
+    """A discovery whose list carries another firmware for a paired device emits
+    ``DevicesChanged`` naming it; the first discovery and a list without changes emit none."""
+    camera = camera_device()
+    cloud = FakeCloud(devices=[station_device(), camera])
+    events: list[Event] = []
+    async with aiohttp.ClientSession() as http:
+        eufy = account(http, cloud)
+        eufy.subscribe(events.append)
+        (home,) = await eufy.async_discover()
+        await eufy.async_discover(refresh=True)
+        camera["main_sw_version"] = "9.9.9.9"
+        await eufy.async_discover(refresh=True)
+        await eufy.async_close()
+    assert [e for e in events if isinstance(e, DevicesChanged)] == [
+        DevicesChanged(station_sn=SYNTHETIC.station_sn, firmware=(SYNTHETIC.camera_sn,))
+    ]
+    assert home.sub_device(SYNTHETIC.camera_sn).main_sw_version == "9.9.9.9"
 
 
 async def test_a_discovery_names_its_list_and_the_stations_it_added_or_lost() -> None:
