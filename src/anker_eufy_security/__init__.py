@@ -99,6 +99,8 @@ if TYPE_CHECKING:
         GuardModeOrigin,
         HistoryRecord,
         LockStateChanged,
+        ManagedAlarmChanged,
+        ManagedAlarmEnd,
         ParamChanged,
         PresetsChanged,
         PushChanged,
@@ -144,6 +146,8 @@ if TYPE_CHECKING:
         LoginChallengeError,
         LoginLimitedError,
         LoginVerificationError,
+        ManagedAlarmActiveError,
+        ManagedAlarmEndedError,
         MissingDependencyError,
         ModeInUseError,
         ModelDataError,
@@ -212,7 +216,14 @@ if TYPE_CHECKING:
     from .p2p.station_config_codecs import Schedule, ScheduleSlot, Weekday
     from .p2p.storage_info import DiskInfo, EmmcInfo, MediumState, StorageInfo, StorageMedium
     from .recordings import DetectionRecording, DetectionRecordingState, RecordingsPage
-    from .station import RemoteStation, SettingsCoverage, Station, StationState, SubDeviceState
+    from .station import (
+        ManagedAlarm,
+        RemoteStation,
+        SettingsCoverage,
+        Station,
+        StationState,
+        SubDeviceState,
+    )
     from .station_config import (
         CrossCameraConfig,
         ModeDeviceAction,
@@ -358,6 +369,8 @@ _EXPORTS: dict[str, str] = {
             "GuardModeOrigin",
             "HistoryRecord",
             "LockStateChanged",
+            "ManagedAlarmChanged",
+            "ManagedAlarmEnd",
             "ParamChanged",
             "PresetsChanged",
             "PushChanged",
@@ -405,6 +418,8 @@ _EXPORTS: dict[str, str] = {
             "LoginLimitedError",
             "LockReplyMismatchError",
             "LoginVerificationError",
+            "ManagedAlarmActiveError",
+            "ManagedAlarmEndedError",
             "ModeInUseError",
             "MissingDependencyError",
             "ModelDataError",
@@ -473,7 +488,14 @@ _EXPORTS: dict[str, str] = {
         "p2p.storage_info",
     ),
     **dict.fromkeys(
-        ("RemoteStation", "SettingsCoverage", "Station", "StationState", "SubDeviceState"),
+        (
+            "ManagedAlarm",
+            "RemoteStation",
+            "SettingsCoverage",
+            "Station",
+            "StationState",
+            "SubDeviceState",
+        ),
         "station",
     ),
     **dict.fromkeys(
@@ -637,6 +659,11 @@ __all__ = [
     "LoginLimitedError",
     "LoginNeed",
     "LoginVerificationError",
+    "ManagedAlarm",
+    "ManagedAlarmActiveError",
+    "ManagedAlarmChanged",
+    "ManagedAlarmEnd",
+    "ManagedAlarmEndedError",
     "MediaClip",
     "MediaKeyType",
     "MediumState",

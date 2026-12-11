@@ -32,6 +32,7 @@ from ..events import (
     GarageDoorChanged,
     GuardModeChanged,
     LockStateChanged,
+    ManagedAlarmChanged,
     ParamChanged,
     PresetsChanged,
     PushChanged,
@@ -1163,6 +1164,14 @@ def _device_alarm_line(event: DeviceAlarmChanged, show: bool) -> str:
     state = "alarm on" if event.on else "alarm off"
     kind = "" if event.alarm is None else f" ({event.alarm.name.lower()})"
     return _on_serial(event.device_sn, show, f"{state}{kind}")
+
+
+@_renders(ManagedAlarmChanged)
+def _managed_alarm_line(event: ManagedAlarmChanged, show: bool) -> str:
+    if event.on:
+        return _on_serial(event.device_sn, show, "managed alarm on")
+    reason = "" if event.reason is None else f" ({event.reason.value})"
+    return _on_serial(event.device_sn, show, f"managed alarm off{reason}")
 
 
 @_renders(ZoomChanged)
