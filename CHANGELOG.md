@@ -4,6 +4,30 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.6](https://github.com/abz2much/anker-eufy-security/compare/v0.2.5...v0.2.6) (2026-12-11)
+
+
+### Features
+
+* **devices:** a T8970 siren's battery voltage from its raw battery value, graded reported ([6305978](https://github.com/abz2much/anker-eufy-security/commit/63059782c00c7b4ff0d8515a59aab03e573d1b3c))
+* **devices:** regenerate the model data from the eufy app's newest data ([f57562b](https://github.com/abz2much/anker-eufy-security/commit/f57562b62b5e60c8042cdedea9ebd2533f126188))
+* **station:** DevicesChanged reports the serials whose firmware changed ([e1c893a](https://github.com/abz2much/anker-eufy-security/commit/e1c893ac56f48a1f6d014f86d6213b628c8b7eaa))
+* **station:** opt-in managed alarm that repeats an accessory's alarm test ([5220136](https://github.com/abz2much/anker-eufy-security/commit/5220136e59ac0eb2422a6cc1d17c938675161333))
+* **station:** tell whether a device's alarm is an accessory's alarm test ([1628dc8](https://github.com/abz2much/anker-eufy-security/commit/1628dc847068ccb14ed64f19fe3d612993239702))
+
+
+### Bug Fixes
+
+* **events:** keep a doorbell press apart from the detection it shares an id with ([c55a725](https://github.com/abz2much/anker-eufy-security/commit/c55a725a8e736c8dbfca5c840e14a789e2ef5859))
+* **p2p:** live streams wait through quiet gaps; a stop's receipt gates the next command ([efb397d](https://github.com/abz2much/anker-eufy-security/commit/efb397d1549dad597114ce8a7f3792ea8e5f80a6))
+* **p2p:** report a battery camera's rejected key ([c1f92f0](https://github.com/abz2much/anker-eufy-security/commit/c1f92f0f093b5ed8da306a41aeae73843546c09d))
+* **station:** name Video Encryption when an event thumbnail cannot be shown ([4e3147a](https://github.com/abz2much/anker-eufy-security/commit/4e3147a26409116d630dfa98e36beebe9c18c455))
+
+
+### Documentation
+
+* log the [#268](https://github.com/abz2much/anker-eufy-security/issues/268) and [#270](https://github.com/abz2much/anker-eufy-security/issues/270) ports ([dfd8bf2](https://github.com/abz2much/anker-eufy-security/commit/dfd8bf200db6b43d7450edca108b4cffaf9d4664))
+
 ## [0.2.5](https://github.com/abz2much/anker-eufy-security/compare/v0.2.4...v0.2.5) (2026-12-02)
 
 
