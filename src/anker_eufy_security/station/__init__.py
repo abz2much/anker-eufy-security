@@ -141,6 +141,7 @@ from ..exceptions import (
     RecordNotFoundError,
     StillNotWrittenError,
     UnsupportedError,
+    VideoEncryptedPictureError,
 )
 from ..images import (
     JPEG_CONTENT_TYPE,
@@ -183,7 +184,15 @@ from ..models import (
 from ..network import LanPath, lan_path_for
 from ..p2p.clip import ClipWriter, MediaClip
 from ..p2p.encoder import SETTLE_STANDALONE, SETTLE_STATION
-from ..p2p.media import MediaFrame, MediaKeyType, Still, VideoCodec, media_key_type_for
+from ..p2p.media import (
+    VIDEO_ENCRYPTED_REASON,
+    MediaFrame,
+    MediaKeyType,
+    Still,
+    StillFormat,
+    VideoCodec,
+    media_key_type_for,
+)
 from ..p2p.messages import (
     CMD_SET_TONE_FILE,
     JSON_TEXT_CALLER_CHANNEL_CMDS,
@@ -320,6 +329,16 @@ picture size to hold: a woken T8170 climbs 1280x720 -> 1920x1080 -> 2880x1616 at
 EPOCH_MS_RANGE = (1_420_070_400_000, 4_102_444_800_000)
 
 type SerialSource = Literal["cloud"]
+
+
+def _require_jpeg(still: Still, what: str) -> None:
+    """Return for a JPEG ``still``; raise ``VideoEncryptedPictureError`` for a V8 still
+    (Video Encryption) and ``UnsupportedError`` for any other non-JPEG."""
+    if still.is_image:
+        return
+    if still.format is StillFormat.V8:
+        raise VideoEncryptedPictureError(f"the {what} {VIDEO_ENCRYPTED_REASON}")
+    raise UnsupportedError(f"the {what} is not a JPEG ({still.format})")
 
 
 def _station_modes(
@@ -3472,7 +3491,9 @@ class Station:
         the HD frame" calls it twice. Raises what the underlying call raises, and
         :class:`~..exceptions.UnsupportedError` before anything is sent for an event of
         another station, naming no paired camera, a trigger frame of a standalone
-        device, or (thumbnail) a still that is not a plain JPEG.
+        device, or (thumbnail) a still that is not a plain JPEG:
+        :class:`~..exceptions.VideoEncryptedPictureError`, a subclass, for a still the
+        account's Video Encryption protects.
         """
         self._require_own_event(event)
         device_sn, channel = self._event_camera(event)
@@ -3484,8 +3505,7 @@ class Station:
             )
         if source is ImageSource.THUMBNAIL:
             still = await self.async_event_thumbnail(event)
-            if not still.is_image:
-                raise UnsupportedError(f"the event's thumbnail is not a JPEG ({still.format})")
+            _require_jpeg(still, "event's thumbnail")
             return CameraImage(
                 source=source,
                 device_sn=device_sn,
@@ -3555,7 +3575,10 @@ class Station:
 
         Raises :class:`~..exceptions.UnsupportedError` for a device not paired here, and
         :class:`~..exceptions.RecordNotFoundError` when the history holds no event of the
-        camera with that media in the window (for example after a format).
+        camera with that media in the window (for example after a format). A thumbnail
+        that is not a plain JPEG raises :class:`~..exceptions.UnsupportedError`
+        (:class:`~..exceptions.VideoEncryptedPictureError`, a subclass, for a still the
+        account's Video Encryption protects).
         """
         if days < 1:
             raise ValueError("days must be at least 1")
@@ -3573,8 +3596,7 @@ class Station:
         row = await self._newest_camera_record(device_sn, source, days)
         if source is ImageSource.THUMBNAIL:
             still = await self.async_fetch_still(cast(str, row.thumb_path))
-            if not still.is_image:
-                raise UnsupportedError(f"the record's thumbnail is not a JPEG ({still.format})")
+            _require_jpeg(still, "record's thumbnail")
             return CameraImage(
                 source=source,
                 device_sn=device_sn,
@@ -3659,8 +3681,7 @@ class Station:
                 f"{redact_serial(device_sn)} has no event still", device_sn=device_sn
             )
         still = await self.async_fetch_still(summary.newest_still)
-        if not still.is_image:
-            raise UnsupportedError(f"the newest still is not a JPEG ({still.format})")
+        _require_jpeg(still, "newest still")
         return CameraImage(
             source=ImageSource.THUMBNAIL,
             device_sn=device_sn,
