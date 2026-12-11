@@ -4181,6 +4181,13 @@ class Station:
         ``device_sn`` is neither this station nor paired to it."""
         return self._alarms.device_alarm_default(device_sn)
 
+    def device_alarm_test(self, device_sn: str) -> bool:
+        """Whether ``device_sn``'s alarm is an accessory's short alarm test (a siren, a
+        sensor: :attr:`~..devices.device_alarm.DeviceAlarms.alarm_test`), by the model
+        and connect type :meth:`device_alarms` reads; False where :meth:`device_alarms`
+        is empty and for any other alarm (a camera's, the station tone). No I/O."""
+        return self._alarms.device_alarm_test(device_sn)
+
     def device_alarm_on(self, device_sn: str) -> bool | None:
         """Whether ``device_sn``'s own alarm (siren, light or both) is on, from the frames
         the eufy app reads it from; None before any, where :meth:`device_alarms` is

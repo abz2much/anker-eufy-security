@@ -93,6 +93,14 @@ class DeviceAlarms:
         the device-siren frame on the device's channel reports it."""
         return all(r.command == CMD_SET_TONE_FILE for r in self.start.values())
 
+    @property
+    def alarm_test(self) -> bool:
+        """Whether there are start requests and none is a tone command
+        (:data:`TONE_COMMANDS`): the alarm is the app's short alarm test of an accessory
+        (a siren, a sensor), started and stopped with the accessory's own commands."""
+        starts = self.start.values()
+        return bool(starts) and not any(r.command in TONE_COMMANDS for r in starts)
+
     def choice_for(self, event_type: int | None) -> DeviceAlarm | None:
         """The one choice whose start request sends ``event_type`` as its ``type``; None
         when none or several do, and for None."""
