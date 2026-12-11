@@ -174,11 +174,7 @@ def test_the_event_time_is_the_inner_time_the_p2p_copy_carries() -> None:
     )
     assert local is not None
     assert cloud.event_time_ms == local.event_time_ms == created_ms
-    assert (
-        cloud.dedupe_key
-        == local.dedupe_key
-        == ("unique:0123456789abcdef0123456789abcdef:detection")
-    )
+    assert cloud.dedupe_key == local.dedupe_key == "unique:0123456789abcdef0123456789abcdef"
     assert cloud.record_id == 2026091600049
     del inner["unique_id"]
     without_id = decode_push(_message(inner, event_time=outer), now_ms=lambda: NOW_MS)
