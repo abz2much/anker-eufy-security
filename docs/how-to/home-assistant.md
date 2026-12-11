@@ -928,8 +928,18 @@ push and across reconnects, so the integration never de-duplicates:
   the second arrives as an enrichment when its `video_path` is new, else it is dropped
   as a repeat. One detection, one event.
 - A push without a `unique_id` (a HomeBase 2's) is keyed by its `session_id`, else by
-  device and second regardless of its kind, so a later push that classifies the same
-  detection differently is an enrichment, not a second detection.
+  device and second regardless of which detection kind it names, so a later push that
+  classifies the same detection differently is an enrichment, not a second detection.
+  A pet camera's dog, lick and poop pushes are such classifications of its detection.
+- A doorbell press, crying and a sound are occurrences of their own, never merged into a
+  detection: a HomeBase 3 sends a press under the `unique_id` of the detection that
+  opened the recording (with the press's own `session_id`), and the press still arrives
+  with `enriches` False, in either order; its own two copies and its `push_count` > 1
+  repeats are merged and dropped as usual. Such a push is one occurrence per session
+  whatever it names, and a press in a new session is a new one. The first press of such
+  an occurrence is always delivered with `enriches` False, also after a sound or crying
+  of its session, as the eufy app shows every press push as a doorbell-press
+  notification: ring on it as on any press, no tracking of kinds needed.
 - Station pushes (arming, alarm) are never merged away; a stale guard-mode push is
   dropped (see live guard mode above).
 - **Which devices ring.** A doorbell press is `event.detection is
@@ -3891,7 +3901,9 @@ can prove what a boundary mock cannot:
 - **Unreachable stations:** a stopped `FakeStation` makes `async_start()` return its error.
   Lower `DISCOVERY_ATTEMPTS` / `DISCOVERY_TIMEOUT` in `anker_eufy_security.p2p.session`
   first, or the test waits the production timeouts.
-- **Events:** `fake.push_camera_event(cipher=…)` reaches `eufy.subscribe`, GCM or ECB.
+- **Events:** `fake.push_camera_event(cipher=…)` reaches `eufy.subscribe`, GCM or ECB;
+  `event_type=`, `unique_id=`, `session_id=` and `trigger_time=` shape its payload (a
+  person detection, then a doorbell press under the same `unique_id`).
 - **Modes and schedule:** `fake.set_mode_list({GuardMode.CUSTOM_1: "Night watch"})` and
   `fake.set_schedule([ScheduleSlot(...)], default=...)` seed what `StationConfig` reads;
   `mode_list_params` / `schedule_params` give the same values for the cloud's copy
