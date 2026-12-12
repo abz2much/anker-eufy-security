@@ -16,7 +16,7 @@ from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -6380,7 +6380,7 @@ async def test_a_dual_view_refusal_comes_before_the_lens_rule(
         },
     )
     hub = Station(station.device, station.session, sub_devices=[camera])
-    hub._record_view(3, 0, SimpleNamespace(closed=False), LensView.MAIN)
+    hub._record_view(3, 0, cast("MediaStream", SimpleNamespace(closed=False)), LensView.MAIN)
     await _refuses_zoom(hub, camera.device_sn, *refusal)
 
 
@@ -6414,7 +6414,9 @@ async def test_zoom_refusal_and_set_zoom_agree_over_every_zoom_model_and_view_st
                 for view in (None, *LensView):
                     hub._open_views.clear()
                     if view is not None:
-                        hub._record_view(3, 0, SimpleNamespace(closed=False), view)
+                        hub._record_view(
+                            3, 0, cast("MediaStream", SimpleNamespace(closed=False)), view
+                        )
                     refusal = hub.zoom_refusal(camera.device_sn)
                     seen.add(refusal)
                     case = (code, lens_list is not None, view_mode, view)
