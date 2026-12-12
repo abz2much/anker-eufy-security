@@ -36,6 +36,7 @@ from anker_eufy_security.events import (
     ManagedAlarmEnd,
     ParamChanged,
     PresetsChanged,
+    ProductLine,
     PushChanged,
     RecordedEventsCounted,
     SecurityEvent,
@@ -178,6 +179,48 @@ def test_security_event_line_names_the_recognised_person() -> None:
     assert render.render_event(event, now=NOW, show_serials=False) == (
         "[03:04:05] cloud: identity_person detection  T8160***7890  person Alice"
     )
+
+
+@pytest.mark.parametrize(
+    ("event", "line"),
+    [
+        (
+            SecurityEvent(
+                source=EventSource.CLOUD,
+                product_line=ProductLine.BABY_CARE,
+                msg_type=18,
+                event_type=3107,
+            ),
+            "[03:04:05] cloud: baby left the safety zone",
+        ),
+        (
+            SecurityEvent(source=EventSource.CLOUD, product_line=ProductLine.PET, msg_type=20),
+            "[03:04:05] cloud: temperature alarm",
+        ),
+        (
+            SecurityEvent(
+                source=EventSource.CLOUD,
+                product_line=ProductLine.BABY_CARE,
+                msg_type=18,
+                event_type=3105,
+            ),
+            "[03:04:05] cloud: sound detection",
+        ),
+        (
+            SecurityEvent(
+                source=EventSource.CLOUD,
+                product_line=ProductLine.PET,
+                msg_type=20,
+                event_type=3101,
+            ),
+            "[03:04:05] cloud: motion detection",
+        ),
+    ],
+)
+def test_a_baby_or_pet_push_line_names_the_product_line_s_meaning(
+    event: SecurityEvent, line: str
+) -> None:
+    assert render.render_event(event, now=NOW, show_serials=False) == line
 
 
 @pytest.mark.parametrize(
