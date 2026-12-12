@@ -200,3 +200,19 @@ def test_the_clip_section_types_are_exported_from_the_root() -> None:
     for name in ("ClipSection", "SectionCallback"):
         assert getattr(anker_eufy_security, name) is getattr(anker_eufy_security.p2p.clip, name)
         assert name in anker_eufy_security.__all__
+
+
+def test_the_talkback_types_are_exported_from_the_root() -> None:
+    """``Station.talkback``'s return type and its parts, for a consumer's imports."""
+    from anker_eufy_security.devices import talkback  # noqa: PLC0415
+
+    for name in (
+        "P2P_FORMAT",
+        "Talkback",
+        "TalkbackCodec",
+        "TalkbackDuplex",
+        "TalkbackFormat",
+        "TalkbackRoute",
+    ):
+        assert name in anker_eufy_security.__all__
+        assert getattr(anker_eufy_security, name) is getattr(talkback, name)
