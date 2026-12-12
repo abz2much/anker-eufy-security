@@ -580,25 +580,46 @@ Names for every id: `src/anker_eufy_security/devices/command_types.py`.
   come newest first; a page asked from `start_id` repeats that row first. A page
   shorter than `count` is the last. `record_id` is the day (`YYYYMMDD`) followed by a
   five-digit counter.
-- **History list for other stations (verb `10017`), as the app sends it
-  [declared: app]:** the app reads the station's thing-description property
-  `query_event_list_cmd` (10011 for the T8030, T8025, T8N00 and T9000; absent, so the
-  default 10017, for every other model: a HomeBase 2, a standalone camera) and sends
+- **History list for other stations (verb `10017`), as the app sends it [declared: app;
+  verified on a HomeBase 2]:** the app sends 10011 to a station of its HomeBase 3 group
+  (T8030, T8025, T8040, T8N00, T9000, T7000) and otherwise the station's
+  thing-description property `query_event_list_cmd` (declared, 10011, only by those six;
+  absent, so the default 10017, for every other model: a HomeBase 2, a Wi-Fi Bridge &
+  Doorbell Chime, a standalone camera); any value but 10011 takes the 10017 path. For
+  10017 it sends
   `{"table": "history_record_info", "cmd": 10017, "payload": {"count": 20, "start_date",
   "end_date", "start_time": "0", "event_type": 0, "ai_type": 0, "storage_cloud": -1,
-  "trigger_type": 0, "detection_type": 0, "flag": 0}}`. For a camera-specific
-  query the app also supplies `"device_info": [{"device_sn": "..."}]`; a
-  station-wide query omits the field. A camera-specific filter reduces
-  the pages sent by the station; measured results are in
-  [hardware verification](../reference/hardware-verification.md#homebase-2-t8010-main-firmware-3426h-with-t8910-motion-sensor-fw-2011).
+  "trigger_type": 0, "detection_type": 0, "flag": 0}}`, station-wide: no
+  `device_info`, for its history list and for a single camera's screens alike (a
+  camera's events, playback, download). The app asks for every device's rows of the day
+  and picks the camera's rows from the answer, newest first by `start_time`; a 10011
+  query has no device field either. Its sensor screens (a motion, entry, water or smoke
+  sensor's events) add `"device_info": [{"device_sn": "<the sensor>"}]` on a station
+  outside the HomeBase 3 group, that is a 10017 station. The library
+  does the same: a camera-specific listing (the session's `device_sn`:
+  `async_list_history` behind `async_list_recordings`, a detection's recording match;
+  `async_list_history_by_day` behind `async_list_recordings_page`;
+  `async_find_history_record` behind a lookup by `ref`, with the ref's camera) and
+  `async_camera_image` ask station-wide and keep that camera's rows from the pages; a
+  `device_sn` whose catalogued kind is a sensor is named in `device_info`, and its rows
+  are still picked from the answer. A HomeBase 2 applies a `device_info` filter (fewer
+  pages,
+  [hardware verification](../reference/hardware-verification.md#homebase-2-t8010-main-firmware-3426h-with-t8910-motion-sensor-fw-2011));
+  whether other 10017 stations do is unmeasured, and the library does not rely on it.
+
   The next page passes the previous page's oldest `start_time` as `start_time`, separators stripped
   (`YYYYMMDDHHMMSS`); a page shorter than `count`, or one that starts with the row the
   last one started with, is the last. The app's per-query timeout is the thing
   property `device_query_event_timeout` (default 13 s), `device_query_event_retry_time`
   (default 2) retries; result codes `-1008` (storage removed) and `-118` (no card) mean
-  "no database" and end the listing. The reply shape is not observed on hardware; the
-  library takes it like a 10011 page naming `cmd` 10017. `async_list_history` picks
-  the verb by the station's model (`history_query_verb`).
+  "no database" and end the listing. The library takes the reply like a 10011 page
+  naming `cmd` 10017; a HomeBase 2 answered in that shape, station-wide and with
+  `device_info`, paged by `start_time` ([hardware
+  verification](../reference/hardware-verification.md#homebase-2-t8010-main-firmware-3426h-with-t8910-motion-sensor-fw-2011));
+  for every other 10017 station the reply is declared. `async_list_history` picks
+  the verb by the station's model (`history_query_verb`), from generated data: each
+  product's `query_event_list_cmd` default and the HomeBase 3 group
+  (`devices/_history_verb_data.py`, `scripts/gen_history_verb.py`).
 - **One day per query.** Asked for day D to day D+1, the station returned only D's
   rows; asked for D+1 to D+2, or D+1 to D+1, D+1's. Whether it reads only
   `start_date`, or treats `end_date` as exclusive unless it equals `start_date`, is
