@@ -13,7 +13,7 @@ import pickle
 import threading
 import time
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -73,6 +73,7 @@ from anker_eufy_security.devices.recipes import (
     PresetPosition,
     PtzAction,
     Recipe,
+    connect_type,
     pan_tilt,
     set_picture_zoom,
 )
@@ -131,9 +132,11 @@ from anker_eufy_security.p2p.media import (
     VideoCodec,
 )
 from anker_eufy_security.p2p.messages import (
+    DB_QUERY_LOCAL_EVENTS,
     HISTORY_RECORD_COUNTER,
     LIVE_OPEN_SUBHEADER_FLAG,
     STANDALONE_RECEIPT_LEN,
+    history_query_verb,
 )
 from anker_eufy_security.p2p.params import ParamDump
 from anker_eufy_security.p2p.session import (
@@ -143,6 +146,7 @@ from anker_eufy_security.p2p.session import (
     RecipeReply,
     StationSession,
 )
+from anker_eufy_security.p2p.session.history import HISTORY_LOCAL_PAGE_SIZE
 from anker_eufy_security.p2p.session.media_stream import MediaStream
 from anker_eufy_security.p2p.xzyh import FrameType
 from anker_eufy_security.station import (
@@ -2917,6 +2921,124 @@ async def test_async_camera_image_passes_numbered_keyframe_to_station_session(
     assert image.data == MEDIA_KEYFRAME + bytes([MEDIA_GOP + 1])
     assert image.record_id == today * HISTORY_RECORD_COUNTER + 7
     assert not fake.live_opens  # this is playback, not a camera wake
+
+
+def _homebase2(
+    fake: FakeStation, *more_cameras: str, hub_sn: str = SYNTHETIC.homebase2_station_sn
+) -> Station:
+    """A HomeBase 2 (history verb 10017; or the station ``hub_sn``) on ``fake`` with the
+    synthetic camera on channel 0 and ``more_cameras`` on the channels after it."""
+    hb2_sn = hub_sn
+    fake.serial = hb2_sn
+    fake.static_key = static_key(hb2_sn, fake.did)
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(SYNTHETIC.account_id, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(hb2_sn, credentials, host="127.0.0.1", port=fake.discovery_port)
+    cameras = [
+        dataclasses.replace(CAMERA, device_sn=sn, station_sn=hb2_sn, channel=channel)
+        for channel, sn in enumerate((SYNTHETIC.camera_sn, *more_cameras))
+    ]
+    return Station(dataclasses.replace(STATION, device_sn=hb2_sn), session, sub_devices=cameras)
+
+
+_HB2_OTHER_CAMERA = "T8160P2000099999"
+_HB2_NATIVE = "/media/mmcblk0p1/Camera00/20310203112233.dat"
+_HB2_THUMB = "/media/mmcblk0p1/Camera00/20310203112233.jpg"
+
+
+def _homebase2_image_rows(fake: FakeStation, camera_day: date, other_day: date) -> None:
+    """One recording of the synthetic camera on ``camera_day``, and on ``other_day`` more
+    newer recordings of another camera than one 10017 page holds."""
+    other_at = other_day.strftime("%Y-%m-%d")
+    fake.images[_HB2_THUMB] = b"\xff\xd8JFIF\x00\x01\x02"
+    fake.rows = [
+        {
+            "record_id": 100 + n,
+            "device_sn": _HB2_OTHER_CAMERA,
+            "storage_path": f"/media/mmcblk0p1/Camera01/203102031122{n:02d}.dat",
+            "thumb_path": f"/media/mmcblk0p1/Camera01/203102031122{n:02d}.jpg",
+            "start_time": f"{other_at} 12:30:{n:02d}",
+        }
+        for n in range(1, HISTORY_LOCAL_PAGE_SIZE + 2)
+    ]
+    fake.rows.append(
+        {
+            "record_id": 50,
+            "device_sn": SYNTHETIC.camera_sn,
+            "storage_path": _HB2_NATIVE,
+            "thumb_path": _HB2_THUMB,
+            "start_time": f"{camera_day.strftime('%Y-%m-%d')} 12:00:00",
+        }
+    )
+
+
+def _assert_homebase2_image(fake: FakeStation, image: CameraImage, source: ImageSource) -> None:
+    """``image`` is the synthetic camera's recording of :func:`_homebase2_image_rows`."""
+    assert image.record_id == 50
+    if source is ImageSource.THUMBNAIL:
+        assert image.data == fake.images[_HB2_THUMB]
+        assert fake.image_requests == [_HB2_THUMB]
+    else:
+        assert fake.native_recording_requests == [(1025, 0, _HB2_NATIVE)]
+
+
+#: Every hub model listing its history with 10017, from the catalogue (no model named):
+#: a station kind with devices behind it, not one the app connects as a single device.
+_LOCAL_EVENTS_HUBS = sorted(
+    code
+    for code, model in MODELS.items()
+    if model.kind is DeviceKind.STATION
+    and history_query_verb(code) == DB_QUERY_LOCAL_EVENTS
+    and connect_type(code, code) is not ConnectType.SINGLE
+)
+assert _LOCAL_EVENTS_HUBS
+
+
+@pytest.mark.parametrize("hub", _LOCAL_EVENTS_HUBS)
+@pytest.mark.parametrize("source", [ImageSource.TRIGGER_FRAME])
+async def test_a_10017_station_s_camera_image_asks_for_the_whole_day_and_picks_the_camera(
+    fake: FakeStation, source: ImageSource, hub: str
+) -> None:
+    """As the eufy app's camera screens read a device's events: each day is asked
+    station-wide (no ``device_info``) and the camera's rows are picked from the answer,
+    so the image is the camera's newest recording a day back, past another camera's
+    newer rows."""
+    station = _homebase2(fake, _HB2_OTHER_CAMERA, hub_sn=hub + SYNTHETIC.station_sn[5:])
+    today = datetime.now().astimezone().date()
+    _homebase2_image_rows(fake, camera_day=today - timedelta(days=1), other_day=today)
+    try:
+        image = await station.async_camera_image(SYNTHETIC.camera_sn, source=source, days=2)
+    finally:
+        await station.async_close()
+    assert [q["start_date"] for q in fake.history_queries] == [
+        today.strftime("%Y%m%d"),
+        today.strftime("%Y%m%d"),  # another camera's rows fill a page: the day is paged on
+        (today - timedelta(days=1)).strftime("%Y%m%d"),
+    ]
+    assert all("device_info" not in q for q in fake.history_queries)
+    _assert_homebase2_image(fake, image, source)
+
+
+@pytest.mark.parametrize("source", [ImageSource.TRIGGER_FRAME])
+async def test_a_10017_hub_image_lookup_stops_at_the_page_holding_the_camera_s_usable_row(
+    fake: FakeStation, source: ImageSource
+) -> None:
+    """Rows come newest first, so the first page holding the camera's usable row is the
+    last one asked, while another camera's older rows fill more than a page behind it."""
+    station = _homebase2(fake, _HB2_OTHER_CAMERA)
+    today = datetime.now().astimezone().date()
+    _homebase2_image_rows(fake, camera_day=today, other_day=today)
+    at = today.strftime("%Y-%m-%d")
+    for n, row in enumerate(fake.rows[:-1], start=1):  # older than the camera's recording
+        row.update(record_id=n, start_time=f"{at} 11:30:{n:02d}")
+    try:
+        image = await station.async_camera_image(SYNTHETIC.camera_sn, source=source, days=2)
+    finally:
+        await station.async_close()
+    assert [q["start_date"] for q in fake.history_queries] == [today.strftime("%Y%m%d")]
+    _assert_homebase2_image(fake, image, source)
 
 
 async def test_homebase2_camera_image_trigger_frame_plays_native_dat_recording(
