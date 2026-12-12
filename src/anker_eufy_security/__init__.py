@@ -172,6 +172,7 @@ if TYPE_CHECKING:
         StationUnreachableError,
         StillNotWrittenError,
         StorageError,
+        UnsupportedConnInitError,
         UnsupportedError,
         VideoEncryptedPictureError,
     )
@@ -216,7 +217,7 @@ if TYPE_CHECKING:
         STATION_SESSION_LIMIT,
         CommandOutcome,
     )
-    from .p2p.session.stats import SessionStats
+    from .p2p.session.stats import ConnInitShape, SessionStats
     from .p2p.station_config_codecs import Schedule, ScheduleSlot, Weekday
     from .p2p.storage_info import DiskInfo, EmmcInfo, MediumState, StorageInfo, StorageMedium
     from .recordings import DetectionRecording, DetectionRecordingState, RecordingsPage
@@ -448,6 +449,7 @@ _EXPORTS: dict[str, str] = {
             "StationUnreachableError",
             "StillNotWrittenError",
             "StorageError",
+            "UnsupportedConnInitError",
             "UnsupportedError",
             "VideoEncryptedPictureError",
         ),
@@ -491,6 +493,7 @@ _EXPORTS: dict[str, str] = {
         "p2p.session",
     ),
     "SessionStats": "p2p.session.stats",
+    "ConnInitShape": "p2p.session.stats",
     **dict.fromkeys(
         ("DiskInfo", "EmmcInfo", "MediumState", "StorageInfo", "StorageMedium"),
         "p2p.storage_info",
@@ -597,6 +600,7 @@ __all__ = [
     "CommandUnsupportedError",
     "CommunicationError",
     "ConfigChangedError",
+    "ConnInitShape",
     "ConnectionChanged",
     "CredentialsRefreshed",
     "CrossCameraConfig",
@@ -757,6 +761,7 @@ __all__ = [
     "Store",
     "StreamBroadcast",
     "SubDeviceState",
+    "UnsupportedConnInitError",
     "UnsupportedError",
     "ValueSource",
     "VideoCodec",

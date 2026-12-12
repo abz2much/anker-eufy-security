@@ -247,6 +247,14 @@ def request_receive_buffer(sock: _BufferedSocket) -> int | None:
     return granted
 
 
+def _msg_name(msg: int) -> str:
+    """A PPPP message type for a log line: its name, else its hex value."""
+    try:
+        return MsgType(msg).name
+    except ValueError:
+        return f"0x{msg:02x}"
+
+
 class PPPPTransport(asyncio.DatagramProtocol):
     """A single PPPP session to one station."""
 
@@ -646,7 +654,8 @@ class PPPPTransport(asyncio.DatagramProtocol):
                 self._wrong_port_drops += 1
                 if self._throttle.should_log(("wrong-port", port)):
                     _LOGGER.debug(
-                        "dropping a datagram from %s:%d (session peer port %d)",
+                        "dropping a %s datagram from %s:%d (session peer port %d)",
+                        _msg_name(msg),
                         Address(host),
                         port,
                         self._peer[1],
