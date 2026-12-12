@@ -868,7 +868,7 @@ LIVE_OPEN: Final[dict[str, dict[str, str | None]]] = {
         "M8023": None,
         "M8024": None,
         "M8025": None,
-        "HB3": None,
+        "HB3": "nvr",
         "HB4": None,
         "NVR": None,
         "T9000": None,
@@ -2259,6 +2259,9 @@ LIVE_STOP: Final[dict[str, dict[str, str | None]]] = {
         "M8023": "bare",
         "M8024": "bare",
         "M8025": "bare",
+        "HB3": "bare",
+    },
+    "T8217": {
         "HB3": "bare",
     },
     "T8220": {
