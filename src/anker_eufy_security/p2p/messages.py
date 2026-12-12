@@ -255,13 +255,14 @@ def device_msg(
     value3: int = 0,
     transaction: str | None = None,
     media: bool = False,
+    value5: int = 0,
 ) -> bytes:
     """Serialize a ``DeviceMsgBean`` command to compact JSON bytes.
 
     ``payload`` is an object for nearly every command, but a list for the image
     download (cmd 1308 takes ``[{"file": path}]``). ``media`` adds the fields the
     app sends on media commands only: ``mValueStrSub`` (the account id) and
-    ``mValue5``.
+    ``mValue5`` (``value5``).
 
     ``transaction`` goes where the app's request client puts it (ported from upstream
     #264): an object payload's last member (a ``transaction`` already there keeps its
@@ -282,7 +283,7 @@ def device_msg(
     }
     if media:
         obj["mValueStrSub"] = account_id
-        obj["mValue5"] = 0
+        obj["mValue5"] = value5
     if transaction is not None:
         obj["transaction"] = transaction
     return json.dumps(obj, separators=(",", ":")).encode()
