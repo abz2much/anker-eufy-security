@@ -238,6 +238,7 @@ if TYPE_CHECKING:
     from .p2p.session.stats import ConnInitShape, KeyProbe, SessionStats
     from .p2p.station_config_codecs import Schedule, ScheduleSlot, Weekday
     from .p2p.storage_info import DiskInfo, EmmcInfo, MediumState, StorageInfo, StorageMedium
+    from .p2p.talkback import TalkbackSpeaker
     from .recordings import DetectionRecording, DetectionRecordingState, RecordingsPage
     from .station import (
         ManagedAlarm,
@@ -354,6 +355,7 @@ _EXPORTS: dict[str, str] = {
         ),
         "devices.talkback",
     ),
+    "TalkbackSpeaker": "p2p.talkback",
     **dict.fromkeys(
         ("MAX_PRESET_SLOTS", "MAX_ZOOM", "MIN_ZOOM", "PanTilt", "PresetPosition", "PtzAction"),
         "devices.recipes",
@@ -812,6 +814,7 @@ __all__ = [
     "TalkbackDuplex",
     "TalkbackFormat",
     "TalkbackRoute",
+    "TalkbackSpeaker",
     "UnsupportedConnInitError",
     "UnsupportedError",
     "ValueSource",
