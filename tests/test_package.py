@@ -194,3 +194,9 @@ def test_release_config_bumps_conservatively_before_one_point_oh() -> None:
 def test_the_clip_incomplete_reason_is_exported_from_the_root() -> None:
     assert anker_eufy_security.IncompleteReason is anker_eufy_security.p2p.clip.IncompleteReason
     assert "IncompleteReason" in anker_eufy_security.__all__
+
+
+def test_the_clip_section_types_are_exported_from_the_root() -> None:
+    for name in ("ClipSection", "SectionCallback"):
+        assert getattr(anker_eufy_security, name) is getattr(anker_eufy_security.p2p.clip, name)
+        assert name in anker_eufy_security.__all__
