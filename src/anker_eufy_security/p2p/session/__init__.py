@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import logging
 import os
 import time
@@ -103,6 +104,7 @@ from ...exceptions import (
     EndToEndEncryptedError,
     EufySecurityError,
     HandshakeError,
+    KeyRejectedCause,
     KeyRejectedError,
     ProtocolError,
     RefreshCooldownError,
@@ -125,6 +127,7 @@ from ..crypto import (
     GCM_SEQ_START,
     ConnInit,
     aes_key_from_conn_init,
+    conn_init_tag_matches,
     ecb_decrypt,
     ecb_encrypt,
     frame_encryption,
@@ -211,7 +214,14 @@ from .keys import SessionKeys
 from .media_slot import MediaSlot, MediaWaits
 from .media_stream import MediaStream
 from .param_state import ParamOrigin, ParamState
-from .stats import ConnInitShape, HealthCounters, MediaCounters, SessionStats, count_capped
+from .stats import (
+    ConnInitShape,
+    HealthCounters,
+    KeyProbe,
+    MediaCounters,
+    SessionStats,
+    count_capped,
+)
 from .wake import WakeBackoff
 
 if TYPE_CHECKING:
@@ -357,6 +367,14 @@ A differing ``file`` is counted in :attr:`StationSession.still_file_mismatches` 
 the reply is ignored (returned when off). A late reply to a timed-out request is
 matched to it by ``file``, or by order when the reply names none, and discarded
 (:data:`STILL_LATE_REPLY_WINDOW`)."""
+KEY_PROBE_LIMIT = 32
+"""Most other held ECC keys tried against a rejected CONN_INIT reply (each costs one ECDH,
+about 0.2 ms)."""
+
+HeldKeys = Callable[[], Sequence[tuple[int, str]]]
+"""The ECC private keys the client already holds for the account, as (cipher id, key)
+pairs: what a rejected reply is checked against, without a cloud call."""
+
 CONN_INIT_MAX_LEN = 4096
 """Largest CONN_INIT payload accepted. A real one is a few hundred bytes; a larger one
 (corrupt, or from whatever won the punch race on the LAN) is dropped before any of the
@@ -585,6 +603,7 @@ class StationSession:
         lan_reply_blocked: bool = False,
         local_networks: Sequence[IPv4Network] | None = None,
         e2e_keys: E2EKeyProvider | None = None,
+        held_keys: HeldKeys | None = None,
         command_channel: int = STATION_CHANNEL,
     ) -> None:
         # command_channel: see the command_channel property.
@@ -606,6 +625,8 @@ class StationSession:
         # ConnectionChanged carries only their cause.
         # e2e_keys: the cloud cipher keys of end-to-end encrypted recordings (none: such
         # a recording fails naming its cipher).
+        # held_keys: the ECC keys the client already holds for the account, tried against
+        # a CONN_INIT reply the named cipher's key fails the tag check of (reported only).
         self.serial = serial.strip()
         self._command_channel = _checked_command_channel(command_channel)
         self._e2e_keys = e2e_keys
@@ -644,6 +665,11 @@ class StationSession:
         self._keys = SessionKeys(self.serial)
         self._conn_init_version: int | None = None
         """The version (subheader byte 0) of the last CONN_INIT reply."""
+        self._held_keys = held_keys
+        self._key_probe: KeyProbe | None = None
+        """The last check of the other held keys against a rejected reply."""
+        self._rejected_conn_init: ConnInit | None = None
+        """The last CONN_INIT reply the re-fetched key failed the tag check of."""
         self._conn_init_reply: ConnInitShape | None = None
         """The shape of the last CONN_INIT reply, a refused one included."""
         self._rsa_keyless_at: tuple[int, float] | None = None
@@ -697,7 +723,9 @@ class StationSession:
         """Whether ConnectionChanged(connected=True) was emitted for this connection."""
         self._account_mismatch_reported = False
         """Whether AccountMismatch was emitted for this connection."""
-        self._outage_reported: set[tuple[DisconnectCause, type[EufySecurityError] | None]] = set()
+        self._outage_reported: set[
+            tuple[DisconnectCause, type[EufySecurityError] | None, KeyRejectedCause | None]
+        ] = set()
         """The (cause, error type) pairs already reported since the last connected=True."""
         self._last_error: EufySecurityError | None = None
         self._wake_backoff = WakeBackoff()
@@ -763,6 +791,14 @@ class StationSession:
     def video_codec(self, channel: int) -> VideoCodec | None:
         """The codec the latest keyframe picture of ``channel`` showed; None before any."""
         return self._media_counters.codecs_by_channel.get(channel)
+
+    @property
+    def rejected_conn_init(self) -> ConnInit | None:
+        """The last ECIES CONN_INIT reply of the station that the re-fetched key failed the
+        tag check of (public bytes, kept after a later success; not in :meth:`stats`); None
+        before one. What :meth:`EufySecurity.async_account_report` checks the owner's swept
+        cipher table against."""
+        return self._rejected_conn_init
 
     @property
     def static_key_session(self) -> bool:
@@ -1121,6 +1157,7 @@ class StationSession:
             conn_init_version=self._conn_init_version,
             cipher_id=self._cipher_id,
             conn_init_reply=self._conn_init_reply,
+            key_probe=self._key_probe,
             static_key_session=self.static_key_session,
             media_frames_dropped_for_reader=media.dropped_for_reader,
             media_frames_skipped_for_keyframe=media.skipped_for_keyframe,
@@ -1195,8 +1232,8 @@ class StationSession:
                     except _MissingKeyError as again:
                         raise again.unusable() from again
                     except HandshakeError as again:
-                        raise KeyRejectedError(
-                            f"the station rejected the re-fetched cipher key too: {again}"
+                        raise self._key_rejected(
+                            f"the station rejected the re-fetched cipher key too: {again}", again
                         ) from again
             except _KEY_FAILURES as err:
                 if self.on_demand and not self._closed:
@@ -2730,6 +2767,7 @@ class StationSession:
             lan_reply_blocked=self._lan_reply_blocked,
             local_networks=self._local_networks,
             e2e_keys=self._e2e_keys,
+            held_keys=self._held_keys,
             command_channel=self._command_channel,
         )
         short._e2e_cipher_keys = self._e2e_cipher_keys
@@ -3383,13 +3421,13 @@ class StationSession:
             creds = await self._load_credentials(refresh=False)
         if creds.cipher_id != named:
             raise _CipherMismatchError(named, creds.cipher_id)
-        missing = _MissingKeyError(named, rsa=conn_init.rsa, creds=creds)
+        missing = _MissingKeyError(named, rsa=conn_init.rsa)
         if not missing.held_by(creds):
             if not conn_init.rsa:
                 raise missing
             if not refetched and not self._rsa_keyless_recently(named):
                 # Asked again on the same link, as the app does.
-                creds = await self._refetch_rejected_key(missing)
+                creds = await self._refetch_rejected_key(missing, held=creds)
                 if not missing.held_by(creds):
                     self._rsa_keyless_at = (named, time.monotonic())
         if not missing.held_by(creds):
@@ -3406,7 +3444,15 @@ class StationSession:
             self._keys.rsa_keyless = True
             return creds, conn_init, static
         if not conn_init.rsa:
-            return creds, conn_init, session_key_from_conn_init(conn_init, creds.ecc_private_key)
+            try:
+                key = session_key_from_conn_init(conn_init, creds.ecc_private_key)
+            except HandshakeError as exc:
+                if self._tag_fails(conn_init, creds.ecc_private_key):
+                    raise _TagMismatchError(
+                        str(exc), conn_init=conn_init, key=creds.ecc_private_key
+                    ) from exc
+                raise
+            return creds, conn_init, key
         rsa_key = cast(str, creds.rsa_private_key)  # held_by checked it
         try:
             return creds, conn_init, aes_key_from_conn_init(conn_init, rsa_key)
@@ -3433,17 +3479,80 @@ class StationSession:
             and time.monotonic() - last[1] < FORCED_REFRESH_COOLDOWN
         )
 
-    async def _refetch_rejected_key(self, err: HandshakeError) -> P2PCredentials:
+    @staticmethod
+    def _tag_fails(conn_init: ConnInit, key: str) -> bool:
+        """Whether ``key`` parses and fails the reply's tag check (any other failure: False)."""
+        try:
+            return not conn_init_tag_matches(conn_init, key)
+        except ProtocolError:
+            return False
+
+    def _key_rejected(self, message: str, err: HandshakeError) -> KeyRejectedError:
+        """The :class:`KeyRejectedError` for ``err``; after a tag failure, with the other
+        held keys checked against the same reply."""
+        if not isinstance(err, _TagMismatchError):
+            return KeyRejectedError(message)
+        probe = self._probe_held_keys(err)
+        return KeyRejectedError(
+            message,
+            cause=probe.cause,
+            cipher_id=probe.cipher_id,
+            matching_cipher_id=probe.matching_cipher_id,
+            other_keys_tried=probe.other_keys_tried,
+        )
+
+    def _probe_held_keys(self, err: _TagMismatchError) -> KeyProbe:
+        """Try the other held ECC keys (up to :data:`KEY_PROBE_LIMIT`) against the reply
+        the named key failed; record and log the result by cipher id only."""
+        named = err.conn_init.cipher_id
+        self._rejected_conn_init = err.conn_init
+        held = () if self._held_keys is None else self._held_keys()
+        tried = 0
+        match: int | None = None
+        for cipher_id, key in held:
+            if tried >= KEY_PROBE_LIMIT:
+                break
+            if _key_digest(key) == err.rejected:
+                continue
+            tried += 1
+            try:
+                opens = conn_init_tag_matches(err.conn_init, key)
+            except ProtocolError:
+                continue
+            if opens:
+                match = cipher_id
+                break
+        probe = self._key_probe = KeyProbe(
+            cipher_id=named, other_keys_tried=tried, matching_cipher_id=match
+        )
+        if self._throttle.should_log(("key-probe", probe)):
+            keys = f"{tried} other held key{'' if tried == 1 else 's'}"
+            _LOGGER.debug(
+                "%s: cipher %d's key fails the CONN_INIT tag check; %s",
+                self._log_name,
+                named,
+                f"none of {keys} opens it"
+                if match is None
+                else f"cipher {match} opens it ({keys} tried)",
+            )
+        return probe
+
+    async def _refetch_rejected_key(
+        self, err: HandshakeError, *, held: P2PCredentials | None = None
+    ) -> P2PCredentials:
         """Re-fetch the credentials after ``err``, unless the stale-key latch holds it back.
 
-        A missing RSA key is no rejected key: the latch does not hold that re-fetch back.
+        A missing RSA key is no rejected key: the latch does not hold that re-fetch back,
+        and inside the forced-fetch cooldown ``held`` (the credentials without the key)
+        are kept.
         """
         rsa_missing = isinstance(err, _MissingKeyError) and err.rsa
         wait = 0.0 if rsa_missing else self._key_refresh.retry_blocked_for()
         if wait > 0:
-            raise KeyRejectedError(
+            raise self._key_rejected(
                 f"the station rejects its cipher key, which was already re-fetched; "
-                f"no automatic re-fetch for {wait:.0f}s ({err})"
+                f"no automatic re-fetch for {wait:.0f}s ({err})",
+                err,
             ) from err
         _LOGGER.log(
             logging.DEBUG if rsa_missing else logging.WARNING,
@@ -3457,10 +3566,10 @@ class StationSession:
         try:
             creds = await self._load_credentials(refresh=True)
         except RefreshCooldownError:
-            if not rsa_missing:
+            if not rsa_missing or held is None:
                 raise
             # The last forced fetch, inside the cooldown, served no RSA key either.
-            creds = cast(_MissingKeyError, err).creds
+            creds = held
         if isinstance(err, _MissingKeyError) and not err.held_by(creds):
             if err.rsa:
                 return creds  # the static-key session follows; nothing for the latch
@@ -3589,7 +3698,12 @@ class StationSession:
             self._last_error_name = type(error).__name__
         # An error the owner delivers as a CloudProblem is not delivered twice.
         shown = None if self._cloud_problems_reported and CloudProblem.covers(error) else error
-        key = (cause, type(shown) if shown is not None else None)
+        # A key rejection with another finding (KeyRejectedCause) is reported again.
+        key = (
+            cause,
+            type(shown) if shown is not None else None,
+            shown.cause if isinstance(shown, KeyRejectedError) else None,
+        )
         if key in self._outage_reported:
             return
         self._outage_reported.add(key)
@@ -4619,11 +4733,9 @@ def _raise_waiter_error(waiter: _Waiter) -> None:
 class _MissingKeyError(HandshakeError):
     """The credentials hold no key for the handshake the station chose."""
 
-    def __init__(self, cipher_id: int, *, rsa: bool, creds: P2PCredentials) -> None:
+    def __init__(self, cipher_id: int, *, rsa: bool) -> None:
         self.cipher_id = cipher_id
         self.rsa = rsa
-        self.creds = creds
-        """The credentials that lack the key."""
         kind = "RSA" if rsa else "ECC"
         super().__init__(f"no {kind} private key held for cipher {cipher_id}")
 
@@ -4634,6 +4746,29 @@ class _MissingKeyError(HandshakeError):
     def unusable(self) -> CipherUnusableError:
         """The error for an ECIES handshake still without its key (RSA falls back)."""
         return CipherUnusableError(str(self), cipher_id=self.cipher_id, reason="no_ecc_key")
+
+
+class _TagMismatchError(HandshakeError):
+    """An ECIES CONN_INIT whose key blob fails the HMAC tag check under the named
+    cipher's key: the station wrapped its session key to another key. Holds the reply
+    (public bytes) and the rejected key's digest, never the key."""
+
+    def __init__(self, message: str, *, conn_init: ConnInit, key: str) -> None:
+        super().__init__(message)
+        self.conn_init = conn_init
+        self.rejected = _key_digest(key)
+
+
+def _key_digest(text: str) -> bytes | None:
+    """A SHA-256 digest of an ECC key's scalar (``0x`` and case variants alike), None when
+    it does not parse as a non-negative hex number: tells keys apart without keeping one."""
+    try:
+        scalar = int(text, 16)
+    except ValueError:
+        return None
+    if scalar < 0:
+        return None
+    return hashlib.sha256(scalar.to_bytes((scalar.bit_length() + 7) // 8 or 1)).digest()
 
 
 class _CipherMismatchError(HandshakeError):
