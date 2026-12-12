@@ -379,6 +379,18 @@ async def test_refresh_updates_the_stations_already_built() -> None:
     assert home.session.expect_channels == {0, 1}
 
 
+async def test_a_station_finds_a_doorbell_s_chimes_among_the_account_s_listed_devices() -> None:
+    """A built station searches the account's whole device list (another station's devices
+    included), read when asked."""
+    cloud = two_stations()
+    async with aiohttp.ClientSession() as http:
+        eufy = account(http, cloud)
+        home = next(s for s in await eufy.async_discover() if s.serial == SYNTHETIC.station_sn)
+        assert {d.device_sn for d in home._account_devices()} == set(eufy.listed_devices)
+        assert len(set(eufy.listed_devices)) > 1 + len(home.sub_devices)
+        await eufy.async_close()
+
+
 @pytest.mark.parametrize("refresh", ["discover", "cloud_state"])
 async def test_a_refresh_takes_the_stations_new_firmware_into_its_routing(refresh: str) -> None:
     """A HomeBase 3 updated into the range where the eufy app routes a paired T8L60 over
