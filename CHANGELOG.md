@@ -4,6 +4,35 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.7](https://github.com/abz2much/anker-eufy-security/compare/v0.2.6...v0.2.7) (2026-12-12)
+
+
+### Features
+
+* **devices:** a doorbell's MiniBase Chimes as one typed descriptor per chime ([5759b31](https://github.com/abz2much/anker-eufy-security/commit/5759b31268d3bf0a1288e4ef6a0258c1c8e0a108))
+* **devices:** bare 1003 live view for the standalone T8203 and every product whose handler opens that way ([bca8df0](https://github.com/abz2much/anker-eufy-security/commit/bca8df0d890373e62b202e57e2f89036a9c45bce))
+* **devices:** generate a per-product talkback table and add Station.talkback_support ([53fe797](https://github.com/abz2much/anker-eufy-security/commit/53fe797f0c1c610a2fbabead8d074d38bf04a4cd))
+* **devices:** live view for the T8420 Floodlight Cam ([c689563](https://github.com/abz2much/anker-eufy-security/commit/c6895630c200bbb1d4be2e9e7ab94b4f9179e021))
+* **devices:** send the live player's view mode in the live open ([69f39ab](https://github.com/abz2much/anker-eufy-security/commit/69f39ab44dabc6c241b95f3f595d30ac460fa825))
+* **history:** refuse local history on stations the app never asks for it ([b37a01a](https://github.com/abz2much/anker-eufy-security/commit/b37a01a9bae2f9634ef5fd121d8fd2e6859afbf3))
+* **p2p:** a station open stops with the handler's stop behind every station ([31a622c](https://github.com/abz2much/anker-eufy-security/commit/31a622cbfaede9c191a28a96302f6a8ce55a1ec0))
+* **p2p:** full-duplex P2P talkback on the live view ([8e906a2](https://github.com/abz2much/anker-eufy-security/commit/8e906a2ddf49287c000a3638176031279f099dfd))
+* **p2p:** on a rejected ECIES key, name the held cipher whose key opens the station's reply ([cbeac79](https://github.com/abz2much/anker-eufy-security/commit/cbeac79df112ec90c57c9f95ea9a5e9255848448))
+* **p2p:** recording play and download can go on past a video-codec change as clip sections ([bffa66d](https://github.com/abz2much/anker-eufy-security/commit/bffa66df194828967a58fde4c88568189fbac958))
+* **ptz:** say up front whether a zoom is refused, and why ([30b4cbb](https://github.com/abz2much/anker-eufy-security/commit/30b4cbbe6bf5fb3090bb7a50b43145903d1d2c01))
+* **ptz:** zoom in dual view where the eufy app's data allows it ([c7b4694](https://github.com/abz2much/anker-eufy-security/commit/c7b4694d1cf3223c7565f1b4fc7aaff4b0997094))
+* **station:** log the nearest row's end when a detection's recording is not listed ([5a86a76](https://github.com/abz2much/anker-eufy-security/commit/5a86a767efdaf1b46cdaa295395c6ceeff298f83))
+
+
+### Bug Fixes
+
+* **history:** pick a camera's history rows from station-wide pages, as the eufy app does ([7b7eb59](https://github.com/abz2much/anker-eufy-security/commit/7b7eb59fa845e97d80e1e69d03d2341fae6bf030))
+* **p2p:** read a CONN_INIT reply at any length, as the eufy app does ([2b17cd0](https://github.com/abz2much/anker-eufy-security/commit/2b17cd0935e7c500fd9ca3833d5c8a93f94f17d3))
+* **push:** deliver baby-care and pet pushes ([6552174](https://github.com/abz2much/anker-eufy-security/commit/655217440a91221a97052fe2c53928b4d815e9f9))
+* **station:** re-read presets on the image stream, before its stop ([93e0b07](https://github.com/abz2much/anker-eufy-security/commit/93e0b072d0c0c5ab886764c90fb80139f45a0c38))
+* **station:** refuse a PIN-key recording's trigger frame before sending ([a7f4d1a](https://github.com/abz2much/anker-eufy-security/commit/a7f4d1a6bab96c6ce0f2f1310e46dad2022ead0d))
+* **station:** talkback is UNKNOWN when the cloud reports no channel ([338dca3](https://github.com/abz2much/anker-eufy-security/commit/338dca313f2de54ebe84e1bac8104c06e258eea4))
+
 ## [0.2.6](https://github.com/abz2much/anker-eufy-security/compare/v0.2.5...v0.2.6) (2026-12-11)
 
 
