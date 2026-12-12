@@ -2233,7 +2233,9 @@ A stacked picture of two lenses is 8:9 (1280x1440 at first), taller than wide: k
 picture's shape, no 16:9 crop. Pass
 `lens_view=LensView.MAIN` / `SUB` / `STACKED` / `PIP` to `async_open_live` for another
 layout, each its own open. Behind a HomeBase 2 the app sends no layout, and the library
-ignores `lens_view` there (see `docs/protocol/media.md` § Multi-camera open).
+ignores `lens_view` there (see `docs/protocol/media.md` § Multi-camera open). The open
+carries the eufy app's view mode for the layout; the T8217 doorbell has its live view
+through it, behind a HomeBase 3.
 
 #### What the library gives you
 

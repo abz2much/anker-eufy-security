@@ -7,8 +7,10 @@ gives it. Each recipe is compared with the library's builders; the file records,
 product and connect type, the :class:`~anker_eufy_security.devices.live_open.LiveOpen`
 whose recipe equals the handler's (the keys of ``HANDLER_UNUSED_KEYS`` aside), or null
 when none does. A multi-camera open behind a HomeBase 3 must also match with the view
-fields the app's player adds there, for every layout of a two-lens camera; that run
-decides between its two forms. Behind a station, where the handler sends an open, its
+fields the app's player adds there (its view mode included,
+:func:`~anker_eufy_security.devices.live_view.player_view`), for every layout of a
+two-lens camera; that run decides between its two forms, and decides alone where the
+bare input matches no open. Behind a station, where the handler sends an open, its
 ``close_live_stream`` is recorded too, as the
 :class:`~anker_eufy_security.devices.live_open.LiveStop` it is, or null. Runs on a
 maintainer host only; nothing at runtime executes vendor code.
@@ -31,7 +33,14 @@ from types import ModuleType
 from typing import Any
 
 from anker_eufy_security.devices.live_open import NVR_OPENS, STATION_OPENS, LiveOpen, LiveStop
-from anker_eufy_security.devices.live_view import Lens, LensView, live_view, player_input
+from anker_eufy_security.devices.live_view import (
+    Lens,
+    LensView,
+    LiveView,
+    live_view,
+    player_input,
+    player_view,
+)
 from anker_eufy_security.devices.model_settings import product_code_of
 from anker_eufy_security.devices.recipes import (
     HANDLER_UNUSED_KEYS,
@@ -44,6 +53,7 @@ from anker_eufy_security.devices.recipes import (
     open_live_stream_single,
     open_live_stream_station,
 )
+from anker_eufy_security.devices.webrtc import RouteDevice
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CACHE = ROOT / ".work" / "cache" / "things_all"
@@ -64,6 +74,22 @@ PLAYER_INPUT: Mapping[str, Any] = {
     "cameraType": 0,
     "entryType": 0,
 }
+
+
+def app_view(view: LiveView, serial: str, parent: str | None, version: str) -> LiveView:
+    """``view`` as the app's player opens it on ``serial`` at firmware ``version`` behind
+    the station ``parent`` (None: on its own)."""
+    devices = [
+        RouteDevice(
+            serial=serial,
+            product_code=product_code_of(None, serial),
+            station_serial=parent,
+            firmware=version,
+        )
+    ]
+    if parent is not None:
+        devices.append(RouteDevice(serial=parent, product_code=product_code_of(None, parent)))
+    return player_view(view, serial, devices)
 
 
 TWO_LENSES = (Lens(1, 0), Lens(1, 1))
@@ -132,26 +158,29 @@ def _nvr_recipes(channel: int, player: Mapping[str, Any]) -> dict[LiveOpen, Any]
     }
 
 
-def view_inputs(channel: int) -> list[dict[str, Any]]:
-    """The player's input under a HomeBase 3 for each layout of a two-lens camera."""
+def view_inputs(channel: int, serial: str, parent: str, version: str) -> list[dict[str, Any]]:
+    """The player's input under the HomeBase 3 ``parent`` for each layout of a two-lens
+    camera ``serial`` at firmware ``version`` (:func:`app_view`)."""
     return [
         player_input(
             account_id=ACCOUNT,
             key_hex=KEY,
-            view=live_view(channel, TWO_LENSES, view),
+            view=app_view(live_view(channel, TWO_LENSES, view), serial, parent, version),
             station_fields=True,
         )
         for view in LensView
     ]
 
 
-def classify_views(handler_p2ps: list[Mapping[str, Any]], channel: int) -> LiveOpen | None:
+def classify_views(
+    handler_p2ps: list[Mapping[str, Any]], channel: int, players: list[dict[str, Any]]
+) -> LiveOpen | None:
     """The multi-camera open whose recipe equals the handler's for every input of
-    :func:`view_inputs` (in that order), or None."""
+    ``players`` (:func:`view_inputs`, in that order), or None."""
     for mode in (LiveOpen.NVR, LiveOpen.NVR_LENS):
         if all(
             classify(p2p, {mode: _nvr_recipes(channel, player)[mode].as_handler_dict()}) is mode
-            for p2p, player in zip(handler_p2ps, view_inputs(channel), strict=True)
+            for p2p, player in zip(handler_p2ps, players, strict=True)
         ):
             return mode
     return None
@@ -226,7 +255,7 @@ def generate(cache: Path) -> tuple[dict[str, Any], dict[str, Any]]:
             kind: _one(list(found))
             for kind, found in zip(ctxs, zip(*opens, strict=True), strict=True)
         }
-        if modes.get(ConnectType.HB3) in NVR_OPENS:
+        if modes.get(ConnectType.HB3) in (*NVR_OPENS, None):
             modes[ConnectType.HB3] = _homebase3_views(tm, cache, code, serial, ctxs)
         products[code] = {kind.value: None if m is None else m.value for kind, m in modes.items()}
         behind = {
@@ -245,6 +274,9 @@ def _homebase3_views(
     """The multi-camera open the handler of ``code`` sends behind a HomeBase 3 for
     every layout and firmware version, or None."""
     parent = ctxs[ConnectType.HB3]
+    if parent is None:
+        raise ValueError("no HomeBase 3 context")
+    players = {version: view_inputs(CHANNEL, serial, parent, version) for version in VERSIONS}
     requests = [
         {
             "identifier": "open_live_stream",
@@ -257,13 +289,13 @@ def _homebase3_views(
             },
         }
         for version in VERSIONS
-        for player in view_inputs(CHANNEL)
+        for player in players[version]
     ]
     p2ps = tm.run_handler(tm.handler_file(cache, code), requests)
     per_version = len(LensView)
     found = [
-        classify_views(p2ps[i * per_version : (i + 1) * per_version], CHANNEL)
-        for i in range(len(VERSIONS))
+        classify_views(p2ps[i * per_version : (i + 1) * per_version], CHANNEL, players[version])
+        for i, version in enumerate(VERSIONS)
     ]
     return _one(found)
 
