@@ -150,6 +150,7 @@ from ..exceptions import (
     StillNotWrittenError,
     UnsupportedError,
     VideoEncryptedPictureError,
+    ZoomRefusal,
 )
 from ..images import (
     JPEG_CONTENT_TYPE,
@@ -4053,19 +4054,37 @@ class Station:
         to the default preset and a reopened live view each reset it to the preset's
         own zoom (1x for most). Send it while a view is open.
 
-        Raises ``ValueError`` for a zoom outside :data:`~..devices.recipes.MIN_ZOOM`
-        .. :meth:`max_zoom`; ``UnsupportedError`` for a model without zoom and where the
-        eufy app offers no zoom in the camera's current view: dual view where the
-        product's data ties zoom to single view (:func:`~..devices.ptz.zoom_view_gate`,
-        read through the product's own ``view_mode`` read rule; a view mode that rule
-        cannot read is refused too, while one not reported, or a ``view_mode`` without a
-        read rule, reads as not dual, as in the app), and a camera that lists lenses
-        (:meth:`lenses`) while its open live view (the one opened last among those still
-        open) shows the fixed lens alone (:attr:`~..devices.live_view.LensView.MAIN`); and
+        Raises :class:`~..exceptions.ZoomRefusedError` (an ``UnsupportedError``) with the
+        reason :meth:`zoom_refusal` gives for the same state; ``ValueError`` for a zoom
+        outside :data:`~..devices.recipes.MIN_ZOOM` .. :meth:`max_zoom`; and
         :class:`~..exceptions.DeviceBusyError` while a capture holds the camera. Nothing
         is sent for these.
         """
         return await self._ptz.async_set_zoom(device_sn, zoom)
+
+    def zoom_refusal(self, device_sn: str) -> ZoomRefusal | None:
+        """Why :meth:`async_set_zoom` would refuse ``device_sn``'s zoom now, or None when
+        it would send it (a zoom in range, no capture running); no I/O, from the device's
+        last reported parameters and the live views open. The same decision
+        :meth:`async_set_zoom` raises :class:`~..exceptions.ZoomRefusedError` with:
+
+        * :attr:`~..exceptions.ZoomRefusal.NO_ZOOM`: :meth:`ptz_support` grades
+          ``PTZ_ZOOM`` ``UNKNOWN`` (no zoom, not paired, or reached over WebRTC).
+        * :attr:`~..exceptions.ZoomRefusal.DUAL_VIEW`: dual view where the product's
+          data ties zoom to single view (:func:`~..devices.ptz.zoom_view_gate`, read
+          through the product's own ``view_mode`` read rule; a view mode not reported, or
+          a ``view_mode`` without a read rule, reads as not dual, as in the app).
+        * :attr:`~..exceptions.ZoomRefusal.UNREADABLE_VIEW_MODE`: a view mode that read
+          rule cannot place.
+        * :attr:`~..exceptions.ZoomRefusal.FIXED_LENS_VIEW`: a camera that lists lenses
+          (:meth:`lenses`) while its open live view (the one opened last among those
+          still open) shows the fixed lens alone
+          (:attr:`~..devices.live_view.LensView.MAIN`).
+
+        The answer changes with the camera's view-mode reports and with each live open
+        and close. Raises like :meth:`channel_for` for a device it cannot address.
+        """
+        return self._ptz.zoom_refusal(device_sn)
 
     def zoom_levels(self, device_sn: str) -> tuple[int, ...]:
         """The zoom levels the eufy app offers for ``device_sn`` (its 1x/3x buttons,
