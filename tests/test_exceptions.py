@@ -25,6 +25,7 @@ from anker_eufy_security.exceptions import (
     RecordNotFoundError,
     RefreshCooldownError,
     UnsupportedError,
+    ZoomRefusal,
 )
 from anker_eufy_security.testing import SYNTHETIC
 
@@ -112,3 +113,12 @@ def _unnamed_sites() -> list[str]:
 
 def test_every_error_naming_a_device_carries_its_serial() -> None:
     assert _unnamed_sites() == []
+
+
+def test_each_zoom_refusal_keeps_its_public_value() -> None:
+    assert {m.name: m.value for m in ZoomRefusal} == {
+        "NO_ZOOM": "no_zoom",
+        "DUAL_VIEW": "dual_view",
+        "UNREADABLE_VIEW_MODE": "unreadable_view_mode",
+        "FIXED_LENS_VIEW": "fixed_lens_view",
+    }
