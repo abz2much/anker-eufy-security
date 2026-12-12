@@ -108,6 +108,7 @@ from ...exceptions import (
     RefreshCooldownError,
     SessionReplacedError,
     StationUnreachableError,
+    UnsupportedConnInitError,
     UnsupportedError,
 )
 from ...models import STATION_CHANNEL, E2EKey, E2EKeyType, GuardMode
@@ -117,6 +118,7 @@ from ..alarm import ALARM_FRAME_VALUES, AlarmFrame, decode_alarm_frame
 from ..clip import ClipWriter, MediaClip
 from ..crypto import (
     CONN_INIT_ECC_VERSION,
+    CONN_INIT_ECIES_LEN,
     CONN_INIT_NO_CIPHER,
     CONN_INIT_RSA_BLOB_LEN,
     FRAME_PLAIN,
@@ -209,7 +211,7 @@ from .keys import SessionKeys
 from .media_slot import MediaSlot, MediaWaits
 from .media_stream import MediaStream
 from .param_state import ParamOrigin, ParamState
-from .stats import HealthCounters, MediaCounters, SessionStats, count_capped
+from .stats import ConnInitShape, HealthCounters, MediaCounters, SessionStats, count_capped
 from .wake import WakeBackoff
 
 if TYPE_CHECKING:
@@ -355,13 +357,11 @@ A differing ``file`` is counted in :attr:`StationSession.still_file_mismatches` 
 the reply is ignored (returned when off). A late reply to a timed-out request is
 matched to it by ``file``, or by order when the reply names none, and discarded
 (:data:`STILL_LATE_REPLY_WINDOW`)."""
-CONN_INIT_MIN_LEN = 4 + CONN_INIT_RSA_BLOB_LEN
-"""Smallest CONN_INIT payload that holds a key: the cipher id and the 128-byte RSA
-ciphertext (the ECIES form needs 133, and a HomeBase 3 pads it to 144)."""
 CONN_INIT_MAX_LEN = 4096
 """Largest CONN_INIT payload accepted. A real one is a few hundred bytes; a larger one
 (corrupt, or from whatever won the punch race on the LAN) is dropped before any of the
-handshake's decryption runs on the event loop."""
+handshake's decryption runs on the event loop, its shape logged. A shorter one is read at
+any length, as the eufy app reads it (docs/protocol/session-crypto.md)."""
 
 HISTORY_QUERY_TIMEOUT = 15.0
 """Seconds one station database query (a history page 10011, the event count 10013, an
@@ -547,6 +547,19 @@ def _cipher_key_fetched(
         task.exception()
 
 
+def _conn_init_shape(frame: Frame) -> ConnInitShape:
+    """The shape of a CONN_INIT reply: its length, version, encryption type, and the
+    cipher id when it is clear."""
+    payload, subheader = frame.payload, frame.subheader  # a decoded frame's is 6 bytes
+    clear_id = subheader[3] == FRAME_PLAIN and len(payload) >= 4
+    return ConnInitShape(
+        length=len(payload),
+        version=subheader[0],
+        encryption=subheader[3],
+        cipher_id=int.from_bytes(payload[:4], "little") if clear_id else None,
+    )
+
+
 class StationSession:
     """A live, self-healing P2P session to one station."""
 
@@ -631,6 +644,8 @@ class StationSession:
         self._keys = SessionKeys(self.serial)
         self._conn_init_version: int | None = None
         """The version (subheader byte 0) of the last CONN_INIT reply."""
+        self._conn_init_reply: ConnInitShape | None = None
+        """The shape of the last CONN_INIT reply, a refused one included."""
         self._rsa_keyless_at: tuple[int, float] | None = None
         """(cipher id, monotonic time) of the last RSA handshake left without a key after
         a re-fetch: until ``FORCED_REFRESH_COOLDOWN`` passes, that cipher is not
@@ -1105,6 +1120,7 @@ class StationSession:
             media_slot_channel=self.media_slot_channel,
             conn_init_version=self._conn_init_version,
             cipher_id=self._cipher_id,
+            conn_init_reply=self._conn_init_reply,
             static_key_session=self.static_key_session,
             media_frames_dropped_for_reader=media.dropped_for_reader,
             media_frames_skipped_for_keyframe=media.skipped_for_keyframe,
@@ -1164,11 +1180,11 @@ class StationSession:
             try:
                 try:
                     creds = await self._establish(None)
-                except CipherUnusableError:
-                    # The key cannot be used and the cloud serves the same bytes again;
-                    # re-fetching is pointless and would set the stale-key latch. Let it
-                    # propagate: the cipher is retried only after a library change or the
-                    # cached key being dropped.
+                except (CipherUnusableError, UnsupportedConnInitError):
+                    # The key cannot be used and the cloud serves the same bytes again, or the
+                    # reply cannot carry a key at all: re-fetching is pointless and would set the
+                    # stale-key latch. Let it propagate: the cipher is retried only after a
+                    # library change or the cached key being dropped.
                     raise
                 except HandshakeError as err:
                     creds = await self._refetch_rejected_key(err)
@@ -3213,8 +3229,19 @@ class StationSession:
         def match(inbound: Inbound) -> Frame | None:
             if inbound.type != FrameType.CONN_INIT:
                 return None
+            shape = self._conn_init_reply = _conn_init_shape(inbound.frame)
             # Bound the payload before the handshake decrypts it (CONN_INIT_MAX_LEN).
-            if not CONN_INIT_MIN_LEN <= len(inbound.frame.payload) <= CONN_INIT_MAX_LEN:
+            if shape.length > CONN_INIT_MAX_LEN:
+                _LOGGER.debug(
+                    "%s: CONN_INIT reply refused (%d bytes, version %d, encryption %d, "
+                    "cipher %s): longer than %d bytes",
+                    self._log_name,
+                    shape.length,
+                    shape.version,
+                    shape.encryption,
+                    "unread" if shape.cipher_id is None else shape.cipher_id,
+                    CONN_INIT_MAX_LEN,
+                )
                 return None
             return inbound.frame
 
@@ -3298,8 +3325,29 @@ class StationSession:
             frame_encryption(frame.subheader),
             named,
         )
-        if conn_init.rsa and named == CONN_INIT_NO_CIPHER:
-            # No session key: the app fetches no cipher and keeps the static key.
+        if not conn_init.rsa and len(conn_init.body) < CONN_INIT_ECIES_LEN:
+            raise UnsupportedConnInitError(
+                f"CONN_INIT reply of {len(frame.payload)} bytes (version {conn_init.version}) "
+                f"holds no {CONN_INIT_ECIES_LEN}-byte ECIES key blob",
+                length=len(frame.payload),
+                version=conn_init.version,
+                encryption=frame.subheader[3],
+            )
+        # By the bytes received, not the decrypted body: an ECB reply's zero fill is no key.
+        short = conn_init.rsa and len(frame.payload) - 4 < CONN_INIT_RSA_BLOB_LEN
+        if conn_init.rsa and (named == CONN_INIT_NO_CIPHER or short):
+            # No session key: the app keeps the static key. A key block shorter than one
+            # RSA block never decrypts in the app, whatever cipher it names.
+            if short:
+                _LOGGER.log(
+                    logging.INFO
+                    if self._throttle.should_log(("rsa-short", len(frame.payload)))
+                    else logging.DEBUG,
+                    "%s: the CONN_INIT reply (%d bytes) holds no RSA key block; the "
+                    "session runs under the static key, as in the eufy app",
+                    self._log_name,
+                    len(frame.payload),
+                )
             if creds is None or creds.cipher_id != named:
                 creds = await self._load_credentials(refresh=False)
             self._keys.rsa_keyless = True
