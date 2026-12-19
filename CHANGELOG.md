@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.9](https://github.com/abz2much/anker-eufy-security/compare/v0.2.8...v0.2.9) (2026-12-19)
+
+
+### Bug Fixes
+
+* **build:** build with uv_build 0.14 so the sdist uses pax tar headers ([df3e5cb](https://github.com/abz2much/anker-eufy-security/commit/df3e5cba0f1044f090d9206403e80f66f6bd2cfa))
+
 ## [0.2.8](https://github.com/abz2much/anker-eufy-security/compare/v0.2.7...v0.2.8) (2026-12-19)
 
 
