@@ -4,6 +4,20 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.8](https://github.com/abz2much/anker-eufy-security/compare/v0.2.7...v0.2.8) (2026-12-19)
+
+
+### Features
+
+* **cloud:** answer a captcha under its key identity; async_new_captcha ([7cbc2fb](https://github.com/abz2much/anker-eufy-security/commit/7cbc2fbf238fef9f6314ab164f41fdf6f77f5b34))
+* **history:** share a day's walk between requests that arrive while it starts ([2f599db](https://github.com/abz2much/anker-eufy-security/commit/2f599db0b22002c413fea5954d31a3eaf8fb871d))
+
+
+### Bug Fixes
+
+* **activity:** hold camera activity baselines across zero counter readings ([7ec79c1](https://github.com/abz2much/anker-eufy-security/commit/7ec79c1bdf3893296e49784f3a9bd1d51a9f9ea4))
+* **cloud:** keep captcha pictures and ids out of the log; resend after re-key ([a70e118](https://github.com/abz2much/anker-eufy-security/commit/a70e1186e67454217d5c43f728255288a65f2c21))
+
 ## [0.2.7](https://github.com/abz2much/anker-eufy-security/compare/v0.2.6...v0.2.7) (2026-12-12)
 
 
