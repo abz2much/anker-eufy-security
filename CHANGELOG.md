@@ -4,6 +4,20 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.10](https://github.com/abz2much/anker-eufy-security/compare/v0.2.9...v0.2.10) (2026-12-19)
+
+
+### Features
+
+* **broadcast:** on_stream_closed hook and talkback by capability ([4b967d1](https://github.com/abz2much/anker-eufy-security/commit/4b967d14ec5a5f756981a4b5a7dcf97d0a9e36b6))
+* **talkback:** half-duplex push-to-talk talkback over P2P ([b92e71d](https://github.com/abz2much/anker-eufy-security/commit/b92e71d7b078a05c7436df153c55ae6c806f7d36))
+
+
+### Bug Fixes
+
+* **broadcast:** end a released viewer that reads slowly ([eab2fb3](https://github.com/abz2much/anker-eufy-security/commit/eab2fb3493b658b445855ac6a758bae89288dd20))
+* **broadcast:** keep a viewer that joins while the camera closes ([8798061](https://github.com/abz2much/anker-eufy-security/commit/8798061afdc050dbbef108775285d9a547053078))
+
 ## [0.2.9](https://github.com/abz2much/anker-eufy-security/compare/v0.2.8...v0.2.9) (2026-12-19)
 
 
