@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.11](https://github.com/abz2much/anker-eufy-security/compare/v0.2.10...v0.2.11) (2026-12-19)
+
+
+### Features
+
+* **live:** live opens behind every station kind the eufy app streams over P2P (upstream [#353](https://github.com/abz2much/anker-eufy-security/issues/353)) ([53cdc89](https://github.com/abz2much/anker-eufy-security/commit/53cdc89cdf6bb95395094ef1b87bd41644e6417c))
+
 ## [0.2.10](https://github.com/abz2much/anker-eufy-security/compare/v0.2.9...v0.2.10) (2026-12-19)
 
 
