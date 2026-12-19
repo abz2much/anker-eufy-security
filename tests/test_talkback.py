@@ -10,6 +10,7 @@ import pytest
 from anker_eufy_security import talkback
 from anker_eufy_security.cloud.models import CloudDevice
 from anker_eufy_security.exceptions import UnsupportedError
+from anker_eufy_security.p2p.messages import decode_json_payload
 from anker_eufy_security.p2p.session import P2PCredentials, StationSession
 from anker_eufy_security.station import Station
 from anker_eufy_security.testing import SYNTHETIC, FakeQuickResponses
@@ -87,6 +88,19 @@ def test_an_audio_frame_is_the_xzyh_1301_layout() -> None:
     )
 
 
+def _talk_commands(fake: FakeStation) -> list[object]:
+    """The ``commandType`` of each talkback start and stop the fake received."""
+    return [
+        (decode_json_payload(body) or {}).get("commandType") for *_, body in fake.talkback_commands
+    ]
+
+
+def _audio_sent(adts: bytes, *, seq: int, timestamp: int) -> tuple[int, bytes]:
+    """``(channel, payload)`` of the talkback audio frame the fake records for ``adts``."""
+    whole = talkback.audio_frame(adts, channel=_CHANNEL, seq=seq, timestamp=timestamp)
+    return _CHANNEL, whole[-(16 + len(adts)) :]
+
+
 def test_adts_frames_split_a_stream_and_refuse_junk() -> None:
     first, second = _adts(b"a" * 10), _adts(b"b" * 20)
     assert talkback.adts_frames(first + second) == [first, second]
@@ -107,11 +121,10 @@ async def test_talk_starts_sends_paced_frames_and_ends_on_the_doorbells_channel(
     frames = [_adts(bytes([n])) for n in range(3)]
     await station.async_talk(_DOORBELL_SN, frames, clock=lambda: now[0], sleep=sleep)
 
-    assert [p["commandType"] for p in fake.doorbell_payloads] == [1001, 1002]
-    assert {sub[2] for sub in fake.doorbell_subheaders} == {_CHANNEL}
-    assert fake.audio_frames_received == [
-        talkback.audio_frame(frame, channel=_CHANNEL, seq=n, timestamp=n * 64)
-        for n, frame in enumerate(frames)
+    assert _talk_commands(fake) == [1001, 1002]
+    assert {channel for _, channel, _ in fake.talkback_commands} == {_CHANNEL}
+    assert fake.talkback_audio == [
+        _audio_sent(frame, seq=n, timestamp=n * 64) for n, frame in enumerate(frames)
     ]
     assert sum(waited) == pytest.approx(3 * 1024 / 16000)
 
@@ -130,8 +143,8 @@ async def test_talk_sends_at_most_the_capped_frames(
         return None
 
     await station.async_talk(_DOORBELL_SN, [_adts(b"x")] * 20, clock=lambda: 0.0, sleep=sleep)
-    assert len(fake.audio_frames_received) == 5
-    assert [p["commandType"] for p in fake.doorbell_payloads] == [1001, 1002]
+    assert len(fake.talkback_audio) == 5
+    assert _talk_commands(fake) == [1001, 1002]
 
 
 async def test_talk_and_quick_replies_are_only_for_a_doorbell_that_has_them(
@@ -141,7 +154,7 @@ async def test_talk_and_quick_replies_are_only_for_a_doorbell_that_has_them(
         await station.async_talk(SYNTHETIC.camera_sn, [_adts(b"x")])
     with pytest.raises(UnsupportedError):
         await station.async_play_quick_response(SYNTHETIC.camera_sn, 1)
-    assert fake.audio_frames_received == []
+    assert fake.talkback_audio == []
 
 
 async def test_a_quick_reply_sends_its_id_on_the_doorbells_channel(
