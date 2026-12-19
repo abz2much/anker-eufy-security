@@ -12,10 +12,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Final
+from typing import Any, Final
 
+from ..exceptions import UnsupportedError
 from ._live_open_data import APP_VERSION, LIVE_OPEN, LIVE_STOP
-from .recipes import ConnectType
+from .recipes import ConnectType, Recipe, open_live_stream_nvr
 
 
 class LiveOpen(StrEnum):
@@ -45,9 +46,14 @@ class LiveOpen(StrEnum):
     """:attr:`NVR` whose ``camera_type`` names the moving lens of a one-lens view. Told
     apart from :attr:`NVR` behind a HomeBase 3 only, where the view reaches the handler;
     elsewhere the two send the same body and the table records :attr:`NVR`."""
+    NVR_VIEW_MODE = "nvr_view_mode"
+    """:attr:`NVR` whose payload names view mode -1 where the live player's input names
+    none (or 0). Told apart from :attr:`NVR` where the player sends no view (behind a
+    station other than a HomeBase 3); where it sends one the two send the same body and
+    the table records :attr:`NVR`."""
 
 
-NVR_OPENS: Final = frozenset({LiveOpen.NVR, LiveOpen.NVR_LENS})
+NVR_OPENS: Final = frozenset({LiveOpen.NVR, LiveOpen.NVR_LENS, LiveOpen.NVR_VIEW_MODE})
 """The multi-camera opens."""
 
 STATION_OPENS: Final[Mapping[LiveOpen, int]] = MappingProxyType(
@@ -64,10 +70,6 @@ class LiveStop(StrEnum):
     STATION = "station"
     """A 1350 ``DeviceMsgBean`` of cmd 1004 naming the camera's channel."""
 
-
-SINGLE_BEHIND: Final = frozenset({ConnectType.HB2, ConnectType.HB3})
-"""Stations behind which the library sends a 1700, bare 1003 or multi-camera open: on
-the station's session, with the camera's channel in the frame header."""
 
 _TABLE: Final[Mapping[str, Mapping[ConnectType, LiveOpen | None]]] = MappingProxyType(
     {
@@ -92,6 +94,20 @@ _STOPS: Final[Mapping[str, Mapping[ConnectType, LiveStop | None]]] = MappingProx
         for code, stops in LIVE_STOP.items()
     }
 )
+
+
+def multi_camera_open(mode: LiveOpen, *, channel: int, player: Mapping[str, Any]) -> Recipe:
+    """The multi-camera open ``mode`` (one of :data:`NVR_OPENS`) of the camera on ``channel``
+    for the live player's input ``player`` (:func:`~.recipes.open_live_stream_nvr`). Raises
+    :class:`~..exceptions.UnsupportedError` for another open."""
+    if mode not in NVR_OPENS:
+        raise UnsupportedError(f"the {mode.value} live open is not a multi-camera open")
+    return open_live_stream_nvr(
+        channel=channel,
+        player=player,
+        camera_type_from_lens=mode is LiveOpen.NVR_LENS,
+        default_view_mode=mode is LiveOpen.NVR_VIEW_MODE,
+    )
 
 
 def app_version() -> str:
@@ -129,14 +145,15 @@ def library_live_open(
     eufy app streams the device over WebRTC (``over_webrtc``, from
     :func:`~.webrtc.app_uses_webrtc`), else the handler's (:func:`live_open`) where the
     library can send it there. On its own session (``SINGLE``) every :class:`LiveOpen`;
-    behind a station the :data:`STATION_OPENS`, and a 1700, bare 1003 or multi-camera
-    open behind a :data:`SINGLE_BEHIND` station when the library sends the handler's stop
-    there (:func:`live_stop`). None otherwise."""
+    behind a station of any kind the :data:`STATION_OPENS`, and a 1700, bare 1003 or
+    multi-camera open where the library sends the handler's stop there
+    (:func:`live_stop`): on the station's session, with the camera's channel in the frame
+    header, as the eufy app sends it. None otherwise."""
     if over_webrtc:
         return None
     mode = live_open(product_code, connect)
     if connect is ConnectType.SINGLE or mode in STATION_OPENS:
         return mode
-    if mode is None or connect not in SINGLE_BEHIND or live_stop(product_code, connect) is None:
+    if mode is None or live_stop(product_code, connect) is None:
         return None
     return mode

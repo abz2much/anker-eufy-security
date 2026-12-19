@@ -2247,10 +2247,12 @@ first reads the station's, at most once per channel per connection and for 3 s a
 A stacked picture of two lenses is 8:9 (1280x1440 at first), taller than wide: keep the
 picture's shape, no 16:9 crop. Pass
 `lens_view=LensView.MAIN` / `SUB` / `STACKED` / `PIP` to `async_open_live` for another
-layout, each its own open. Behind a HomeBase 2 the app sends no layout, and the library
-ignores `lens_view` there (see `docs/protocol/media.md` § Multi-camera open). The open
-carries the eufy app's view mode for the layout; the T8217 doorbell has its live view
-through it, behind a HomeBase 3.
+layout, each its own open. Behind any other station (a HomeBase 2, a T8025, …) the app
+sends no layout, and the library ignores `lens_view` there (see `docs/protocol/media.md`
+§ Multi-camera open). The open carries the eufy app's view mode for the layout; the T8217
+doorbell has its live view through it behind a HomeBase 3, and behind
+the other stations where the eufy app streams it over P2P with the view mode its handler
+adds.
 
 #### What the library gives you
 
