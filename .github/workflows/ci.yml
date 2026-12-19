@@ -39,7 +39,8 @@ jobs:
         with:
           node-version-file: scripts/package.json
       - run: uv sync --locked
-      - run: uv run pytest -n auto --cov --cov-report=xml
+      # coverage only on 3.14: branch coverage falls back to the slow tracer on 3.13
+      - run: uv run pytest -n auto ${{ matrix.python-version == '3.14' && '--cov --cov-report=xml' || '' }}
 
   build:
     runs-on: ubuntu-latest
