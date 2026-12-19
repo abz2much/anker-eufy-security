@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from anker_eufy_security.devices import capabilities, model_settings
+from anker_eufy_security.p2p import transport as transport_module
 from anker_eufy_security.testing import SYNTHETIC
 
 
@@ -33,6 +34,13 @@ def _loopback(address: object) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+@pytest.fixture(autouse=True)
+def _host_receive_buffer_quiet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the host's UDP buffer limit out of tests: the small-buffer warning, logged by
+    whichever test opens the first socket, counts as already given."""
+    monkeypatch.setattr(transport_module, "_small_buffer_warned", True)
 
 
 @pytest.fixture(autouse=True)
