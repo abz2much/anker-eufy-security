@@ -3,9 +3,11 @@
     uv run --no-project python scripts/check_dist.py              # builds into a temp dir
     uv run --no-project python scripts/check_dist.py --dist dist  # checks an existing build
 
-Checks, in order: exactly one sdist and one wheel of the project's name and version;
+Checks, in order: the running uv is inside the project's ``uv_build`` range (else uv
+builds with an older backend it downloads); exactly one sdist and one wheel of the
+project's name and version;
 ``twine check --strict`` and ``check-wheel-contents``; the sdist holds only what builds
-the wheel; the wheel rebuilt from the sdist is byte-identical to the one given; the
+the wheel, in pax tar headers; the wheel rebuilt from the sdist is byte-identical to the one given; the
 wheel and the sdist each install into a clean venv, import, find their package data and
 run ``anker-eufy-security --help`` outside the source tree; ``uv tool install`` and
 ``uvx --from <wheel>`` run the CLI. Needs ``uv`` and network access (dependencies,
@@ -15,6 +17,7 @@ check tools). Exits non-zero on the first failure.
 from __future__ import annotations
 
 import argparse
+import gzip
 import os
 import subprocess
 import sys
@@ -32,8 +35,8 @@ SCRIPT = "anker-eufy-security"
 SDIST_TOP = frozenset(
     {"PKG-INFO", "pyproject.toml", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md", "src"}
 )
-# uv_build 0.12 writes a normalised pyproject.toml into the sdist and keeps the source
-# file as pyproject.toml.orig; a build input, not junk.
+# uv_build writes a normalised pyproject.toml into the sdist and keeps the source file as
+# pyproject.toml.orig; a build input, not junk.
 SDIST_EXTRA = frozenset({"pyproject.toml.orig"})
 WHEEL_REQUIRED = (
     f"{MODULE}/py.typed",
@@ -72,6 +75,46 @@ def unexpected_sdist_members(names: Iterable[str], stem: str) -> list[str]:
             or (_junk(name) and name.removeprefix(f"{stem}/") not in SDIST_EXTRA)
         )
     ]
+
+
+def gnu_tar_members(sdist: Path) -> list[str]:
+    """Members of the gzipped tar ``sdist`` with a GNU-style header (PyPI asks for pax)."""
+    data = gzip.decompress(sdist.read_bytes())
+    found: list[str] = []
+    offset = 0
+    while offset + 512 <= len(data) and (header := data[offset : offset + 512]) != bytes(512):
+        if header[257:265] == b"ustar  \0" or header[156:157] in (b"L", b"K"):
+            found.append(header[:100].rstrip(b"\0").decode("utf-8", "replace"))
+        size = int(header[124:136].strip(b"\0 ") or b"0", 8)
+        offset += 512 + -(-size // 512) * 512
+    return found
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
+def uv_build_accepts(requires: list[str], uv_version: str) -> bool:
+    """Whether ``uv_version`` meets the ``uv_build>=A,<B`` requirement in ``requires``: only
+    then does uv build with its own backend rather than an older one it downloads."""
+    spec = next(r for r in requires if r.startswith("uv_build")).removeprefix("uv_build")
+    version = _version(uv_version)
+    for clause in spec.split(","):
+        if clause.startswith(">="):
+            ok = version >= _version(clause[2:])
+        elif clause.startswith("<"):
+            ok = version < _version(clause[1:])
+        else:
+            raise ValueError(f"unsupported uv_build clause {clause!r}")
+        if not ok:
+            return False
+    return True
+
+
+def build_requires() -> list[str]:
+    """The project's ``[build-system] requires``."""
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
+    return list(data["build-system"]["requires"])
 
 
 def unexpected_wheel_members(names: Iterable[str], dist_info: str) -> list[str]:
@@ -114,6 +157,8 @@ def _check_contents(sdist: Path, wheel: Path, stem: str) -> None:
         sdist_names = archive.getnames()
     if bad := unexpected_sdist_members(sdist_names, stem):
         _fail(f"unexpected sdist members: {bad[:10]}")
+    if bad := gnu_tar_members(sdist):
+        _fail(f"sdist has GNU-style tar headers (PyPI asks for pax): {bad[:3]}")
     with zipfile.ZipFile(wheel) as archive:
         wheel_names = archive.namelist()
     if bad := unexpected_wheel_members(wheel_names, f"{stem}.dist-info"):
@@ -158,6 +203,12 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
     stem = f"{project['name'].replace('-', '_')}-{project['version']}"
+    uv_version = _run("uv", "--version").split()[1]
+    if not uv_build_accepts(build_requires(), uv_version):
+        _fail(
+            f"uv {uv_version} is outside {build_requires()}: move [build-system] to its "
+            "uv_build series, or uv builds with an older backend"
+        )
     with tempfile.TemporaryDirectory(prefix="eufy-check-dist-") as tmp:
         work = Path(tmp)
         dist = args.dist
