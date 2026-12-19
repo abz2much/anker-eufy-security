@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from anker_eufy_security.devices.conditions import (
@@ -31,7 +33,7 @@ def c(kind: str, qualifier: str, value: str, **extra: object) -> Condition:
     return Condition(kind=kind, qualifier=qualifier, value=value, **extra)  # type: ignore[arg-type]
 
 
-def unknown(unit: ConditionUnit = UNIT, **changes: object) -> ConditionUnit:
+def unknown(unit: ConditionUnit = UNIT, **changes: Any) -> ConditionUnit:
     fields = {f: getattr(unit, f) for f in unit.__dataclass_fields__}
     return ConditionUnit(**(fields | changes))
 

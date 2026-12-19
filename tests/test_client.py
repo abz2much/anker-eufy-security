@@ -4248,7 +4248,7 @@ def _face_push(**fields: Any) -> SecurityEvent:
         msg_type=1,
         event_type=3101,
         event_time_ms=1_700_000_000_000,
-        **({"fetch_id": "1a2b3c"} | fields),
+        **{"fetch_id": "1a2b3c", **fields},
     )
 
 
