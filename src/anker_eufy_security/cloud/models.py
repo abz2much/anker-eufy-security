@@ -664,7 +664,7 @@ class LoginCaptcha:
     characters ``captcha_image`` (a data URI) shows; ``region`` is the login scope it
     belongs to."""
 
-    captcha_id: str
+    captcha_id: str = field(repr=False)
     captcha_image: str = field(repr=False)
     region: str
 
