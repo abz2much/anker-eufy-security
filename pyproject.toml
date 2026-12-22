@@ -104,6 +104,7 @@ docstring-code-format = true
 
 [tool.mypy]
 python_version = "3.13"
+platform = "linux"  # as in CI; netif.py has Linux-only code
 strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
