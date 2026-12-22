@@ -48,6 +48,7 @@ def _fake_ioctl(table: dict[str, tuple[str, str] | int]) -> object:
 
 def _patch(monkeypatch: pytest.MonkeyPatch, table: dict[str, tuple[str, str] | int]) -> None:
     monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(netif, "fcntl", fcntl, raising=False)  # imported on Linux only
     monkeypatch.setattr(
         socket, "if_nameindex", lambda: [(i, name) for i, name in enumerate(table, 1)]
     )
