@@ -25,6 +25,7 @@ jobs:
       pull-requests: write   # the release PR
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
@@ -96,3 +97,35 @@ jobs:
         run: |
           awk -v v="## ${TAG#v}" '$0 == v {on = 1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md
+
+  # Lists the setting keys the release shipped, so a later regeneration cannot drop one
+  # unnoticed (docs/how-to/regenerate-models.md). Commits on main only when a key is new.
+  released-keys:
+    needs: [release-please, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the commit on main
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - run: git fetch --depth 1 origin tag "$TAG"
+      - run: uv sync --locked
+      - run: uv run python scripts/gen_models.py --update-released "$TAG"
+      - run: uv run pytest tests/devices/test_models_release_check.py
+      - name: Commit the list when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- scripts/data/released_keys.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: list the setting keys released in $TAG" -- scripts/data/released_keys.json
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main

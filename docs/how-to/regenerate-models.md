@@ -100,8 +100,9 @@ release bundled. A variant that duplicates its primary is left out of a file unl
 list names its key, so a key never disappears after it shipped; the output directory's
 earlier contents play no part. A released product code must stay in `INDEX.json`:
 `tests/devices/test_models_release_check.py` fails when a listed code or key is no longer
-bundled. After each release, union its keys into the list and commit it (a ref without
-bundled models exits 2):
+bundled. After each release, the `released-keys` job of `.github/workflows/release.yml`
+unions its keys into the list and commits it on main. By hand (a ref without bundled
+models exits 2):
 
 ```
 uv run python scripts/gen_models.py --update-released <tag>   # the release just tagged
@@ -376,7 +377,7 @@ set it to that build's version when the cache moves to a new build.
    every file, the index against the files, and the wheel's file set.
 5. Review the diff of the model files: a key that disappears is a breaking change for a
    consumer whose entity ids use it.
-6. Once the release is tagged, run `gen_models.py --update-released <tag>` and commit
-   `scripts/data/released_keys.json`; until then
+6. Once the release is published, the release workflow updates
+   `scripts/data/released_keys.json` on main; until then
    `test_the_manifest_holds_every_key_of_the_latest_release` fails (it is skipped in a
    checkout without git tags).
