@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.12](https://github.com/abz2much/anker-eufy-security/compare/v0.2.11...v0.2.12) (2026-12-22)
+
+
+### Bug Fixes
+
+* **logging:** mask pairing codes, licences and more ids in debug logs (upstream [#370](https://github.com/abz2much/anker-eufy-security/issues/370)) ([#66](https://github.com/abz2much/anker-eufy-security/issues/66)) ([b1c01aa](https://github.com/abz2much/anker-eufy-security/commit/b1c01aa6dc500c4b54a760a33cbb7639300deb8b))
+
 ## [0.2.11](https://github.com/abz2much/anker-eufy-security/compare/v0.2.10...v0.2.11) (2026-12-19)
 
 
