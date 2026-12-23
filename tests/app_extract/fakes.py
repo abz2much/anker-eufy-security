@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import importlib
 import struct
+import zipfile
 from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+apk: Any = importlib.import_module("app_extract.apk")
 
 SENDERS = (
     "_ZN16P2PSessionSender21sendP2PSessionCommandEPciiPvS1_S1_",
@@ -97,3 +103,60 @@ def fake_library(
             0, 8, entry,
         )  # fmt: skip
     return bytes(image)
+
+
+def _manifest(package: str, build: int, version: str | None, *, utf8: bool) -> bytes:
+    """A binary AndroidManifest.xml whose one element has the package and the version."""
+    ids = [0x0101021B, 0x0101021C]  # versionCode, versionName: named by resource id alone
+    strings = ["", "", "package", "manifest", package, version or ""]
+    texts = [
+        bytes((len(s), len(s))) + s.encode() + b"\0"
+        if utf8
+        else struct.pack("<H", len(s)) + s.encode("utf-16-le") + b"\0\0"
+        for s in strings
+    ]
+    offsets = [sum(map(len, texts[:n])) for n in range(len(texts))]
+    data = b"".join(texts)
+    data += bytes(-len(data) % 4)
+    start = 28 + 4 * len(strings)
+    pool = struct.pack(
+        "<HHIIIIII", 1, 28, start + len(data), len(strings), 0, 0x100 if utf8 else 0, start, 0
+    )
+    pool += struct.pack(f"<{len(strings)}I", *offsets) + data
+    resources = struct.pack("<HHI2I", 0x0180, 8, 16, *ids)
+    none = 0xFFFFFFFF
+    attributes = [(none, 0, none, 8, 0, 0x10, build), (none, 2, 4, 8, 0, 3, 4)]
+    if version is not None:
+        attributes.append((none, 1, 5, 8, 0, 3, 5))
+    element = struct.pack("<IIIIHHHHHH", 1, none, none, 3, 20, 20, len(attributes), 0, 0, 0)
+    element += b"".join(struct.pack("<IIIHBBI", *a) for a in attributes)
+    element = struct.pack("<HHI", 0x0102, 16, 8 + len(element)) + element
+    body = pool + resources + element
+    return struct.pack("<HHI", 3, 8, 8 + len(body)) + body
+
+
+def fake_apks(
+    folder: Path,
+    *,
+    builds: Mapping[str, int] | None = None,
+    version: str = "6.1.40_33274",
+    package: str = apk.PACKAGE,
+    files: Mapping[str, bytes] | None = None,
+) -> Path:
+    """Write ``base.apk`` and two splits to ``folder``: the first split holds the native
+    library, the base the JSON files. ``builds`` gives single APKs another build number."""
+    if files is None:
+        files = dict.fromkeys(apk.FILES, b"{}") | {"native": fake_library(numbered(FORMS))}
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in ("base.apk", "split_a.apk", "split_b.apk"):
+        build = (builds or {}).get(name, int(version.rpartition("_")[2]))
+        named = version if name != "split_a.apk" else None
+        with zipfile.ZipFile(folder / name, "w") as archive:
+            archive.writestr(
+                "AndroidManifest.xml",
+                _manifest(package, build, named, utf8=name == "split_b.apk"),
+            )
+            for output, content in files.items():
+                if name == ("split_a.apk" if output == "native" else "base.apk"):
+                    archive.writestr(apk.FILES[output], content)
+    return folder

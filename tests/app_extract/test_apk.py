@@ -1,0 +1,45 @@
+"""One build of the app, read from its APKs."""
+
+from __future__ import annotations
+
+import importlib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from .fakes import fake_apks
+
+apk: Any = importlib.import_module("app_extract.apk")
+ExtractError: Any = importlib.import_module("app_extract").ExtractError
+
+
+def test_a_build_gives_its_version_and_files(tmp_path: Path) -> None:
+    app = apk.read(fake_apks(tmp_path), "6.1.40")
+    assert (app.version, app.build) == ("6.1.40", 33274)
+    assert set(app.files) == set(apk.FILES)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "causes"),
+    [
+        ({"builds": {"split_a.apk": 33100}}, ["33100", "33274"]),
+        ({"builds": {"split_b.apk": 33100}}, ["33100", "33274"]),
+        ({"version": "6.2.0_34000"}, ["6.2.0", "6.1.40"]),
+        ({"package": "com.example.other"}, ["com.example.other"]),
+        ({"files": {}}, list(apk.FILES.values())),
+        ({"files": dict.fromkeys(apk.FILES, b"{")}, ["hb_capability_config.json"]),
+    ],
+)
+def test_a_wrong_build_is_refused(tmp_path: Path, kwargs: Any, causes: list[str]) -> None:
+    with pytest.raises(ExtractError) as err:
+        apk.read(fake_apks(tmp_path, **kwargs), "6.1.40")
+    assert all(cause in str(err.value) for cause in causes)
+
+
+def test_a_folder_without_a_readable_base_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ExtractError, match=r"base\.apk"):
+        apk.read(tmp_path, "6.1.40")
+    (tmp_path / "base.apk").write_bytes(b"cut short")
+    with pytest.raises(ExtractError, match=r"base\.apk"):
+        apk.read(tmp_path, "6.1.40")
