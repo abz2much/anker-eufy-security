@@ -4,6 +4,18 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.14](https://github.com/abz2much/anker-eufy-security/compare/v0.2.13...v0.2.14) (2026-12-23)
+
+
+### Features
+
+* regenerate 49 model files whose existing commands stay the same ([#81](https://github.com/abz2much/anker-eufy-security/issues/81)) ([cd93a42](https://github.com/abz2much/anker-eufy-security/commit/cd93a4244f589578b23865de3b270ccf106125a6))
+
+
+### Bug Fixes
+
+* **scripts:** fetch thing models in groups of 36 ([#74](https://github.com/abz2much/anker-eufy-security/issues/74)) ([42c9e19](https://github.com/abz2much/anker-eufy-security/commit/42c9e194783e00f1a9eea216d45f94ea8c2bcdfb))
+
 ## [0.2.13](https://github.com/abz2much/anker-eufy-security/compare/v0.2.12...v0.2.13) (2026-12-23)
 
 
