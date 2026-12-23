@@ -358,18 +358,28 @@ async def test_a_cancelled_stop_call_still_sends_its_stop(
     assert _cmds(fake) == [1826, 1871]
 
 
-async def test_a_stop_during_the_final_stop_waits_for_it(siren: Station, fake: FakeStation) -> None:
+async def test_a_stop_during_the_final_stop_waits_for_it() -> None:
     """The run's duration ended and its stop waits for a receipt: a stop call sends no
     second stop, gives that stop's result, and the end stays the duration's."""
-    events = _changes(siren)
-    fake.alarm_test_end = None  # no off frame to confirm the stop
-    fake.unanswered_commands = {1871}
-    await siren.async_start_managed_alarm(SN, 0.5 * INTERVAL, interval=INTERVAL)
-    await _until(lambda: 1871 in _cmds(fake))
+    owner, requests = _Owner(), _Requests()
+    managed = ManagedAlarms(owner, requests)
+
+    def end_now() -> None:
+        assert managed._run is not None
+        managed._run.deadline = asyncio.get_running_loop().time()
+
+    requests.during_starts = [end_now]
+    requests.stop_hold = asyncio.Event()
+    requests.stop_error = CommandNotAppliedError(1871)
+    await managed.start(SN, 5.0, 0.2)
+    await _until(lambda: [sent for sent, _ in requests.sent] == ["start", "stop"])
+    call = asyncio.create_task(managed.stop(SN))
+    await asyncio.sleep(0)
+    requests.stop_hold.set()
     with pytest.raises(CommandNotAppliedError):
-        await siren.async_stop_managed_alarm(SN)
-    assert _cmds(fake) == [1826, 1871]
-    assert _managed(events)[-1] == (False, ManagedAlarmEnd.DURATION)
+        await call
+    assert [sent for sent, _ in requests.sent] == ["start", "stop"]
+    assert _managed(owner.events)[-1] == (False, ManagedAlarmEnd.DURATION)
 
 
 async def test_closing_during_the_final_stop_gives_it_up(siren: Station, fake: FakeStation) -> None:
@@ -758,6 +768,7 @@ class _Requests:
         self.start_errors: list[EufySecurityError | None] = []
         self.during_starts: list[Callable[[], None] | None] = []
         self.stop_hold: asyncio.Event | None = None
+        self.stop_error: EufySecurityError | None = None
         self.sent: list[tuple[str, float]] = []
         self.answered: list[str] = []
         self.in_flight = 0
@@ -788,6 +799,8 @@ class _Requests:
 
     async def stop_device_alarm(self, device_sn: str) -> CommandOutcome:
         await self._request("stop", 0.0, self.stop_hold)
+        if self.stop_error is not None:
+            raise self.stop_error
         return CommandOutcome.DELIVERED
 
     def times(self, kind: str, since: float) -> list[float]:
