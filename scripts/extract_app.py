@@ -1,7 +1,8 @@
 """Extract the settings generator's app inputs from the eufy Android app.
 
 Reads one build's APKs (base and splits, as ``adb pull`` gives them) and writes the routing
-input, the Remote Config values and three of the app's own JSON files. What the app does not
+input, the lock routes, the product facts, the Remote Config values and three of the app's
+own JSON files. What the app does not
 show is carried in ``scripts/data/carried_facts.json``. On any error it lists every cause,
 exits 2 and writes nothing. docs/how-to/regenerate-models.md, "The routing input".
 
@@ -11,7 +12,7 @@ Runs on a maintainer host (the APKs are not shipped):
                    [--cache DIR [--product-code CODE ...] [--tool FILE]]
 
 With ``--cache``, the thing descriptions ``thing_models.py fetch`` keeps, it also writes the
-settings layout, titles and shown properties of those models. That needs the hermes-decomp
+settings layout, titles and shown properties of those models and the chime screen's rules. That needs the hermes-decomp
 program of ``scripts/data/hermes_decomp.json``.
 """
 
@@ -23,6 +24,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+import gen_app_models
+
+from anker_eufy_security.devices.app_models import APP_MODELS
 from app_extract import ExtractError, carried, write
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +67,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"{len(routing['unproven'])} commands with a frame form but no fact that the app sends them"
     )
+    listed = {prefix for prefix, *_ in APP_MODELS}
+    configured = gen_app_models.categories(outputs["device_configuration.json"].decode("utf-8"))
+    new = sorted(configured.keys() - listed)
+    if new:
+        plural = "" if len(new) == 1 else "s"
+        print(f"{len(new)} product{plural} not in the model list: {', '.join(new)}")
     if "settings_trees.json" in outputs:
         models = carried.load(args.facts, APP_VERSION).models
         unknown = [

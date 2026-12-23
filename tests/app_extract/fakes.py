@@ -221,3 +221,53 @@ def fake_bundle(
         for name, (body, deps) in found.items()
         if name != without
     )
+
+
+CHIME_TONES = MODULE + "notification_NotificationViewModel.ts"
+CHIME_RANGE = MODULE + "indoorChime_viewModels_ChimeRingtoneSettingViewModel.ts"
+CHIME_SCREEN = MODULE + "indoorChime_MiniBaseChimeSettingScreen.tsx"
+
+
+def chime_modules(**bodies: str) -> dict[str, tuple[str, list[str | None]]]:
+    """The chime screen's modules as the decompiler writes them: two tones, a lowest volume
+    of 1 and one chime a doorbell leaves out. ``bodies`` (tones, range, screen) replace one."""
+    tones = """
+    exports.ringAlertTonesList = undefined;
+    const items3 = [{ title: x.other, value: "5", soundName: "Not a tone" }, ];
+    exports.alertTonesList = items3;
+    const items4 = [{ title: x.default, value: "0", soundName: "Default" }, ];
+    ({ title: x.default, value: "0", soundName: "Default" });
+    items4[1] = { title: x.silent, value: "1", soundName: "Silent" };
+    exports.ringAlertTonesList = items4;"""
+    lowest = """
+    exports.getChimeVolumeRange = undefined;
+    const getChimeVolumeRange = (arg0) => {
+      let num;
+      const obj = { min: 1, max: num };
+    };"""
+    screen = """
+      const memo = React.useMemo(() => {
+        if (navigation(chimeDeviceList[5]).isT8215()) {
+          let closure_0 = ["T8028"];
+          const arr = chimeDeviceList || [];
+          return arr.filter((item) => !item.some((item) => {
+            const deviceSn = item.deviceSn;
+            let startsWithResult;
+            if (null != deviceSn) {
+              startsWithResult = deviceSn.startsWith(item);
+            }
+            return startsWithResult;
+          }));
+        } else {
+          return chimeDeviceList || [];
+        }
+      }, items);
+      const model = navigation(chimeDeviceList[6]).useMiniBaseChimeSettingViewModel(memo);
+      if (navigation(chimeDeviceList[5]).isT8215()) {
+        open(chime);
+      }"""
+    return {
+        CHIME_TONES: (bodies.get("tones", tones), []),
+        CHIME_RANGE: (bodies.get("range", lowest), []),
+        CHIME_SCREEN: (bodies.get("screen", screen), []),
+    }

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import gen_app_models
+import gen_lock_routes
 import gen_models_routing
 
 from anker_eufy_security.p2p import messages
@@ -56,6 +58,9 @@ _SECTIONS = (
     "pages",
     "shown",
     "labels",
+    "chimes",
+    "locks",
+    "products",
     *_RULES,
 )
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
@@ -66,12 +71,15 @@ _REMOTE_CONFIG = (
     "esl_support_hkdf_8502_wifi_version",
 )
 _KEYS = {"value", "source", "app_version"}
+_LOCK_KEYS = {"prefix", "serial_char", "p2p", "plain_1961", "mqtt", "ecdh_param", "hkdf"}
+_HKDF_KEYS = {"main_key", "main", "wifi_key", "wifi"}
 
 
 @dataclass(frozen=True)
 class Carried:
-    """The facts' values, by command id, Remote Config key, product code (``models``) or
-    setting identifier; ``rules`` by rule, then identifier."""
+    """The facts' values, by command id, Remote Config key, product code (``models``,
+    ``chimes``, ``locks``,
+    ``products``) or setting identifier; ``rules`` by rule, then identifier."""
 
     cases: dict[str, Any]
     senders: dict[str, Any]
@@ -83,6 +91,9 @@ class Carried:
     pages: dict[str, str | None]
     shown: dict[str, list[str]]
     labels: dict[str, dict[str, Any]]
+    chimes: dict[str, dict[str, Any]]
+    locks: dict[str, dict[str, Any]]
+    products: dict[str, dict[str, Any]]
     rules: dict[str, dict[str, Any]]
 
 
@@ -115,6 +126,11 @@ def load(path: Path, version: str) -> Carried:
         for key in _REMOTE_CONFIG
         if key not in doc["remote_config"]
     ]
+    causes += [
+        f"{path.name}: locks {key}: no fact for the other serials of {lock['prefix']}"
+        for key, lock in values["locks"].items()
+        if lock["prefix"] not in doc["locks"]
+    ]
     if causes:
         raise ExtractError(*causes)
     entries = values["remote_config"]
@@ -130,6 +146,9 @@ def load(path: Path, version: str) -> Carried:
         values["pages"],
         values["shown"],
         values["labels"],
+        values["chimes"],
+        values["locks"],
+        values["products"],
         {rule: values[rule] for rule in _RULES},
     )
 
@@ -172,6 +191,25 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
         fits = _texts(value)
     elif section == "shown":
         fits = value == [] or _texts(value)
+    elif section == "chimes":
+        fits = (
+            isinstance(value, dict)
+            and value.keys() == {"volume_max", "repeater"}
+            and type(value["volume_max"]) is int
+            and isinstance(value["repeater"], bool)
+        )
+    elif section == "locks":
+        fits = _lock(key, value)
+    elif section == "products":
+        fits = (
+            gen_app_models.PREFIX.fullmatch(key) is not None
+            and isinstance(value, dict)
+            and value.keys() == {"constant", "device_type", "station", "no_view_mode"}
+            and (value["constant"] is None or _text(value["constant"]))
+            and (value["device_type"] is None or type(value["device_type"]) is int)
+            and isinstance(value["station"], bool)
+            and isinstance(value["no_view_mode"], bool)
+        )
     else:
         fits = True
     return None if fits else f"no value for this section: {value!r}"
@@ -223,6 +261,39 @@ def _gate(value: Any) -> bool:
         and all(map(_text, value["shows"]))
         and _text(value["page"])
     )
+
+
+def _lock(key: str, value: Any) -> bool:
+    """Whether a fact is a lock row ``gen_lock_routes`` takes, under its own key: the product
+    code, and for the row of one serial character ``_`` and that character."""
+    if not isinstance(value, dict) or value.keys() != _LOCK_KEYS:
+        return False
+    char, hkdf, param = value["serial_char"], value["hkdf"], value["ecdh_param"]
+    if char is not None and not (
+        isinstance(char, list) and len(char) == 2 and type(char[0]) is int and _text(char[1])
+    ):
+        return False
+    if (
+        key != str(value["prefix"]) + (f"_{char[1]}" if char else "")
+        or not isinstance(value["plain_1961"], bool)
+        or not (value["p2p"] is None or _text(value["p2p"]))
+        or not _text(value["mqtt"])
+        or not (param is None or type(param) is int)
+        or not (
+            hkdf is None
+            or (
+                isinstance(hkdf, dict)
+                and hkdf.keys() == _HKDF_KEYS
+                and all(map(_text, hkdf.values()))
+            )
+        )
+    ):
+        return False
+    try:
+        gen_lock_routes.row(key, value, {})
+    except SystemExit:  # a service or MQTT rule it does not know
+        return False
+    return True
 
 
 def _model(value: Any) -> bool:

@@ -4483,5 +4483,2095 @@
    "source": "src/anker_eufy_security/devices/data/models/T8910.json",
    "app_version": "6.1.40"
   }
+ },
+ "chimes": {
+  "T8023": {
+   "value": {
+    "volume_max": 26,
+    "repeater": false
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8024": {
+   "value": {
+    "volume_max": 26,
+    "repeater": false
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8026": {
+   "value": {
+    "volume_max": 100,
+    "repeater": true
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8028": {
+   "value": {
+    "volume_max": 100,
+    "repeater": true
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  }
+ },
+ "locks": {
+  "T8500": {
+   "value": {
+    "prefix": "T8500",
+    "serial_char": null,
+    "p2p": "Station",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8501": {
+   "value": {
+    "prefix": "T8501",
+    "serial_char": null,
+    "p2p": "AnkerBleV12",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": 6610,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8502": {
+   "value": {
+    "prefix": "T8502",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": {
+     "main_key": "esl_support_hkdf_8502_version",
+     "main": "2.2.0.0",
+     "wifi_key": "esl_support_hkdf_8502_wifi_version",
+     "wifi": "0.3.0.0"
+    }
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8503": {
+   "value": {
+    "prefix": "T8503",
+    "serial_char": null,
+    "p2p": "AnkerBleV12",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": 6610,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8506": {
+   "value": {
+    "prefix": "T8506",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8506_8": {
+   "value": {
+    "prefix": "T8506",
+    "serial_char": [
+     6,
+     "8"
+    ],
+    "p2p": null,
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8510": {
+   "value": {
+    "prefix": "T8510",
+    "serial_char": null,
+    "p2p": "Station",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8520": {
+   "value": {
+    "prefix": "T8520",
+    "serial_char": null,
+    "p2p": "Anker",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8520_8": {
+   "value": {
+    "prefix": "T8520",
+    "serial_char": [
+     6,
+     "8"
+    ],
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8520_9": {
+   "value": {
+    "prefix": "T8520",
+    "serial_char": [
+     6,
+     "9"
+    ],
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8530": {
+   "value": {
+    "prefix": "T8530",
+    "serial_char": null,
+    "p2p": "Anker",
+    "plain_1961": true,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8531": {
+   "value": {
+    "prefix": "T8531",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8532": {
+   "value": {
+    "prefix": "T8532",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85D0": {
+   "value": {
+    "prefix": "T85D0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85D2": {
+   "value": {
+    "prefix": "T85D2",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F0": {
+   "value": {
+    "prefix": "T85F0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F1": {
+   "value": {
+    "prefix": "T85F1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F2": {
+   "value": {
+    "prefix": "T85F2",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F3": {
+   "value": {
+    "prefix": "T85F3",
+    "serial_char": null,
+    "p2p": null,
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85L0": {
+   "value": {
+    "prefix": "T85L0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85L1": {
+   "value": {
+    "prefix": "T85L1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85M0": {
+   "value": {
+    "prefix": "T85M0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85M1": {
+   "value": {
+    "prefix": "T85M1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85P0": {
+   "value": {
+    "prefix": "T85P0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85P1": {
+   "value": {
+    "prefix": "T85P1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85V0": {
+   "value": {
+    "prefix": "T85V0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  }
+ },
+ "products": {
+  "T6010": {
+   "value": {
+    "constant": "STATION_6010",
+    "device_type": 108,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T6060": {
+   "value": {
+    "constant": "BABY_MOM_DEVICE_BREAST_PUMP_2",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7000": {
+   "value": {
+    "constant": "STATION_T7000",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7200": {
+   "value": {
+    "constant": "DOGCAM",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7203": {
+   "value": {
+    "constant": "DOGCAM_LOW",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7400": {
+   "value": {
+    "constant": "SMART_SAFE_7400",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7401": {
+   "value": {
+    "constant": "SMART_SAFE_7401",
+    "device_type": 141,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7402": {
+   "value": {
+    "constant": "SMART_SAFE_7402",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T7403": {
+   "value": {
+    "constant": "SMART_SAFE_7403",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8001": {
+   "value": {
+    "constant": "STATION",
+    "device_type": 0,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8002": {
+   "value": {
+    "constant": "STATION_AI",
+    "device_type": 0,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8010": {
+   "value": {
+    "constant": "STATION_2",
+    "device_type": 0,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8020": {
+   "value": {
+    "constant": "STATION_S",
+    "device_type": 0,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8021": {
+   "value": {
+    "constant": "STATION_8021",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8023": {
+   "value": {
+    "constant": "STATION_8023",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8024": {
+   "value": {
+    "constant": "STATION_8024",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8025": {
+   "value": {
+    "constant": "STATION_8025",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8026": {
+   "value": {
+    "constant": "STATION_8026",
+    "device_type": 600,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8028": {
+   "value": {
+    "constant": "CHIME_8028",
+    "device_type": 601,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8030": {
+   "value": {
+    "constant": "STATION_3",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8040": {
+   "value": {
+    "constant": "STATION_4",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8101": {
+   "value": {
+    "constant": "CAMERA_101",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8102": {
+   "value": {
+    "constant": "CAMERA_E_102",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8110": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8110",
+    "device_type": 10035,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8111": {
+   "value": {
+    "constant": "CAMERA",
+    "device_type": 1,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8112": {
+   "value": {
+    "constant": "CAMERA_E",
+    "device_type": 1,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8113": {
+   "value": {
+    "constant": "CAMERA2C",
+    "device_type": 8,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8114": {
+   "value": {
+    "constant": "CAMERA2",
+    "device_type": 9,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8115": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8115",
+    "device_type": 10038,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8119": {
+   "value": {
+    "constant": "BATTERY_SOLO_C33",
+    "device_type": 10033,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8122": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_SPOTLIGHT_1080",
+    "device_type": 60,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8123": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_SPOTLIGHT_2K",
+    "device_type": 61,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8124": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_SPOTLIGHT_SOLAR_8124",
+    "device_type": 62,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8130": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8130",
+    "device_type": 32,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8131": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_PRO",
+    "device_type": 33,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8134": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8134",
+    "device_type": 63,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8140": {
+   "value": {
+    "constant": "CAMERA2_PRO",
+    "device_type": 14,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8142": {
+   "value": {
+    "constant": "CAMERA2C_PRO",
+    "device_type": 15,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8144": {
+   "value": {
+    "constant": "CAMERA_8144",
+    "device_type": 49,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T814X": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_814X",
+    "device_type": 10037,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8150": {
+   "value": {
+    "constant": "CAM_4G",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8151": {
+   "value": {
+    "constant": "CAM_4G_EU",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8152": {
+   "value": {
+    "constant": "CAM_4G_AUS",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8153": {
+   "value": {
+    "constant": "CAM_4G_TMO",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8160": {
+   "value": {
+    "constant": "CAMERA3",
+    "device_type": 19,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8161": {
+   "value": {
+    "constant": "CAMERA3C",
+    "device_type": 23,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8162": {
+   "value": {
+    "constant": "CAMERA3_PRO",
+    "device_type": 26,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8165": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8165",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8170": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8170",
+    "device_type": 48,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8171": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8171",
+    "device_type": 88,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8172": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8172",
+    "device_type": 89,
+    "station": false,
+    "no_view_mode": true
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8173": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8173",
+    "device_type": 98,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8174": {
+   "value": {
+    "constant": "SOLO_CAMERA_8174",
+    "device_type": 316,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T817L": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_817L",
+    "device_type": 10031,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8180": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8180",
+    "device_type": 315,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T81A0": {
+   "value": {
+    "constant": "WALLLIGHT_T81A0",
+    "device_type": 10005,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8200": {
+   "value": {
+    "constant": "DOORBELL_2K",
+    "device_type": 5,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8201": {
+   "value": {
+    "constant": "WIRED_DOORBELL_1080P",
+    "device_type": 5,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8202": {
+   "value": {
+    "constant": "WIRED_DOORBELL_8202",
+    "device_type": 5,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8203": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8203",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8210": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8210",
+    "device_type": 7,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8212": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8212",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8213": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8213",
+    "device_type": 91,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8214": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_T8214",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8215": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_T8215",
+    "device_type": 97,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8217": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_SOLO_8217",
+    "device_type": 312,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8220": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8220",
+    "device_type": 16,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8221": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8221",
+    "device_type": 16,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8222": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8222",
+    "device_type": 16,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8223": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8223",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8224": {
+   "value": {
+    "constant": "BATTERY_DOORBELL_8224",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8340": {
+   "value": {
+    "constant": "BABYCARE_SOCK",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8350": {
+   "value": {
+    "constant": "BABYCARE_MONITOR",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8351": {
+   "value": {
+    "constant": "BABYCARE_MONITOR_NO_SCREEN",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8352": {
+   "value": {
+    "constant": "BABYCARE_8352",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8353": {
+   "value": {
+    "constant": "BABYCARE_8353",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8354": {
+   "value": {
+    "constant": "BABYCARE_8354",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8360": {
+   "value": {
+    "constant": "BABYCARE_CAMERA",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8400": {
+   "value": {
+    "constant": "INDOOR_CAMERA",
+    "device_type": 30,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8401": {
+   "value": {
+    "constant": "INDOOR_CAMERA_1080",
+    "device_type": 34,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8404": {
+   "value": {
+    "constant": "CAMERA_8404",
+    "device_type": 314,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8410": {
+   "value": {
+    "constant": "INDOOR_CAMERA_PT",
+    "device_type": 31,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8411": {
+   "value": {
+    "constant": "INDOOR_CAMERA_PT_1080",
+    "device_type": 35,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8414": {
+   "value": {
+    "constant": "INDOOR_CAMERA_COSTDOWN_T8414",
+    "device_type": 100,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8416": {
+   "value": {
+    "constant": "INDOOR_CAMERA_8416",
+    "device_type": 104,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8417": {
+   "value": {
+    "constant": "INDOOR_CAMERA_8417",
+    "device_type": 105,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8419": {
+   "value": {
+    "constant": "INDOOR_CAMERA_T8419",
+    "device_type": 10009,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8420": {
+   "value": {
+    "constant": "FLOODLIGHT",
+    "device_type": 3,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8422": {
+   "value": {
+    "constant": "FLOODLIGHT_E_2K",
+    "device_type": 37,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8423": {
+   "value": {
+    "constant": "FLOODLIGHT2",
+    "device_type": 38,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8424": {
+   "value": {
+    "constant": "FLOODLIGHT_CAM_2K",
+    "device_type": 39,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8425": {
+   "value": {
+    "constant": "FLOODLIGHT_8425",
+    "device_type": 47,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8426": {
+   "value": {
+    "constant": "FLOODLIGHT_8426",
+    "device_type": 87,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8440": {
+   "value": {
+    "constant": "INDOOR_OUTDOOR_CAMERA_1080P_NO_LIGHT",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8441": {
+   "value": {
+    "constant": "INDOOR_OUTDOOR_CAMERA_2K",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8442": {
+   "value": {
+    "constant": "INDOOR_OUTDOOR_CAMERA_1080P",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8452": {
+   "value": {
+    "constant": null,
+    "device_type": 132,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8453": {
+   "value": {
+    "constant": null,
+    "device_type": 133,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T84A1": {
+   "value": {
+    "constant": "WALLLIGHT_T84A1",
+    "device_type": 151,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8500": {
+   "value": {
+    "constant": "BLE_LOCK_NO_FINGER",
+    "device_type": 52,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8501": {
+   "value": {
+    "constant": "WIFI_LOCK_NO_FINGER",
+    "device_type": 53,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8502": {
+   "value": {
+    "constant": "LOCK_8502",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8503": {
+   "value": {
+    "constant": "LOCK_8503",
+    "device_type": 54,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8504": {
+   "value": {
+    "constant": "LOCK_8504",
+    "device_type": 58,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8506": {
+   "value": {
+    "constant": "LOCK_8506",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8510": {
+   "value": {
+    "constant": "BLE_LOCK",
+    "device_type": 50,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8520": {
+   "value": {
+    "constant": "WIFI_LOCK",
+    "device_type": 51,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8530": {
+   "value": {
+    "constant": "LOCK_8530",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8531": {
+   "value": {
+    "constant": "LOCK_8531",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8592": {
+   "value": {
+    "constant": "KEYPAD_8592",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85A3": {
+   "value": {
+    "constant": "KEYPAD_85A3",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85A4": {
+   "value": {
+    "constant": "KEYPAD_85A4",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85D0": {
+   "value": {
+    "constant": "LOCK_85D0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85D2": {
+   "value": {
+    "constant": "LOCK_85D2",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85F0": {
+   "value": {
+    "constant": "LOCK_85F0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85F1": {
+   "value": {
+    "constant": "LOCK_85F1",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85L0": {
+   "value": {
+    "constant": "LOCK_85L0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85P0": {
+   "value": {
+    "constant": "LOCK_85P0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85P1": {
+   "value": {
+    "constant": "LOCK_85P1",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T85V0": {
+   "value": {
+    "constant": "LOCK_85V0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8600": {
+   "value": {
+    "constant": "CAMERA_8600",
+    "device_type": 24,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T86C1": {
+   "value": {
+    "constant": "CAMERA_86C1",
+    "device_type": 298,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T86P2": {
+   "value": {
+    "constant": "CAM_4G_PT",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T870G": {
+   "value": {
+    "constant": "SENSOR_870G",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8740": {
+   "value": {
+    "constant": "CHIME_433",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8790": {
+   "value": {
+    "constant": "BOX_SPB",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87B0": {
+   "value": {
+    "constant": "TRACKER_87B0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87B1": {
+   "value": {
+    "constant": "TRACKER_87B1",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87B2": {
+   "value": {
+    "constant": "TRACKER_87B2",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87B3": {
+   "value": {
+    "constant": "TRACKER_87B3",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87B4": {
+   "value": {
+    "constant": "TRACKER_87B4",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87B5": {
+   "value": {
+    "constant": "TRACKER_87B5",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T87C0": {
+   "value": {
+    "constant": "BABY_MOM_BREAST_PUMP_CHARGING_CHAMBER",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8900": {
+   "value": {
+    "constant": "ENTRY_SENSOR",
+    "device_type": 2,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8910": {
+   "value": {
+    "constant": "MOTION_SENSOR",
+    "device_type": 10,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8920": {
+   "value": {
+    "constant": "WATER_SENSOR",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8931": {
+   "value": {
+    "constant": "SMOKE_SENSOR",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8960": {
+   "value": {
+    "constant": "KEYPAD",
+    "device_type": 11,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8970": {
+   "value": {
+    "constant": "SIREN_SENSOR",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8B00": {
+   "value": {
+    "constant": "BATTERY_SOLO_CAM_8B00",
+    "device_type": 64,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8D00": {
+   "value": {
+    "constant": "BABY_MOM_DEVICE_BREAST_PUMP_BOTH",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8D02": {
+   "value": {
+    "constant": "BABY_MOM_DEVICE_BREAST_PUMP_WITH_HEATING",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8D03": {
+   "value": {
+    "constant": "BABY_MOM_DEVICE_BREAST_PUMP",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8D04": {
+   "value": {
+    "constant": "BABY_MOM_DEVICE_BREAST_PUMP_S",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8E00": {
+   "value": {
+    "constant": "CAMERA_T8E00",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L00": {
+   "value": {
+    "constant": "LIGHT_8L00",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L01": {
+   "value": {
+    "constant": "LIGHT_8L01",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L02": {
+   "value": {
+    "constant": "LIGHT_8L02",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L04": {
+   "value": {
+    "constant": "LIGHT_8L04",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L10": {
+   "value": {
+    "constant": "LIGHT_8L10",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L20": {
+   "value": {
+    "constant": "LIGHT_8L20",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L30": {
+   "value": {
+    "constant": "LIGHT_8L30",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L40": {
+   "value": {
+    "constant": "LIGHT_8L40",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8L60": {
+   "value": {
+    "constant": "CAMERA_8L60",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8N00": {
+   "value": {
+    "constant": "STATION_NVR",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8P00": {
+   "value": {
+    "constant": "CAMERA_T8P00",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8P10": {
+   "value": {
+    "constant": "CAMERA_T8P10",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T8W11": {
+   "value": {
+    "constant": "INDOOR_CAMERA_8W11",
+    "device_type": 10006,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T9000": {
+   "value": {
+    "constant": "STATION_T9000",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90C0": {
+   "value": {
+    "constant": "SMOKE_SENSOR_T90C0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90E0": {
+   "value": {
+    "constant": "ENTRY_SENSOR_T90E0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90F0": {
+   "value": {
+    "constant": "WATER_SENSOR_T90F0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90G0": {
+   "value": {
+    "constant": "GLASS_BREAK_SENSOR",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90H1": {
+   "value": {
+    "constant": "STATION_T90H1",
+    "device_type": null,
+    "station": true,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90K0": {
+   "value": {
+    "constant": "KEYFOR_SENSOR_T90K0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90M0": {
+   "value": {
+    "constant": "MOTION_SENSOR_T90M0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90P0": {
+   "value": {
+    "constant": "PANIC_SENSOR_T90P0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90R0": {
+   "value": {
+    "constant": "SIREN_SENSOR_T90R0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90R1": {
+   "value": {
+    "constant": "OUTDOOR_SIREN_SENSOR",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  },
+  "T90S0": {
+   "value": {
+    "constant": "SMOKE_SENSOR_T90S0",
+    "device_type": null,
+    "station": false,
+    "no_view_mode": false
+   },
+   "source": "src/anker_eufy_security/devices/app_models.py",
+   "app_version": "6.1.40"
+  }
  }
 }

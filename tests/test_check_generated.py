@@ -88,9 +88,7 @@ def test_every_generator_with_a_check_is_listed() -> None:
         for path in (ROOT / "scripts").glob("gen_*.py")
         if re.search(r"add_argument\(\s*\"--check\"", path.read_text(encoding="utf-8"))
     }
-    assert "gen_app_models" in offered
-    assert "gen_app_models" not in check.CHECKS
-    assert offered - {"gen_app_models"} == set(check.CHECKS)
+    assert offered == set(check.CHECKS)
 
 
 def test_an_unknown_name_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

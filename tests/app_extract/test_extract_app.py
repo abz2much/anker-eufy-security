@@ -16,6 +16,7 @@ from .fakes import (
     FACTS_FILE,
     MODULE,
     apk,
+    chime_modules,
     edited,
     fake_apks,
     fake_bundle,
@@ -35,18 +36,25 @@ OUTPUTS = {
     "hb_capability_config.json",
     "device_configuration.json",
     "time_zone_local.json",
+    "lock_routes.json",
+    "app_products.json",
 }
 
+CONFIG = b'{"Camera": {"parent": ""}, "T8113": {"parent": "Camera"}}'
 
-def good_app(folder: Path, *, move: Mapping[int, str] | None = None) -> Path:
+
+def good_app(
+    folder: Path, *, move: Mapping[int, str] | None = None, config: bytes = CONFIG
+) -> Path:
     """An app whose native library has the library's own frame forms, but for ``move``:
-    command -> the form it has instead."""
+    command -> the form it has instead. ``config`` is its device configuration."""
     forms = {name: set(ids) for name, ids in routing_input.FORMS.items()} | {"wrap_1700": {1700}}
     for cmd, form in (move or {}).items():
         for ids in forms.values():
             ids.discard(cmd)
         forms[form].add(cmd)
     files = dict.fromkeys(apk.FILES, b"{}") | {"native": fake_library(numbered(forms))}
+    files["device_configuration.json"] = config
     return fake_apks(folder / "apk", files=files)
 
 
@@ -144,6 +152,7 @@ LAYOUT_OUTPUTS = {
     "settings_trees.json",
     "app_setting_titles.json",
     "app_shown.json",
+    "app_chime_rules.json",
 }
 
 
@@ -175,11 +184,43 @@ def screens(monkeypatch: pytest.MonkeyPatch) -> None:
         for page, at in {"General": 0, **dict.fromkeys(sorted(named), 1)}.items()
     )
     text = fake_bundle(
-        {MODULE + "general.tsx": ("x.DMKeys.ledSwitch", []), MODULE + "other.tsx": ("", [])},
+        {
+            MODULE + "general.tsx": ("x.DMKeys.ledSwitch", []),
+            MODULE + "other.tsx": ("", []),
+            **chime_modules(),
+        },
         english={row["title"]: row["title"] for row in rows},
         routes=(route, [MODULE + "general.tsx", MODULE + "other.tsx"]),
     )
     monkeypatch.setattr(bundle, "read", lambda *_: bundle.parse(text))
+
+
+def test_a_product_the_model_list_lacks_is_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = b'{"Camera": {"parent": ""}, "T9999": {"parent": "Camera"}, "T8113": {"parent": ""}}'
+    out = tmp_path / "out"
+    assert (
+        extract_app.main(["--apks", str(good_app(tmp_path, config=config)), "--out", str(out)]) == 0
+    )
+    assert "1 product not in the model list: T9999" in capsys.readouterr().out
+    doc = json.loads((out / "app_products.json").read_text(encoding="utf-8"))
+    assert doc["source"] == {"app_version": "6.1.40", "build": 33274}
+    assert "T9999" not in doc["products"]
+
+
+@pytest.mark.parametrize(
+    "config", [b"[]", b"{", b"{}", b'{"T9999": 1}', b'{"T9999": {"parent": "T9999"}}']
+)
+def test_a_device_configuration_of_another_shape_is_a_cause(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], config: bytes
+) -> None:
+    out = tmp_path / "out"
+    assert (
+        extract_app.main(["--apks", str(good_app(tmp_path, config=config)), "--out", str(out)]) == 2
+    )
+    assert "device_configuration.json" in capsys.readouterr().err
+    assert not out.exists()
 
 
 @pytest.mark.usefixtures("screens")
@@ -201,6 +242,7 @@ def test_a_run_with_a_cache_writes_the_layout_and_titles_too(tmp_path: Path) -> 
     assert docs["app_setting_titles.json"]["titles"]["led_on_off"] == {"title": "Status LED"}
     options = docs["app_choice_labels.json"]["T8420"]["nightvision_type_new"]
     assert {"ui": "100", "app": "Off"} in options
+    assert docs["app_chime_rules.json"]["excluded"] == {"T8215": ["T8028"]}
 
 
 @pytest.mark.usefixtures("screens")
