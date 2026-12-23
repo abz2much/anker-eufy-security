@@ -45,6 +45,45 @@ refuse any other major with an error that names the version in use. `gen_models.
 keeps the handler's replies in an [answer store](#the-answer-store) and asks Node only
 for batches it has not seen.
 
+## The whole route
+
+Every input can be made from an Android phone with the eufy app and an eufy account:
+
+1. Copy the app's APKs (base and splits, `adb pull`) to `.work/apk`. The build must be the
+   one `scripts/data/app_version.json` names.
+2. [Fetch](#fetch) the thing descriptions and handlers, one model at a time.
+3. Run the extractor. It writes every app input to `.work/tools/data`:
+   `uv run python scripts/extract_app.py --cache .work/things`.
+4. [Generate](#generate) into a separate folder and compare with the shipped files
+   ([below](#the-layout-and-title-inputs)).
+
+The generators look for the thing models in `.work/cache/things_all`. For another folder
+give `--cache`, and `--out` to keep the shipped table. The station and time-zone tables look
+for their app inputs elsewhere by default, so name them:
+
+```
+uv run python scripts/gen_live_open.py --cache .work/things --out .work/live_open.py
+uv run python scripts/gen_station_config.py --cache .work/things --data .work/tools/data --out .work/station_config.py
+uv run python scripts/gen_timezones.py --table .work/tools/data/time_zone_local.json --check
+```
+
+What the extractor reads from the app, and what it carries from this repository because the
+app doesn't show it (`scripts/data/carried_facts.json`):
+
+| file | read from the app | carried |
+|---|---|---|
+| `app_routing.json` | frame forms | the request builder, the native screens' writes |
+| `settings_trees.json`, `app_shown.json` | pages and their settings | screen kinds, conditions, device cards, pages the rule can't place |
+| `app_setting_titles.json`, `app_choice_labels.json` | nothing, but a carried title must be in the app's English texts | titles, option titles, hand-read rules |
+| `app_chime_rules.json` | ringtones, lowest volume, the chimes a doorbell leaves out | top volume, repeater flag |
+| `lock_routes.json` | nothing | every row |
+| `app_products.json` | nothing | constants, device types, stations, products without a view mode |
+| `device_configuration.json`, `hb_capability_config.json`, `time_zone_local.json` | copied whole | nothing |
+| `firebase_rc_EE.json` | nothing | the Remote Config values |
+
+A carried value matches the shipped table because it comes from it. That proves the route,
+not that the value is right for a newer app.
+
 ## Known source quirks
 
 - **A blank enum choice.** Some thing descriptions list `""` as an enum value (the
@@ -172,8 +211,8 @@ uv run python scripts/gen_webrtc_routing.py --check   # compare, write nothing
 The lock command routes (`devices/_lock_routes_data.py`: per lock product, the command
 form each serial takes, its MQTT rule, the parameter that switches a 1930 frame to ECDH
 and the firmware thresholds of the HKDF key, read by `devices.lock_routes`) come from the
-per-model lock configuration extracted from the app build (private input
-`.work/tools/data/lock_routes.json`) and a Remote Config fetch (`--remote-config`, default
+per-model lock configuration (`.work/tools/data/lock_routes.json`, carried: the app doesn't
+show it) and a Remote Config fetch (`--remote-config`, default
 `.work/tools/data/firebase_rc_EE.json`) whose values replace the app's defaults when present:
 
 ```
@@ -238,7 +277,9 @@ its handler on sample entries: the entries it sends must be the library's form o
 (`chimes.handler_entry`), else it stops. The chime screen's rules (ringtones, each chime
 product's volume range and whether the app writes it through its repeater, the chimes a
 doorbell leaves out) come from the private input `app_chime_rules.json` (`--rules`; it sits beside the app labels
-of the inputs table above), extracted from the same app build:
+of the inputs table above), written by `extract_app.py`. The top of the volume
+range is carried, because two of the app's screens disagree: for a T8028 one stops at 26 and
+the other at 100, which is what the library allows. Which of them the chime follows is not known:
 
 ```
 uv run python scripts/gen_chimes.py           # rewrite the table
@@ -295,9 +336,6 @@ uv run python scripts/check_generated.py --skip gen_models # all but the setting
 uv run python scripts/check_generated.py gen_ptz gen_live_open
 ```
 
-The model list (`gen_app_models.py`) takes the app's input files as arguments and is
-checked on its own.
-
 ## The routing input
 
 The generator emits a write only in the frame form the eufy app sends
@@ -311,8 +349,8 @@ fields differ from the library's (`p2p.messages`), so a release that moves a com
 fails loudly: move the library's table to match (with its tests) and regenerate.
 
 `scripts/extract_app.py` writes it. It reads the APKs of one app
-build in `.work/apk` (base and splits) and writes `app_routing.json`, `firebase_rc_EE.json`
-and the app's `hb_capability_config.json`, `device_configuration.json` and
+build in `.work/apk` (base and splits) and writes `app_routing.json`, `firebase_rc_EE.json`,
+`lock_routes.json`, `app_products.json` and the app's `hb_capability_config.json`, `device_configuration.json` and
 `time_zone_local.json` to `.work/tools/data`. It reads the frame forms from the app's native
 library. The app's request builder and native screens are packed and can't be read, so what
 the generators need from them, and the Remote Config values, are carried in
@@ -328,7 +366,7 @@ setting and the command named, until a fact is added. For a new app version, con
 
 With `--cache`, `extract_app.py` also writes `settings_trees.json`, `app_shown.json`,
 `app_setting_titles.json` and `app_choice_labels.json` for the models in that folder of
-thing descriptions, or for the ones `--product-code` picks:
+thing descriptions, or for the ones `--product-code` picks, and `app_chime_rules.json`:
 
 ```
 uv run python scripts/extract_app.py --cache .work/things
@@ -341,13 +379,17 @@ It decompiles the app's React Native settings bundle with
 (`--tool`). A page's settings are those its screen names, and those of the view models of
 the same feature that the screen requires. Positions come from the thing description.
 
-`carried_facts.json` holds what the app doesn't show us, for every bundled model:
+`carried_facts.json` holds what the app doesn't show us:
 
 | section | what it says |
 |---|---|
 | `models` | which settings screens a model has, the settings shown for one value of another, and its own titles. `rn` is React Native, `native` is packed, `unproven` means nothing shows which |
 | `titles`, `labels` | setting and option titles, with the models that show another one. The thing description titles an option that has none |
 | `pages`, `shown`, `cards` | the page of a setting the page rule can't place (`null`: none), the settings that are on some page (empty: on none), and the ones on a device card |
+| `chimes` | the top volume of each chime product, and whether the app writes it through its repeater |
+| `locks` | the lock routes, one row per product code and one per serial character (`T8506_8`) |
+| `products` | per serial prefix the app's constant, its cloud `device_type`, whether it is a station and whether its live open carries no view mode |
+| `value_fields`, `request_cases`, `screen_senders`, `screen_forms`, `remote_config` | [the routing input](#the-routing-input) and the Remote Config values |
 | the other sections | the title input's hand-read rules (see [Inputs](#inputs)), under the names they have there |
 
 A setting title must be in the app's English texts, or be marked `"in_bundle": false`. A

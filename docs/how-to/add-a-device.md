@@ -48,16 +48,18 @@ handler. Then prove it on hardware (step 4). Keep the handler scripts out of the
 
 Every product the eufy app names is already in the model list, *declared*:
 `scripts/gen_app_models.py` reads the app's device configuration (per product code its
-parent in a category tree: `T8162` → `BatteryCamera` → `Camera`), its model constants
-(one constant per serial prefix, e.g. `CAMERA2C = "T8113"`), its device-type map and the
-`TYPE_*` ints that map refers to, and writes `devices/app_models.py`: one row per prefix
-any of them names, with the product's categories (`DeviceModel.categories`). A fifth
-input, the app's station check (the source of the function that tells a station by its
-serial prefix), gives `APP_STATIONS`: the prefixes whose station gets channel 255 in a
-command to the station itself (`devices.types.addressed_as_station`); any other device
-that is its own station gets its own channel. A sixth, the app's view-mode check (the
-source of the function that tells, by serial prefix, a device whose live player adds no
-view mode), gives `APP_NO_VIEW_MODE` (see `docs/protocol/media.md` § Multi-camera open).
+parent in a category tree: `T8162` → `BatteryCamera` → `Camera`) and the product facts
+(`app_products.json`), and writes `devices/app_models.py`: one row per prefix either
+names, with the product's categories (`DeviceModel.categories`). The product facts give the
+app's constant for a serial prefix (e.g. `CAMERA2C` for `T8113`), its cloud `device_type`,
+and two flags. `station` gives `APP_STATIONS`: the prefixes whose station gets channel 255 in
+a command to the station itself (`devices.types.addressed_as_station`); any other device
+that is its own station gets its own channel. `no_view_mode` gives `APP_NO_VIEW_MODE`: the
+prefixes whose live player adds no view mode (see `docs/protocol/media.md` § Multi-camera
+open). The app's code for these facts is packed, so they are carried in the `products`
+section of `scripts/data/carried_facts.json`. `scripts/extract_app.py` writes both inputs and
+names the products the model list doesn't have yet. Such a product gets its kind and
+categories from the app, and no constant or `device_type` until a fact is added.
 
 The kind is the product's category in the app, which decides whether the app shows a
 camera card and opens a live view. The nearest category that names a kind wins:
@@ -69,16 +71,11 @@ lock are cameras to the app as well: `"Camera" in model.categories`.
 
 A product the app files under no category takes the kind its constant's name reads as
 (`SIREN`/`CHIME` → `other`, then `STATION`, `KEYPAD`, `LOCK`, `DOORBELL`, `SENSOR`, then
-`CAM`/`CAMERA`/`FLOODLIGHT`/`WALLLIGHT` → camera, anything else `other`); such a prefix
-whose constants read as two kinds is left out and reported. A prefix without a model
-constant is named by its device type's `TYPE_*` name, else by its code. Regenerate it
-with each app release, from that build's source files:
+`CAM`/`CAMERA`/`FLOODLIGHT`/`WALLLIGHT` → camera, anything else `other`). Regenerate the
+list with each app release:
 
 ```
-uv run python scripts/gen_app_models.py --device-config <device configuration JSON> \
-    --constants <model constants file> --type-map <device-type map file> \
-    --device-types <device-type ints file> --station-check <station check source> \
-    --view-mode-check <view-mode check source>
+uv run python scripts/gen_app_models.py
 uv run python scripts/gen_device_matrix.py
 ```
 
