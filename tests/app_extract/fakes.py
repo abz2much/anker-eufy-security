@@ -188,27 +188,25 @@ MODULE = "sec_setting_src_"
 
 
 def fake_bundle(
-    modules: Mapping[str, tuple[str, list[str]]] | None = None,
+    modules: Mapping[str, tuple[str, list[str | None]]] | None = None,
     *,
     settings: Mapping[str, str] | None = None,
-    pages: Mapping[str, str] | None = None,
     english: Mapping[str, str] | None = None,
-    routes: tuple[str, list[str]] = ("", []),
+    routes: tuple[str, list[str | None]] = ("", []),
     without: str | None = None,
 ) -> str:
     """Decompiled text of a settings bundle: the modules every bundle has, and ``modules``
     (name -> body, dependencies). ``routes`` is the navigation module."""
 
-    def table(name: str, rows: Mapping[str, str]) -> str:
-        cells = ", ".join(f"{key}: {json.dumps(text)}" for key, text in rows.items())
-        return f"    arg5.{name} = undefined;\n    arg5.{name} = {{ {cells} }};"
-
+    cells = ", ".join(
+        f"{key}: {json.dumps(ident)}"
+        for key, ident in (settings or {"ledSwitch": "led_on_off"}).items()
+    )
     found = {
         MODULE + "lib_logic_DeviceModelKeys.ts": (
-            table("DMKeys", settings or {"ledSwitch": "led_on_off"}),
+            f"    arg5.DMKeys = undefined;\n    arg5.DMKeys = {{ {cells} }};",
             [],
         ),
-        MODULE + "NavigationKeys.ts": (table("NavigationKeys", pages or {"Home": "Home"}), []),
         MODULE + "NavigationConfig.ts": routes,
         "sec_setting_resources_language_en.js": (
             "    const obj = { "

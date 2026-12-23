@@ -25,14 +25,10 @@ _DATA = json.loads(
 SHA256: Mapping[str, str] = _DATA["sha256"]
 """The decompiler's hash per ``sys.platform``."""
 
-KEYS = {
-    "DMKeys": "sec_setting_src_lib_logic_DeviceModelKeys.ts",
-    "NavigationKeys": "sec_setting_src_NavigationKeys.ts",
-}
-"""Name table -> the module that holds it: the settings' identifiers, the pages' names."""
+SETTINGS = "sec_setting_src_lib_logic_DeviceModelKeys.ts"
 ROUTES = "sec_setting_src_NavigationConfig.ts"
 ENGLISH = "sec_setting_resources_language_en.js"
-NEEDED = (*KEYS.values(), ROUTES, ENGLISH)
+NEEDED = (SETTINGS, ROUTES, ENGLISH)
 
 _APK, _ZIP, _BYTECODE = (
     "split_feature_asset_pack.apk",
@@ -46,11 +42,11 @@ _TEXT = r'"((?:[^"\\\n]|\\.)*)"'
 @dataclass(frozen=True)
 class Module:
     """One source file of the bundle: its decompiled text, and the modules it requires in
-    the order of its ``dependencyMap``."""
+    the order of its ``dependencyMap`` (None for one without a name)."""
 
     name: str
     body: str
-    deps: tuple[str, ...]
+    deps: tuple[str | None, ...]
 
 
 def read(apks: Path, tool: Path, work: Path) -> dict[str, Module]:
@@ -109,13 +105,12 @@ def parse(text: str) -> dict[str, Module]:
     return found
 
 
-def keys(modules: Mapping[str, Module], table: str) -> dict[str, str]:
-    """A name table of the bundle (:data:`KEYS`): the name the code uses -> its text."""
-    body = modules[KEYS[table]].body
-    rows = re.search(rf"\.{table} = \{{([^\n]*)\}};", body)
+def identifiers(modules: Mapping[str, Module]) -> dict[str, str]:
+    """The app's table of settings: the name its code uses -> the setting's identifier."""
+    rows = re.search(r"\.DMKeys = \{([^\n]*)\};", modules[SETTINGS].body)
     found = dict(re.findall(rf'"?(\w+)"?: {_TEXT}', rows[1])) if rows else {}
     if not found:
-        raise ExtractError(f"settings bundle: no {table} in {KEYS[table]}")
+        raise ExtractError(f"settings bundle: no DMKeys in {SETTINGS}")
     return found
 
 

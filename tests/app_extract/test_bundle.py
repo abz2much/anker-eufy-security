@@ -34,19 +34,19 @@ def test_a_bundle_without_a_needed_module_is_refused(missing: str) -> None:
 
 def test_a_module_that_ends_another_way_is_refused() -> None:
     text = fake_bundle({"sec_setting_src_A.tsx": ("", [])})
-    with pytest.raises(ExtractError, match="1 of 5 modules"):
+    with pytest.raises(ExtractError, match="1 of 4 modules"):
         bundle.parse(text.replace('}, "sec_setting_src_A.tsx", []);', "}, 7, []);"))
 
 
-def test_a_name_table_gives_its_texts() -> None:
+def test_the_settings_table_gives_identifiers() -> None:
     found = bundle.parse(fake_bundle(settings={"ledSwitch": "led_on_off", "b": "b"}))
-    assert bundle.keys(found, "DMKeys") == {"ledSwitch": "led_on_off", "b": "b"}
+    assert bundle.identifiers(found) == {"ledSwitch": "led_on_off", "b": "b"}
 
 
-def test_a_name_table_without_entries_is_refused() -> None:
+def test_a_settings_table_without_entries_is_refused() -> None:
     text = fake_bundle().replace('arg5.DMKeys = { ledSwitch: "led_on_off" }', "arg5.DMKeys = {  }")
     with pytest.raises(ExtractError, match="DMKeys"):
-        bundle.keys(bundle.parse(text), "DMKeys")
+        bundle.identifiers(bundle.parse(text))
 
 
 def test_the_english_texts_are_decoded() -> None:
