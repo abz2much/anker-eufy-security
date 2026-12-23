@@ -38,7 +38,8 @@ PN = "T9ZZ7"  # a product code named nowhere in the library
 # status_flag, declared_none: no write, status_flag read from 1600; level: an enum written
 # to 1420 that getProperty never returns; alone_only: written to 1430 only standalone;
 # lamp_gated, blind_gated, chain, chain_gated: read from their own parameter (1520, 1530,
-# 1540, 1550) only beside the one another write sets (1408 lamp, 1500 blind, 1408, 1540).
+# 1540, 1550) only beside the one another write sets (1408 lamp, 1500 blind, 1408, 1540);
+# cloud: written by a cloud request, read from 1570.
 HANDLER = """
 function parse(s) { return JSON.parse(s.slice(0, s.lastIndexOf("EOF;"))); }
 function recipe(cmd, params, stored) {
@@ -54,6 +55,7 @@ module.exports.controlDevice = function (s) {
   if (ident === "blind") return recipe(1500, { open: null }, String(v));
   if (ident === "declared_blind") return recipe(1501, { open: null }, String(v));
   if (ident === "level") return recipe(1420, { level: v }, String(v));
+  if (ident === "cloud") return JSON.stringify({ data: { http: { body: { on: v } } } });
   const alone = m.device.device_sn === m.device.station_sn;
   if (ident === "alone_only" && alone) return recipe(1430, { on: v }, v ? "1" : "0");
   const own = { lamp_gated: 1520, blind_gated: 1530, chain: 1540, chain_gated: 1550 };
@@ -72,6 +74,7 @@ module.exports.deviceStatus = function (s) {
     lamp: [1408], blind: [1510], declared_blind: [1511], status_flag: [1600],
     alone_only: [1430], lamp_gated: [1520, 1408], blind_gated: [1530, 1500],
     chain: [1540, 1408], chain_gated: [1550, 1540],
+    cloud: [1570],
   };
   for (const [ident, ids] of Object.entries(reads)) {
     if (ids.every((id) => id in params)) out[ident] = params[ids[0]] === "1";
@@ -99,6 +102,7 @@ PROPS = [
     {"identifier": "blind_gated", "access_mode": "RW", "data_type": {"type": "bool"}},
     {"identifier": "chain", "access_mode": "", "data_type": {"type": "bool"}},
     {"identifier": "chain_gated", "access_mode": "RW", "data_type": {"type": "bool"}},
+    {"identifier": "cloud", "access_mode": "RW", "data_type": {"type": "bool"}},
 ]
 
 pytestmark = pytest.mark.needs_node
@@ -236,3 +240,35 @@ def test_reads_are_retried_beside_the_parameters_of_the_kept_writes_only(
     assert settings["chain_gated"]["read"] == {"param": 1550, "map": None}
     blind = settings["blind_gated"]
     assert (blind["access"], blind["read"], blind["note"]) == ("rw", None, codec.ROUND_TRIP_NOTE)
+
+
+_CLOUD = {"path": "v3/app/upload_devs_params", "method": "post", "body": {"params": []}}
+
+
+@pytest.mark.parametrize(
+    ("data", "recipe"),
+    [
+        ({"http": _CLOUD, "buildTimestamp": 1}, {"http": _CLOUD}),
+        ({"p2p": {"http": _CLOUD}}, {"http": _CLOUD}),
+        ({"p2p": {"cmd": 1000}, "http": _CLOUD}, {"cmd": 1000}),
+        ({"p2p": {"error": "x"}, "http": _CLOUD}, None),
+        ({"http": "text"}, None),
+        ({"http": {}}, None),
+        ({"buildTimestamp": 1}, None),
+    ],
+)
+def test_a_cloud_request_is_a_recipe_wherever_the_handler_puts_it(
+    data: dict[str, Any], recipe: dict[str, Any] | None
+) -> None:
+    assert gen_models.p2p({"code": 0, "data": data}) == recipe
+
+
+@pytest.mark.timeout(120)
+def test_a_cloud_request_keeps_the_read_of_the_parameter_the_handler_takes(
+    settings: dict[str, Any],
+) -> None:
+    """The library sends no cloud request, so the setting reads as one without a write."""
+    entry = settings["cloud"]
+    assert entry["write"] == {"http": {"body": {"on": "$v"}}}
+    assert entry["read"]["param"] == 1570
+    assert entry["read"]["no_default"] is True

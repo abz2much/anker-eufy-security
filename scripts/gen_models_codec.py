@@ -48,6 +48,10 @@ OTHER_PROBES = (0, 1)
 # that turns the text into its number writes the value as an int (``$v:int``).
 TYPE_PROBES = tuple(str(v) for v in OTHER_PROBES)
 
+# The newest firmware of the products whose handler compares a number in two parts
+# (``1.315``) and takes any other for old, which changes how it sends a write.
+TWO_PART_FIRMWARE: Mapping[str, str] = {"T8200": "9.999", "T8201": "9.999"}
+
 
 @dataclass(frozen=True)
 class Context:
@@ -67,7 +71,7 @@ class Context:
             "device_pn": product_code,
             "device_channel": self.channel,
             "channel": self.channel,
-            "main_sw_version": "9.9.9.9",
+            "main_sw_version": TWO_PART_FIRMWARE.get(product_code, "9.9.9.9"),
             "params": [],
         }
 

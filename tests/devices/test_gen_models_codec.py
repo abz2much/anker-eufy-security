@@ -559,3 +559,15 @@ def test_leaves_skips_empty_containers_and_keeps_a_scalar_whole() -> None:
 def test_an_int_leaf_refuses_a_non_number(value: Any) -> None:
     with pytest.raises(ValueError, match="non-number"):
         codec._value_leaf("$v:int", value)
+
+
+@pytest.mark.parametrize(
+    ("product_code", "firmware"),
+    [("T8200", "9.999"), ("T8201", "9.999"), ("T8200X", "9.9.9.9"), ("T8210", "9.9.9.9")],
+)
+def test_the_test_device_has_the_firmware_number_its_handler_compares(
+    product_code: str, firmware: str
+) -> None:
+    """The T8200's and T8201's handlers take a number that is not in two parts for old."""
+    for context in codec.CONTEXTS:
+        assert context.device(product_code)["main_sw_version"] == firmware
