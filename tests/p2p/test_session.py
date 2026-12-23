@@ -942,7 +942,7 @@ async def test_cancelled_connect_leaves_no_open_link(station: FakeStation) -> No
 
 async def test_pinned_local_port_survives_an_immediate_reconnect(station: FakeStation) -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.bind(("127.0.0.1", 0))
+        probe.bind(("0.0.0.0", 0))  # noqa: S104  the address the session binds: free there, not only on loopback
         port = probe.getsockname()[1]
     session = StationSession(
         SYNTHETIC.station_sn,
@@ -4168,7 +4168,7 @@ async def test_trigger_frame_plays_on_a_short_lived_session_and_closes_it(
 ) -> None:
     station.recording_frames = 200  # still playing when the frames are in
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.bind(("127.0.0.1", 0))
+        probe.bind(("0.0.0.0", 0))  # noqa: S104  the address the session binds: free there, not only on loopback
         pinned = probe.getsockname()[1]
     session = StationSession(
         SYNTHETIC.station_sn,
