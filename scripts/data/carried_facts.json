@@ -1313,44 +1313,7 @@
   "T8213": {
    "value": {
     "ui": "native",
-    "gates": [
-     {
-      "when": {
-       "detection_radar_mode": "0"
-      },
-      "shows": [
-       "detection_radar_sensitivity_standard"
-      ],
-      "page": null
-     },
-     {
-      "when": {
-       "detection_radar_mode": "1"
-      },
-      "shows": [
-       "detection_radar_sensitivity_advanced_angle_a",
-       "detection_radar_sensitivity_advanced_angle_b",
-       "detection_radar_sensitivity_advanced_angle_c",
-       "detection_radar_sensitivity_advanced_angle_d",
-       "detection_radar_sensitivity_advanced_angle_e",
-       "detection_radar_sensitivity_advanced_angle_f",
-       "detection_radar_sensitivity_advanced_angle_g",
-       "detection_radar_sensitivity_advanced_angle_h"
-      ],
-      "page": null
-     },
-     {
-      "when": {
-       "power_manager_mode": "3"
-      },
-      "shows": [
-       "motion_stop_end_early",
-       "trigger_interval_time",
-       "video_clip_length"
-      ],
-      "page": "CustomizeRecording"
-     }
-    ],
+    "gates": [],
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
@@ -3516,6 +3479,21 @@
   }
  },
  "screen_values": {
+  "detection_radar_mode": {
+   "value": {
+    "values": {
+     "0": {
+      "model": 0
+     },
+     "1": {
+      "model": 1
+     }
+    },
+    "source": "the radar screen writes the mode as an object"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
+  },
   "device_continuous_recording_time": {
    "value": {
     "values": {
@@ -3540,9 +3518,67 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
    "app_version": "6.1.40"
+  },
+  "watch_view_mode": {
+   "value": {
+    "values": {
+     "12": {
+      "video_type": 12,
+      "restore": 1
+     },
+     "14": {
+      "video_type": 14,
+      "restore": 1
+     },
+     "2": {
+      "video_type": 2,
+      "restore": 1
+     },
+     "3": {
+      "video_type": 3,
+      "restore": 1
+     },
+     "4": {
+      "video_type": 4,
+      "restore": 1
+     },
+     "5": {
+      "video_type": 5,
+      "restore": 1
+     }
+    },
+    "source": "the watch view screen writes an object"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
   }
  },
  "domains": {
+  "detection_radar_mode": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "0": "Standard",
+     "1": "Advanced"
+    },
+    "td": "fill",
+    "source": "the radar screen offers two modes"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
+  },
+  "device_chime_hb_ring_volume": {
+   "value": {
+    "kind": "range",
+    "min": 1,
+    "max": 26,
+    "step": 1,
+    "td": "fill",
+    "source": "the ringtone volume of two app screens"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8210.json",
+   "app_version": "6.1.40"
+  },
   "device_recording_type": {
    "value": {
     "kind": "enum",
@@ -3555,6 +3591,21 @@
     "source": "the screen offers two choices and shows Continuous for any other value"
    },
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "device_response_timeout_delay_time": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "0": "0s",
+     "10": "10s",
+     "15": "15s",
+     "5": "5s"
+    },
+    "td": "replace",
+    "source": "the screen offers four choices"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
    "app_version": "6.1.40"
   },
   "hb_connect_nas_storage_type": {
@@ -3594,6 +3645,34 @@
     "source": "the time format screen offers two choices"
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "watch_view_mode": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "12": "Enjoy Mode",
+     "2": "PIP Mode, top left",
+     "3": "PIP Mode, top right",
+     "4": "PIP Mode, bottom left",
+     "5": "PIP Mode, bottom right"
+    },
+    "td": "replace",
+    "settings_ui": {
+     "native": {
+      "labels": {
+       "12": "Split-view mode",
+       "14": "Mirror Mode",
+       "2": "Picture-in-picture, top left",
+       "3": "Picture-in-picture, top right",
+       "4": "Picture-in-picture, bottom left",
+       "5": "Picture-in-picture, bottom right"
+      }
+     }
+    },
+    "source": "the watch view screen; the native one also offers mirror"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
    "app_version": "6.1.40"
   }
  },
@@ -4191,6 +4270,133 @@
     "note": "switching to Standard reduces the HomeBase's Wi-Fi range"
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "meanings": {
+  "device_indoor_temperatur_alarm_max_value": {
+   "value": {
+    "meaning": "temperature",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "device_indoor_temperatur_alarm_min_value": {
+   "value": {
+    "meaning": "temperature",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "device_packages_uncollected_check_time": {
+   "value": {
+    "meaning": "time_of_day",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8203.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_door_status": {
+   "value": {
+    "meaning": "opening",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8900.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_is_low_power": {
+   "value": {
+    "meaning": "low_battery",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8900.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_motion_trigger_time": {
+   "value": {
+    "meaning": "timestamp",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8910.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_temperature_low_status": {
+   "value": {
+    "meaning": "cold",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8920.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_water_status": {
+   "value": {
+    "meaning": "moisture",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8920.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_disassemble_status": {
+   "value": {
+    "meaning": "tamper",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_grass_last_break_time": {
+   "value": {
+    "meaning": "timestamp",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90G0.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_siren_ring_status": {
+   "value": {
+    "meaning": "siren_ringing",
+    "source": "what the app shows the property as"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90R0.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "flag_meanings": {
+  "sensor_smoke_status": {
+   "value": {
+    "members": {
+     "alarm": "smoke",
+     "battery": "low_battery",
+     "endoflife": "end_of_life",
+     "highAlarm": "smoke",
+     "localTesting": "testing",
+     "muting": "muted",
+     "remotingTesting": "testing",
+     "trouble": "problem"
+    },
+    "source": "the state the app's device card shows for each member; the test members by their names"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8931.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "radar_zones": {
+  "detection_radar_mode": {
+   "value": {
+    "standard": "detection_radar_sensitivity_standard",
+    "advanced": "detection_radar_sensitivity_advanced",
+    "labels": {
+     "1": "1",
+     "2": "2",
+     "3": "3",
+     "4": "4",
+     "5": "5"
+    },
+    "source": "the radar screen writes the whole zone"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
    "app_version": "6.1.40"
   }
  }

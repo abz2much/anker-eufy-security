@@ -132,7 +132,12 @@ def test_every_carried_choice_is_the_shipped_one() -> None:
         "hb_connect_storage_type",
         "device_recording_type",
     }
-    assert [where for where, entry, rule in found if entry["labels"] != rule["labels"]] == []
+    replaced = [row for row in found if row[2]["td"] == "replace"]
+    assert [where for where, entry, rule in replaced if entry["labels"] != rule["labels"]] == []
+    # Filled in only where the description has no choices of its own.
+    filled = {id(rule): rule for _, _, rule in found if rule["td"] == "fill"}
+    for key, rule in filled.items():
+        assert rule["labels"] in [entry["labels"] for _, entry, row in found if id(row) == key]
 
 
 def test_every_carried_object_write_is_a_shipped_object() -> None:
@@ -148,9 +153,55 @@ def test_every_carried_screen_value_is_the_one_we_write() -> None:
         if entry["access"] != "rw":
             continue
         for public, sent in rule["values"].items():
-            if public in map(str, entry["values"]):
+            if public in map(str, entry["values"]) and not isinstance(sent, dict):
                 found.add(where.split()[1])
                 read = {str(value): raw for raw, value in entry["read"]["map"].items() if raw}
                 wrong += [] if read[public] == str(sent) else [(where, public, read[public])]
     assert wrong == []
     assert found == {"device_continuous_recording_time", "timer_for_lights"}
+
+
+def test_the_carried_meanings_are_the_shipped_ones() -> None:
+    shipped = {
+        (re.sub(r"__v\d+$", "", ident), entry["meaning"])
+        for _, ident, entry in _shipped()
+        if "meaning" in entry
+    }
+    assert {(i, rule["meaning"]) for i, rule in FACTS.rules["meanings"].items()} == shipped
+
+
+def test_the_carried_member_meanings_are_the_shipped_ones() -> None:
+    shipped = {i: entry["flag_meanings"] for _, i, entry in _shipped() if "flag_meanings" in entry}
+    assert {i: rule["members"] for i, rule in FACTS.rules["flag_meanings"].items()} == shipped
+
+
+def test_the_carried_radar_zone_is_the_shipped_one() -> None:
+    ((mode, rule),) = FACTS.rules["radar_zones"].items()
+    zones = {
+        (ident, entry["applies_when"][0], json.dumps(entry["labels"]))
+        for _, ident, entry in _shipped()
+        if "zone" in (entry.get("read") or {}) and ident != mode
+    }
+    labels = json.dumps(rule["labels"])
+    angles = {f"{rule['advanced']}_angle_{letter}" for letter in "abcdefgh"}
+    assert zones == {(ident, mode, labels) for ident in {rule["standard"], *angles}}
+
+
+def test_every_choice_of_a_screen_that_differs_per_settings_ui_is_the_shipped_one() -> None:
+    rule = FACTS.rules["domains"]["watch_view_mode"]
+    shipped = {
+        code: entry["labels"] for code, ident, entry in _shipped() if ident == "watch_view_mode"
+    }
+    for code, labels in shipped.items():
+        ui = FACTS.models[code]["ui"]
+        assert labels == rule["settings_ui"].get(ui, rule)["labels"], code
+
+
+def test_a_carried_range_is_a_shipped_one() -> None:
+    rule = FACTS.rules["domains"]["device_chime_hb_ring_volume"]
+    bounds = [
+        (entry["min"], entry["max"], entry["step"])
+        for _, ident, entry in _shipped()
+        if ident == "device_chime_hb_ring_volume"
+    ]
+    assert (rule["min"], rule["max"], rule["step"]) in bounds

@@ -36,6 +36,9 @@ _RULES: dict[str, str | None] = {
     "read_only": "source",
     "read_empty": "source",
     "advanced": "note",
+    "meanings": "source",
+    "flag_meanings": "source",
+    "radar_zones": "source",
     "held_members": None,  # a list of the members
 }
 _SECTIONS = (
@@ -214,7 +217,7 @@ def _gate(value: Any) -> bool:
         and isinstance(value["shows"], list)
         and value["shows"] != []
         and all(map(_text, value["shows"]))
-        and (value["page"] is None or _text(value["page"]))
+        and _text(value["page"])
     )
 
 
