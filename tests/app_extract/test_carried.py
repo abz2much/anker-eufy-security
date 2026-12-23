@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import json
 from collections.abc import Iterator
@@ -106,3 +107,15 @@ def test_a_facts_file_of_another_shape_is_refused(tmp_path: Path, text: str) -> 
     path.write_text(text, encoding="utf-8")
     with pytest.raises(ExtractError, match=r"facts\.json"):
         carried.load(path, "6.1.40")
+
+
+@pytest.mark.parametrize("cmd", [1350, 1700])
+def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
+    cases = {key: case for key, case in FACTS.cases.items() if key != str(cmd)}
+    forms = routing_input.FORMS | {"wrap_1700": {1700}}
+    doc = carried.routing_doc(dataclasses.replace(FACTS, cases=cases), forms, CALLER)
+    assert cmd in doc["unproven"]
+    with pytest.raises(routing.GeneratorError, match=str(cmd)):
+        routing.route(
+            {"cmd": cmd, "subCmd": 6012, "params": {}}, routing.parse(doc), native_screens=False
+        )

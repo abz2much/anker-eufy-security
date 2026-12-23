@@ -48,7 +48,7 @@ def read(library: bytes) -> Frames:
     """The frame forms of the app's media library (an AArch64 ELF file)."""
     try:
         word, functions = _open(library)
-    except (struct.error, ValueError) as err:
+    except (struct.error, ValueError, OverflowError) as err:
         raise ExtractError(f"native library: not readable ({err})") from err
     missing = [name for name in SENDERS if name not in functions]
     if missing:

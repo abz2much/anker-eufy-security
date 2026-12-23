@@ -28,7 +28,10 @@ _VERSION_CODE, _VERSION_NAME = 0x0101021B, 0x0101021C  # Android's attribute res
 _STRINGS, _RESOURCES, _ELEMENT = 0x0001, 0x0180, 0x0102  # binary XML chunk types
 _UTF8 = 0x100  # string pool flag
 _STRING = 3  # attribute value type
-_UNREADABLE = (OSError, zipfile.BadZipFile, zlib.error, struct.error, LookupError, ValueError)
+_UNREADABLE = (
+    OSError, EOFError, zipfile.BadZipFile, zlib.error, struct.error, LookupError, ValueError,
+    RuntimeError, OverflowError,
+)  # fmt: skip
 
 
 @dataclass(frozen=True)

@@ -103,7 +103,7 @@ def routing_doc(
     unproven = {
         cmd
         for name, ids in forms.items()
-        if name in gen_models_routing.SENT_FORMS
+        if name in gen_models_routing.SENT_FORMS or name in gen_models_routing.WRAPPERS.values()
         for cmd in ids
         if str(cmd) not in cases
     }

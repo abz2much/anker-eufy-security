@@ -84,3 +84,44 @@ def test_an_output_folder_it_cannot_write_is_an_error(
     out.write_text("a file", encoding="utf-8")
     assert extract_app.main(["--apks", str(good_app(tmp_path)), "--out", str(out)]) == 2
     assert "not written" in capsys.readouterr().err
+
+
+def test_a_command_added_to_the_1700_wrapper_stops(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app = good_app(tmp_path, move={1012: "wrap_1700"})
+    assert extract_app.main(["--apks", str(app), "--out", str(tmp_path / "out")]) == 2
+    assert "1012" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", [None, "text", []])
+def test_a_screen_form_of_another_shape_is_a_cause(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], value: Any
+) -> None:
+    facts = edited(tmp_path, ("screen_forms", "1404", lambda e: e.update(value=value)))
+    args = ["--apks", str(good_app(tmp_path)), "--facts", str(facts)]
+    assert extract_app.main([*args, "--out", str(tmp_path / "out")]) == 2
+    assert "1404" in capsys.readouterr().err
+
+
+def test_a_save_that_fails_part_way_puts_the_old_files_back(tmp_path: Path) -> None:
+    write.save({"a.json": b"old"}, tmp_path)
+    (tmp_path / "z.json" / "in the way").mkdir(parents=True)
+    with pytest.raises(OSError, match=r"z\.json"):
+        write.save({"a.json": b"new", "b.json": b"new", "z.json": b"new"}, tmp_path)
+    assert {p.name for p in tmp_path.iterdir()} == {"a.json", "z.json"}
+    assert (tmp_path / "a.json").read_bytes() == b"old"
+
+
+def test_a_1700_wrapper_the_app_no_longer_handles_stops(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # As in the real switch, an id it does not handle shares a target with many others.
+    forms = {name: set(ids) for name, ids in routing_input.FORMS.items()}
+    groups = numbered(forms | {"other": {1800}})
+    app = fake_apks(
+        tmp_path / "apk",
+        files=dict.fromkeys(apk.FILES, b"{}") | {"native": fake_library(groups)},
+    )
+    assert extract_app.main(["--apks", str(app), "--out", str(tmp_path / "out")]) == 2
+    assert "wrap_1700" in capsys.readouterr().err

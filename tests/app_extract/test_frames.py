@@ -49,3 +49,10 @@ def test_a_missing_function_is_named() -> None:
 def test_another_shape_is_refused(data: bytes) -> None:
     with pytest.raises(ExtractError):
         frames.read(data)
+
+
+def test_a_header_with_an_offset_past_any_file_is_refused() -> None:
+    library = bytearray(fake_library(numbered(FORMS)))
+    library[40:48] = b"\xff" * 8  # the section headers' file offset
+    with pytest.raises(ExtractError, match="not readable"):
+        frames.read(bytes(library))

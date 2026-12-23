@@ -54,14 +54,25 @@ def _json(doc: Mapping[str, Any]) -> bytes:
 
 
 def save(outputs: Mapping[str, bytes], out: Path) -> None:
-    """Write every file to ``out``: all under a temporary name first, then renamed."""
+    """Write every file to ``out``: all under a temporary name first, then renamed. When a
+    rename fails, the files already replaced get their old content back."""
     out.mkdir(parents=True, exist_ok=True)
     written = {out / f"{name}.tmp": out / name for name in outputs}
+    before = {final: final.read_bytes() for final in written.values() if final.is_file()}
+    replaced: list[Path] = []
     try:
         for path, content in zip(written, outputs.values(), strict=True):
             path.write_bytes(content)
         for path, final in written.items():
             path.replace(final)
+            replaced.append(final)
+    except OSError:
+        for final in replaced:
+            if final in before:
+                final.write_bytes(before[final])
+            else:
+                final.unlink()
+        raise
     finally:
         for path in written:
             path.unlink(missing_ok=True)

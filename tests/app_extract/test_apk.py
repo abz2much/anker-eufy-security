@@ -43,3 +43,12 @@ def test_a_folder_without_a_readable_base_is_refused(tmp_path: Path) -> None:
     (tmp_path / "base.apk").write_bytes(b"cut short")
     with pytest.raises(ExtractError, match=r"base\.apk"):
         apk.read(tmp_path, "6.1.40")
+
+
+def test_an_apk_packed_in_an_unknown_way_is_refused(tmp_path: Path) -> None:
+    path = fake_apks(tmp_path) / "split_a.apk"
+    data = bytearray(path.read_bytes())
+    data[data.index(b"PK\x01\x02") + 10] = 99  # the first member's compression method
+    path.write_bytes(data)
+    with pytest.raises(ExtractError, match=r"split_a\.apk: not readable"):
+        apk.read(tmp_path, "6.1.40")

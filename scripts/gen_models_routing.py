@@ -101,7 +101,11 @@ def parse(doc: Mapping[str, Any]) -> Routing:
     except (KeyError, TypeError, ValueError, AttributeError) as err:
         raise GeneratorError(f"routing input: malformed ({err!r})") from err
     for cmd, form in screen_forms.items():
-        if forms.get(cmd) != form.get("form") or not isinstance(form.get("params"), dict):
+        if (
+            not isinstance(form, dict)
+            or forms.get(cmd) != form.get("form")
+            or not isinstance(form.get("params"), dict)
+        ):
             raise GeneratorError(f"routing input: screen form {cmd} does not match its frame form")
     return Routing(forms, caller, msg_types, fields, screen_forms, senders, unproven)
 
@@ -123,6 +127,9 @@ def drift(routing: Routing) -> list[str]:
         app = {c for c, f in routing.forms.items() if f == name}
         if app != set(cmds):
             out.append(f"{name}: app only {sorted(app - cmds)}, library only {sorted(cmds - app)}")
+    wrapped = {c for c, f in routing.forms.items() if f == WRAPPERS[1700]}
+    if wrapped != {1700}:
+        out.append(f"{WRAPPERS[1700]}: app {sorted(wrapped)}, library [1700]")
     if routing.caller_channel != messages.JSON_TEXT_CALLER_CHANNEL_CMDS:
         out.append(f"JSON-text caller channel: app {sorted(routing.caller_channel)}")
     scalar = {c for c, f in routing.forms.items() if f in SCALAR_FORMS}
@@ -167,7 +174,7 @@ def route(template: Any, routing: Routing, *, native_screens: bool, kind: str = 
             and routing.msg_types.get(cmd, 0) != 0
             and routing.forms.get(cmd) == WRAPPERS[cmd]
         )
-        return Route(template if sent else None)
+        return Route(template) if sent else _unsent(routing, cmd)
     msg_type = params.get("msgType") if isinstance(params, dict) else None
     if isinstance(msg_type, bool) or not isinstance(msg_type, int):
         msg_type = routing.msg_types.get(cmd, 0)
@@ -184,6 +191,11 @@ def route(template: Any, routing: Routing, *, native_screens: bool, kind: str = 
     senders = routing.screen_senders.get(cmd, frozenset())
     if native_screens and form in SCALAR_FORMS and senders - {0, None}:
         return Route(template, screen=True)
+    return _unsent(routing, cmd)
+
+
+def _unsent(routing: Routing, cmd: int) -> Route:
+    """No route for ``cmd``; GeneratorError when nothing shows that the app sends nothing."""
     if cmd in routing.unproven:
         raise GeneratorError(
             f"command {cmd}: the app has a frame form for it, but no fact says whether it"
