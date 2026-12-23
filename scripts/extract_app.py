@@ -8,6 +8,11 @@ exits 2 and writes nothing. docs/how-to/regenerate-models.md, "The routing input
 Runs on a maintainer host (the APKs are not shipped):
 
     extract_app.py [--apks DIR] [--out DIR] [--facts FILE]
+                   [--cache DIR [--product-code CODE ...] [--tool FILE]]
+
+With ``--cache``, the thing descriptions ``thing_models.py fetch`` keeps, it also writes the
+settings layout, titles and shown properties of those models. That needs the hermes-decomp
+program of ``scripts/data/hermes_decomp.json``.
 """
 
 from __future__ import annotations
@@ -21,6 +26,7 @@ from pathlib import Path
 from app_extract import ExtractError, carried, write
 
 ROOT = Path(__file__).resolve().parent.parent
+WORK = ROOT / ".work"
 APP_VERSION = json.loads(
     (ROOT / "scripts" / "data" / "app_version.json").read_text(encoding="utf-8")
 )["app_version"]
@@ -28,12 +34,20 @@ APP_VERSION = json.loads(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
-    parser.add_argument("--apks", type=Path, default=ROOT / ".work" / "apk")
-    parser.add_argument("--out", type=Path, default=ROOT / ".work" / "tools" / "data")
+    parser.add_argument("--apks", type=Path, default=WORK / "apk")
+    parser.add_argument("--out", type=Path, default=WORK / "tools" / "data")
     parser.add_argument("--facts", type=Path, default=carried.DEFAULT)
+    parser.add_argument("--cache", type=Path, help="thing descriptions, one folder per model")
+    parser.add_argument("--product-code", action="append", default=[], help="default: all cached")
+    parser.add_argument(
+        "--tool", type=Path, default=WORK / "bin" / "hermes-decomp" / "hermes-decomp"
+    )
     args = parser.parse_args(argv)
+    screens = None
+    if args.cache is not None:
+        screens = write.Screens(args.cache, args.product_code, args.tool, WORK / "bundle")
     try:
-        outputs = write.build(args.apks, args.facts, APP_VERSION)
+        outputs = write.build(args.apks, args.facts, APP_VERSION, screens)
         write.save(outputs, args.out)
     except ExtractError as err:
         print(err, file=sys.stderr)
