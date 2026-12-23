@@ -72,3 +72,14 @@ def test_a_map_of_other_values_is_left_as_it_is() -> None:
     bundled = ms._bundled_file("T8214")["settings"]["power_manager_mode"]["read"]["map"]
     assert mode._read_map == bundled
     assert mode.decode("true") is None
+
+
+def test_only_the_delivery_guard_drops_a_transaction_member() -> None:
+    """Only the delivery guard was seen storing a transaction: another object map (the
+    doorbell's familiar faces switch) still reads its exact stored text only."""
+    faces = ms.settings_of("T8214", ConnectType.HB3)["device_familiar_faces_detection_switch"]
+    assert faces.decode('{"ai_bottom_switch":0,"ai_front_switch":4}') is True
+    assert (
+        faces.decode('{"ai_bottom_switch":0,"ai_front_switch":4,"transaction":"1700000000007"}')
+        is None
+    )

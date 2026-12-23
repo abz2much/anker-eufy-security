@@ -58,9 +58,9 @@ for batches it has not seen.
   (T8214) stores its package switches (2709, 2712) as `"1"`/`"0"` where the map knows
   `"true"`/`"false"`, and its delivery guard (2723) with a top-level `"transaction"`
   member after any change in the app. The loader adds `"1"`/`"0"` to a map keyed only
-  `"true"`/`"false"` (`model_settings._with_stored_bools`), and a read compares a stored
-  JSON object with a map's object keys after parsing, without that member
-  (`model_settings._object_read`). A regeneration should key the maps by the stored form
+  `"true"`/`"false"` (`model_settings._with_stored_bools`), and the delivery guard's read
+  compares a stored JSON object with its map's object keys after parsing, without that
+  member (`model_settings._object_read`, only for `TRANSACTION_READS`). A regeneration should key the maps by the stored form
   and read an object without that member; the loader's correction then does nothing.
 
 ## Fetch

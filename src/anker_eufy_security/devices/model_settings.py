@@ -641,7 +641,7 @@ class Setting:
             return bool(mask & self.bit) if self.bit is not None else mask
         if self._read_map is not None:
             mapped = self._read_map.get(raw)
-            if mapped is None:
+            if mapped is None and self.key in TRANSACTION_READS:
                 mapped = _object_read(self._read_map, raw)
             if mapped is None or (self.kind is SettingKind.ENUM and not self._in_values(mapped)):
                 return None
@@ -2121,6 +2121,11 @@ def _with_stored_bools(entry: dict[str, Any]) -> dict[str, Any]:
         return entry
     decode = {**raw_map, "1": raw_map["true"], "0": raw_map["false"]}
     return dict(entry, read=dict(read, map=decode))
+
+
+TRANSACTION_READS: Final = frozenset({"device_delivered_guard_switch"})
+"""The object reads :func:`_object_read` matches: only the delivery guard was seen storing
+a ``"transaction"`` member (a live E340, T8214)."""
 
 
 def _object_read(read_map: Mapping[str, Value], raw: str) -> Value | None:
