@@ -21,6 +21,7 @@ from anker_eufy_security.exceptions import DeviceTimeoutError, UnsupportedError
 from anker_eufy_security.p2p.messages import HISTORY_RECORD_COUNTER, lists_local_events
 from anker_eufy_security.p2p.session import StationSession
 from anker_eufy_security.p2p.session import history as history_module
+from anker_eufy_security.p2p.xzyh import FrameType
 from anker_eufy_security.recordings import RecordingRef
 from anker_eufy_security.testing import SYNTHETIC
 from anker_eufy_security.testing.station import FakeStation
@@ -353,6 +354,27 @@ class _HistoryClock:
         return time.time()
 
 
+class _HeldPage:
+    """The first history page ``fake`` answers, held back until :meth:`release`."""
+
+    def __init__(self, fake: FakeStation, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.asked = asyncio.Event()
+        self._send = fake.send_json
+        self._reply: tuple[int, dict[str, Any]] | None = None
+        monkeypatch.setattr(fake, "send_json", self._hold)
+
+    def _hold(self, frame_type: int, obj: dict[str, Any], **kwargs: Any) -> None:
+        if frame_type != FrameType.DB_SYNC or self.asked.is_set():
+            self._send(frame_type, obj, **kwargs)
+            return
+        self._reply = (frame_type, obj)
+        self.asked.set()
+
+    def release(self) -> None:
+        assert self._reply is not None
+        self._send(*self._reply)
+
+
 @STATIONS
 @pytest.mark.parametrize(
     ("waited", "joined"),
@@ -371,14 +393,16 @@ async def test_a_walk_is_joined_only_within_the_join_window(
     monkeypatch.setattr(history_module, "time", clock)
     everything, one_walk = await _alone(serial, ONE_DAY)
     fake = _station(serial)
-    fake.history_ignored = 1
+    page = _HeldPage(fake, monkeypatch)
     async for session in _session(fake):
-        first = asyncio.ensure_future(session.async_list_history(*ONE_DAY, timeout=0.3))
-        await asyncio.sleep(0.05)  # its first page is asked and left unanswered
+        first = asyncio.ensure_future(session.async_list_history(*ONE_DAY))
+        await page.asked.wait()
         clock.offset = waited
-        second = await session.async_list_history(*ONE_DAY, timeout=0.3)
-        assert _ids(second) == _ids(await first) == everything
-        assert len(fake.history_queries) == 1 + (1 if joined else 2) * one_walk
+        second = asyncio.ensure_future(session.async_list_history(*ONE_DAY))
+        await asyncio.sleep(0)  # the second request joins the walk, or starts its own
+        page.release()
+        assert _ids(await second) == _ids(await first) == everything
+        assert len(fake.history_queries) == (1 if joined else 2) * one_walk
 
 
 @STATIONS
