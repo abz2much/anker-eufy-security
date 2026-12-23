@@ -197,6 +197,818 @@
   }
  },
  "models": {
+  "T2801": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T2801.json",
+   "app_version": "6.1.40"
+  },
+  "T280B": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T280B.json",
+   "app_version": "6.1.40"
+  },
+  "T2880": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T2880.json",
+   "app_version": "6.1.40"
+  },
+  "T2880B": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T2880B.json",
+   "app_version": "6.1.40"
+  },
+  "T6010": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6010.json",
+   "app_version": "6.1.40"
+  },
+  "T6310": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "T7000": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "T7100": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "T7400": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7400.json",
+   "app_version": "6.1.40"
+  },
+  "T7401": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7401.json",
+   "app_version": "6.1.40"
+  },
+  "T8001": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8001.json",
+   "app_version": "6.1.40"
+  },
+  "T8002": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8002.json",
+   "app_version": "6.1.40"
+  },
+  "T8010": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8010.json",
+   "app_version": "6.1.40"
+  },
+  "T8020": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8020.json",
+   "app_version": "6.1.40"
+  },
+  "T8021": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8021.json",
+   "app_version": "6.1.40"
+  },
+  "T8023": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8023.json",
+   "app_version": "6.1.40"
+  },
+  "T8024": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8024.json",
+   "app_version": "6.1.40"
+  },
+  "T8025": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8025.json",
+   "app_version": "6.1.40"
+  },
+  "T8026": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8026.json",
+   "app_version": "6.1.40"
+  },
+  "T8028": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8028.json",
+   "app_version": "6.1.40"
+  },
+  "T8030": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8030.json",
+   "app_version": "6.1.40"
+  },
+  "T8040": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8040.json",
+   "app_version": "6.1.40"
+  },
+  "T8110": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "T8110E": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110E.json",
+   "app_version": "6.1.40"
+  },
+  "T8111": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8111.json",
+   "app_version": "6.1.40"
+  },
+  "T8112": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8112.json",
+   "app_version": "6.1.40"
+  },
+  "T8113": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8113.json",
+   "app_version": "6.1.40"
+  },
+  "T8114": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8114.json",
+   "app_version": "6.1.40"
+  },
+  "T8115": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light",
+      "kind": "other"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8115.json",
+   "app_version": "6.1.40"
+  },
+  "T8119": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8119.json",
+   "app_version": "6.1.40"
+  },
+  "T8122": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8122.json",
+   "app_version": "6.1.40"
+  },
+  "T8123": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8123.json",
+   "app_version": "6.1.40"
+  },
+  "T8124": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8124.json",
+   "app_version": "6.1.40"
+  },
+  "T8124R": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8124R.json",
+   "app_version": "6.1.40"
+  },
+  "T8130": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8130.json",
+   "app_version": "6.1.40"
+  },
+  "T8131": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8131.json",
+   "app_version": "6.1.40"
+  },
+  "T8134": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8134.json",
+   "app_version": "6.1.40"
+  },
+  "T8140": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8140.json",
+   "app_version": "6.1.40"
+  },
+  "T8142": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8142.json",
+   "app_version": "6.1.40"
+  },
+  "T8144": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8144.json",
+   "app_version": "6.1.40"
+  },
+  "T814X": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T814X.json",
+   "app_version": "6.1.40"
+  },
+  "T814XS": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T814XS.json",
+   "app_version": "6.1.40"
+  },
+  "T8150": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8150.json",
+   "app_version": "6.1.40"
+  },
+  "T8151": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8151.json",
+   "app_version": "6.1.40"
+  },
+  "T8152": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8152.json",
+   "app_version": "6.1.40"
+  },
+  "T8160": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8160.json",
+   "app_version": "6.1.40"
+  },
+  "T8160C": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8160C.json",
+   "app_version": "6.1.40"
+  },
+  "T8161": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8161.json",
+   "app_version": "6.1.40"
+  },
+  "T8162": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8162.json",
+   "app_version": "6.1.40"
+  },
   "T8170": {
    "value": {
     "ui": "rn",
@@ -216,6 +1028,639 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "T8170E": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170E.json",
+   "app_version": "6.1.40"
+  },
+  "T8171": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8171.json",
+   "app_version": "6.1.40"
+  },
+  "T8172": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8172.json",
+   "app_version": "6.1.40"
+  },
+  "T8172E": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8172E.json",
+   "app_version": "6.1.40"
+  },
+  "T8173": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8173.json",
+   "app_version": "6.1.40"
+  },
+  "T8174": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8174.json",
+   "app_version": "6.1.40"
+  },
+  "T817L": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T817L.json",
+   "app_version": "6.1.40"
+  },
+  "T8180": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8180.json",
+   "app_version": "6.1.40"
+  },
+  "T81A0": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T81A0.json",
+   "app_version": "6.1.40"
+  },
+  "T8200": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8200.json",
+   "app_version": "6.1.40"
+  },
+  "T8200X": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8200X.json",
+   "app_version": "6.1.40"
+  },
+  "T8201": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8201.json",
+   "app_version": "6.1.40"
+  },
+  "T8201X": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8201X.json",
+   "app_version": "6.1.40"
+  },
+  "T8202": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8202.json",
+   "app_version": "6.1.40"
+  },
+  "T8203": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8203.json",
+   "app_version": "6.1.40"
+  },
+  "T8210": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8210.json",
+   "app_version": "6.1.40"
+  },
+  "T8210C": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8210C.json",
+   "app_version": "6.1.40"
+  },
+  "T8213": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "detection_radar_mode": "0"
+      },
+      "shows": [
+       "detection_radar_sensitivity_standard"
+      ],
+      "page": null
+     },
+     {
+      "when": {
+       "detection_radar_mode": "1"
+      },
+      "shows": [
+       "detection_radar_sensitivity_advanced_angle_a",
+       "detection_radar_sensitivity_advanced_angle_b",
+       "detection_radar_sensitivity_advanced_angle_c",
+       "detection_radar_sensitivity_advanced_angle_d",
+       "detection_radar_sensitivity_advanced_angle_e",
+       "detection_radar_sensitivity_advanced_angle_f",
+       "detection_radar_sensitivity_advanced_angle_g",
+       "detection_radar_sensitivity_advanced_angle_h"
+      ],
+      "page": null
+     },
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
+  },
+  "T8214": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
+   "app_version": "6.1.40"
+  },
+  "T8214C": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214C.json",
+   "app_version": "6.1.40"
+  },
+  "T8215": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "led_on_off": {
+      "title": "Ring LED"
+     },
+     "notification_ai_motion_switch": {
+      "title": "All motion detected"
+     },
+     "notification_ai_person_switch": {
+      "title": "Human detected"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8215.json",
+   "app_version": "6.1.40"
+  },
+  "T8217": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8217.json",
+   "app_version": "6.1.40"
+  },
+  "T8220": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8220.json",
+   "app_version": "6.1.40"
+  },
+  "T8221": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8221.json",
+   "app_version": "6.1.40"
+  },
+  "T8222": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8222.json",
+   "app_version": "6.1.40"
+  },
+  "T8223": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8223.json",
+   "app_version": "6.1.40"
+  },
+  "T8224": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8224.json",
+   "app_version": "6.1.40"
+  },
+  "T8352": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8352.json",
+   "app_version": "6.1.40"
+  },
+  "T8354": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8354.json",
+   "app_version": "6.1.40"
+  },
+  "T8400": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8400.json",
+   "app_version": "6.1.40"
+  },
+  "T8401": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8401.json",
+   "app_version": "6.1.40"
+  },
+  "T8404": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8404.json",
+   "app_version": "6.1.40"
+  },
+  "T8410": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8410.json",
+   "app_version": "6.1.40"
+  },
+  "T8410C": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8410C.json",
+   "app_version": "6.1.40"
+  },
+  "T8411": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8411.json",
+   "app_version": "6.1.40"
+  },
+  "T8414": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8414.json",
+   "app_version": "6.1.40"
+  },
+  "T8416": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8416.json",
+   "app_version": "6.1.40"
+  },
+  "T8417": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8417.json",
+   "app_version": "6.1.40"
+  },
+  "T8419": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8419.json",
    "app_version": "6.1.40"
   },
   "T8420": {
@@ -240,84 +1685,1101 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
    "app_version": "6.1.40"
+  },
+  "T8420X": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420X.json",
+   "app_version": "6.1.40"
+  },
+  "T8422": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_status": {
+      "title": "Enable floodlights",
+      "in_bundle": false
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8422.json",
+   "app_version": "6.1.40"
+  },
+  "T8423": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_status": {
+      "title": "Enable floodlights",
+      "in_bundle": false
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8423.json",
+   "app_version": "6.1.40"
+  },
+  "T8424": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_schedule_switch": {
+      "title": "Sunset to sunrise"
+     },
+     "spotlight_status": {
+      "title": "Enable floodlights",
+      "in_bundle": false
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8424.json",
+   "app_version": "6.1.40"
+  },
+  "T8425": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_status": {
+      "title": "Enable floodlights",
+      "in_bundle": false
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8425.json",
+   "app_version": "6.1.40"
+  },
+  "T8426": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_status": {
+      "title": "Enable floodlights",
+      "in_bundle": false
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8426.json",
+   "app_version": "6.1.40"
+  },
+  "T8440": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8440.json",
+   "app_version": "6.1.40"
+  },
+  "T8441": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8441.json",
+   "app_version": "6.1.40"
+  },
+  "T8442": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "auto_spotlight_switch": {
+      "title": "Auto spotlight",
+      "in_bundle": false
+     },
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_schedule_switch": {
+      "title": "Spotlight schedule",
+      "in_bundle": false
+     },
+     "spotlight_status": {
+      "title": "Enable spotlight",
+      "in_bundle": false
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8442.json",
+   "app_version": "6.1.40"
+  },
+  "T8452": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8452.json",
+   "app_version": "6.1.40"
+  },
+  "T8453": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8453.json",
+   "app_version": "6.1.40"
+  },
+  "T84A1": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
+   "app_version": "6.1.40"
+  },
+  "T8500": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8500.json",
+   "app_version": "6.1.40"
+  },
+  "T8501": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8501.json",
+   "app_version": "6.1.40"
+  },
+  "T8502": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8502.json",
+   "app_version": "6.1.40"
+  },
+  "T8503": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8503.json",
+   "app_version": "6.1.40"
+  },
+  "T8504": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8504.json",
+   "app_version": "6.1.40"
+  },
+  "T8506": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8506.json",
+   "app_version": "6.1.40"
+  },
+  "T8510": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8510.json",
+   "app_version": "6.1.40"
+  },
+  "T8510P": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8510P.json",
+   "app_version": "6.1.40"
+  },
+  "T8520": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8520.json",
+   "app_version": "6.1.40"
+  },
+  "T8520P": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8520P.json",
+   "app_version": "6.1.40"
+  },
+  "T8530": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8530.json",
+   "app_version": "6.1.40"
+  },
+  "T8531": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8531.json",
+   "app_version": "6.1.40"
+  },
+  "T8532": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8532.json",
+   "app_version": "6.1.40"
+  },
+  "T85D0": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85D0.json",
+   "app_version": "6.1.40"
+  },
+  "T85D2": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85D2.json",
+   "app_version": "6.1.40"
+  },
+  "T85F0": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85F0.json",
+   "app_version": "6.1.40"
+  },
+  "T85F1": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85F1.json",
+   "app_version": "6.1.40"
+  },
+  "T85L0": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85L0.json",
+   "app_version": "6.1.40"
+  },
+  "T85L1": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85L1.json",
+   "app_version": "6.1.40"
+  },
+  "T85M0": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85M0.json",
+   "app_version": "6.1.40"
+  },
+  "T85M1": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85M1.json",
+   "app_version": "6.1.40"
+  },
+  "T85P0": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85P0.json",
+   "app_version": "6.1.40"
+  },
+  "T85P1": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85P1.json",
+   "app_version": "6.1.40"
+  },
+  "T85V0": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T85V0.json",
+   "app_version": "6.1.40"
+  },
+  "T8600": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Spotlight brightness",
+      "in_bundle": false
+     },
+     "spotlight_status": {
+      "title": "Enable lights",
+      "in_bundle": false
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8600.json",
+   "app_version": "6.1.40"
+  },
+  "T86C1": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T86C1.json",
+   "app_version": "6.1.40"
+  },
+  "T86P2": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T86P2.json",
+   "app_version": "6.1.40"
+  },
+  "T870G": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T870G.json",
+   "app_version": "6.1.40"
+  },
+  "T8790": {
+   "value": {
+    "ui": "native",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8790.json",
+   "app_version": "6.1.40"
+  },
+  "T87A0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T87A0.json",
+   "app_version": "6.1.40"
+  },
+  "T8900": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8900.json",
+   "app_version": "6.1.40"
+  },
+  "T8910": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8910.json",
+   "app_version": "6.1.40"
+  },
+  "T8920": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8920.json",
+   "app_version": "6.1.40"
+  },
+  "T8931": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8931.json",
+   "app_version": "6.1.40"
+  },
+  "T8960": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8960.json",
+   "app_version": "6.1.40"
+  },
+  "T8970": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8970.json",
+   "app_version": "6.1.40"
+  },
+  "T8B00": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8B00.json",
+   "app_version": "6.1.40"
+  },
+  "T8C00": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8C00.json",
+   "app_version": "6.1.40"
+  },
+  "T8E00": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8E00.json",
+   "app_version": "6.1.40"
+  },
+  "T8E00E": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8E00E.json",
+   "app_version": "6.1.40"
+  },
+  "T8L00": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L00.json",
+   "app_version": "6.1.40"
+  },
+  "T8L01": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L01.json",
+   "app_version": "6.1.40"
+  },
+  "T8L02": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L02.json",
+   "app_version": "6.1.40"
+  },
+  "T8L04": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L04.json",
+   "app_version": "6.1.40"
+  },
+  "T8L10": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L10.json",
+   "app_version": "6.1.40"
+  },
+  "T8L20": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L20.json",
+   "app_version": "6.1.40"
+  },
+  "T8L30": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L30.json",
+   "app_version": "6.1.40"
+  },
+  "T8L40": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L40.json",
+   "app_version": "6.1.40"
+  },
+  "T8L60": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8L60.json",
+   "app_version": "6.1.40"
+  },
+  "T8N00": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8N00.json",
+   "app_version": "6.1.40"
+  },
+  "T8P00": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8P00.json",
+   "app_version": "6.1.40"
+  },
+  "T8P10": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8P10.json",
+   "app_version": "6.1.40"
+  },
+  "T8W11": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8W11.json",
+   "app_version": "6.1.40"
+  },
+  "T8W11C": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8W11C.json",
+   "app_version": "6.1.40"
+  },
+  "T8W11P": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8W11P.json",
+   "app_version": "6.1.40"
+  },
+  "T9000": {
+   "value": {
+    "ui": "rn",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T9000.json",
+   "app_version": "6.1.40"
+  },
+  "T90C0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90C0.json",
+   "app_version": "6.1.40"
+  },
+  "T90E0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
+   "app_version": "6.1.40"
+  },
+  "T90F0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90F0.json",
+   "app_version": "6.1.40"
+  },
+  "T90G0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90G0.json",
+   "app_version": "6.1.40"
+  },
+  "T90K0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90K0.json",
+   "app_version": "6.1.40"
+  },
+  "T90M0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90M0.json",
+   "app_version": "6.1.40"
+  },
+  "T90P0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90P0.json",
+   "app_version": "6.1.40"
+  },
+  "T90R0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90R0.json",
+   "app_version": "6.1.40"
+  },
+  "T90R1": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90R1.json",
+   "app_version": "6.1.40"
+  },
+  "T90S0": {
+   "value": {
+    "ui": "unproven",
+    "gates": [],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90S0.json",
+   "app_version": "6.1.40"
   }
  },
  "titles": {
+  "arming_get_alarm_away_mode": {
+   "value": {
+    "title": "Away mode"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "arming_get_alarm_disarm_mode": {
+   "value": {
+    "title": "Disarm mode"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "arming_get_alarm_home_mode": {
+   "value": {
+    "title": "Home mode"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
   "audio_recording_on_off": {
    "value": {
     "title": "Audio recording"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "auto_calibration_status": {
+   "value": {
+    "title": "Auto calibration"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T817L.json",
+   "app_version": "6.1.40"
+  },
+  "device_chime_hb_ring_volume": {
+   "value": {
+    "title": "Ringtone volume"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
+   "app_version": "6.1.40"
+  },
+  "device_continuous_recording_switch": {
+   "value": {
+    "title": "Continuous recording"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8144.json",
+   "app_version": "6.1.40"
+  },
+  "device_pre_recording_switch": {
+   "value": {
+    "title": "Pre-recording"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8115.json",
+   "app_version": "6.1.40"
+  },
+  "device_response_timeout_switch": {
+   "value": {
+    "title": "Auto-response"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
+   "app_version": "6.1.40"
+  },
+  "device_wildlife_watch_mode_switch": {
+   "value": {
+    "title": "Animal watch mode"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
    "app_version": "6.1.40"
   },
   "disable_ptz_turn_switch": {
    "value": {
     "title": "Privacy zones"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8115.json",
    "app_version": "6.1.40"
   },
   "gesture_control_quick_focus_tap_switch": {
    "value": {
     "title": "Quick focus tap"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "gesture_control_swipe_control_switch": {
    "value": {
     "title": "Swipe to control"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "ip_address": {
    "value": {
     "title": "IP address"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
    "app_version": "6.1.40"
   },
   "led_on_off": {
    "value": {
     "title": "Status LED"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "live_streaming_resolution": {
    "value": {
     "title": "Streaming quality"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "mac_address": {
    "value": {
     "title": "MAC address"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
    "app_version": "6.1.40"
   },
   "microphone_on_off": {
    "value": {
     "title": "Microphone"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "motion_activated_light_setting": {
+   "value": {
+    "title": "Motion-activated light"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "motion_detection_status": {
    "value": {
     "title": "Motion detection"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "motion_stop_end_early": {
    "value": {
     "title": "End clip early if motion stops"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "motion_track_status": {
+   "value": {
+    "title": "Motion tracking"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8410.json",
+   "app_version": "6.1.40"
+  },
+  "nightvision_image_aiisp_enhancement_switch": {
+   "value": {
+    "title": "Image enhancement"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8172.json",
    "app_version": "6.1.40"
   },
   "nightvision_type": {
@@ -325,84 +2787,189 @@
     "title": "Night vision",
     "kind": "enum"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "nightvision_type_new": {
    "value": {
     "title": "Night vision"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ai_crying_switch": {
+   "value": {
+    "title": "Crying"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T817L.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ai_motion_switch": {
+   "value": {
+    "title": "All other motion"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ai_person_switch": {
+   "value": {
+    "title": "Human"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ai_pet_switch": {
+   "value": {
+    "title": "Pet"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ai_sound_switch": {
+   "value": {
+    "title": "All sound"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8174.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ai_vehicle_switch": {
+   "value": {
+    "title": "Vehicle"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ignore_switch": {
+   "value": {
+    "title": "Ignore notifications"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "notification_motion_onoff": {
+   "value": {
+    "title": "Motion detect"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
+   "app_version": "6.1.40"
+  },
+  "notification_ring_onoff": {
+   "value": {
+    "title": "Doorbell ring"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
    "app_version": "6.1.40"
   },
   "power_manager_mode": {
    "value": {
     "title": "Working mode"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
    "app_version": "6.1.40"
   },
   "ptz_turn_speed": {
    "value": {
     "title": "Rotate speed"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "record_resolution": {
    "value": {
     "title": "Recording quality"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "smart_lock_notification_locked_switch": {
+   "value": {
+    "title": "Door locked"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8532.json",
+   "app_version": "6.1.40"
+  },
+  "smart_lock_notification_unlocked_switch": {
+   "value": {
+    "title": "Door unlocked"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8532.json",
+   "app_version": "6.1.40"
+  },
+  "sound_detection_round_look_switch": {
+   "value": {
+    "title": "Round-look"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "sound_detection_status": {
+   "value": {
+    "title": "Sound detection"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T817L.json",
    "app_version": "6.1.40"
   },
   "speaker_on_off": {
    "value": {
     "title": "Speaker"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_adaptive_brightness_switch": {
+   "value": {
+    "title": "Adaptive brightness"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8162.json",
    "app_version": "6.1.40"
   },
   "spotlight_brightness_level": {
    "value": {
     "title": "Brightness"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "spotlight_status": {
    "value": {
     "title": "Lighting"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "spotlight_switch": {
    "value": {
     "title": "Light"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "trigger_interval_time": {
    "value": {
     "title": "Intervals between triggers"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
    "app_version": "6.1.40"
   },
   "video_clip_length": {
    "value": {
     "title": "Clip length"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
+  "video_quality_streaming_smart_displays": {
+   "value": {
+    "title": "Streaming to Alexa/Google smart displays"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
    "app_version": "6.1.40"
   },
   "watermark_set": {
    "value": {
     "title": "Watermark"
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   }
  },
@@ -414,25 +2981,46 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
+  },
+  "enable_floodlights_status": {
+   "value": {
+    "primary": "spotlight_status"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8422.json",
+   "app_version": "6.1.40"
   }
  },
  "structured": {
-  "spotlight_schedule_config": {
-   "value": {
-    "source": "the light schedule, which its screen builds and parses as JSON itself"
-   },
-   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
-  },
   "ambient_light_schedule_sunset_to_sunrise": {
    "value": {
     "source": "its screen builds the object itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
    "app_version": "6.1.40"
+  },
+  "arming_get_alarm_home_mode": {
+   "value": {
+    "source": "the mode settings, which their screen parses as JSON itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_schedule_config": {
+   "value": {
+    "source": "the light schedule, which its screen builds and parses as JSON itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
   }
  },
  "cards": {
+  "ai_card_feature_switch": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
   "ai_empower": {
    "value": [
     "device card"
@@ -452,6 +3040,13 @@
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "backup_battery_value": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T85M0.json",
    "app_version": "6.1.40"
   },
   "battery_temperature_value": {
@@ -475,6 +3070,13 @@
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   },
+  "camera_on_off_privacy_mode": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T817L.json",
+   "app_version": "6.1.40"
+  },
   "charging_status": {
    "value": [
     "device card"
@@ -489,11 +3091,53 @@
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   },
+  "device_connect_type": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "device_continuous_recording_switch": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "device_continuous_recording_time": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "device_continuous_schedule_list": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
   "device_is_online": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_motion_detection": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "device_multiple_bridge_style": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8162.json",
    "app_version": "6.1.40"
   },
   "device_multiple_bridge_switch": {
@@ -508,6 +3152,27 @@
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_power_supply_mode": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8144.json",
+   "app_version": "6.1.40"
+  },
+  "device_radar_rain_level": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T85V0.json",
+   "app_version": "6.1.40"
+  },
+  "device_recording_stream_config": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
   "device_snooze_time": {
@@ -545,6 +3210,13 @@
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   },
+  "device_wildlife_watch_mode_switch": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
+  },
   "firmware_main_version": {
    "value": [
     "device card"
@@ -552,11 +3224,74 @@
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   },
+  "general_account_init_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "general_device_plugin_type": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
   "get_storage_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "hb_aic_feature_available": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "home_card_show_need_check_continuous_list": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8223.json",
+   "app_version": "6.1.40"
+  },
+  "home_card_show_need_check_storage_type": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8600.json",
+   "app_version": "6.1.40"
+  },
+  "home_card_show_video_playback": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "ignore_no_sd_card_alarm": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8024.json",
+   "app_version": "6.1.40"
+  },
+  "is_acpower_lost": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8215.json",
+   "app_version": "6.1.40"
+  },
+  "is_device_ready_upgrade": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
    "app_version": "6.1.40"
   },
   "is_device_upgrade": {
@@ -573,11 +3308,32 @@
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   },
+  "is_wired_device": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8215.json",
+   "app_version": "6.1.40"
+  },
   "motion_detection_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "nvr_motion_detection": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "power_abnormal_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8217.json",
    "app_version": "6.1.40"
   },
   "power_charge_mode": {
@@ -594,6 +3350,97 @@
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   },
+  "sensor_disassemble_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_door_bypass_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_door_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8900.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_grass_last_break_time": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T90G0.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_is_low_power": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8900.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_motion_trigger_time": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8910.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_not_disturb_switch": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8920.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_siren_ring_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T90R0.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_smoke_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8931.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_temperature_low_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8920.json",
+   "app_version": "6.1.40"
+  },
+  "sensor_water_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8920.json",
+   "app_version": "6.1.40"
+  },
+  "setting_current_connection_type": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "smart_lock_onoff_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7400.json",
+   "app_version": "6.1.40"
+  },
   "spotlight_switch": {
    "value": [
     "device card"
@@ -606,6 +3453,27 @@
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "tilt_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T870G.json",
+   "app_version": "6.1.40"
+  },
+  "video_quality_streaming_smart_displays": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8210.json",
+   "app_version": "6.1.40"
+  },
+  "video_watch_view_mode": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   }
  },
@@ -648,6 +3516,17 @@
   }
  },
  "screen_values": {
+  "device_continuous_recording_time": {
+   "value": {
+    "values": {
+     "default:0": 0,
+     "default:00": 0
+    },
+    "source": "the screen writes 0 for the default choice"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8414.json",
+   "app_version": "6.1.40"
+  },
   "timer_for_lights": {
    "value": {
     "values": {
@@ -664,6 +3543,20 @@
   }
  },
  "domains": {
+  "device_recording_type": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "2": "Event-based",
+     "3": "Continuous"
+    },
+    "td": "replace",
+    "fallback": 3,
+    "source": "the screen offers two choices and shows Continuous for any other value"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
   "hb_connect_nas_storage_type": {
    "value": {
     "kind": "enum",
@@ -675,6 +3568,32 @@
     "source": "the screen offers two choices"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "hb_connect_storage_type": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "0": "Only Events",
+     "1": "Continuous Recording and Events"
+    },
+    "td": "replace",
+    "source": "the screen offers two choices"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "time_format_set": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "0": "12-hour",
+     "1": "24-hour"
+    },
+    "td": "fill",
+    "source": "the time format screen offers two choices"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
    "app_version": "6.1.40"
   }
  },
@@ -765,6 +3684,120 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
    "app_version": "6.1.40"
+  },
+  "device_chime_minibase_chime_setting": {
+   "value": {
+    "source": "the chime screen: a tone picked, a volume set, and a chime switched off",
+    "payloads": [
+     {
+      "chimes": [
+       {
+        "chime_mac": "020000000001",
+        "chime_sn": "T0000CHIME000001",
+        "enable": 1,
+        "volume": 13,
+        "voice_type": 3,
+        "is_play": 0,
+        "trigger_type": 1
+       }
+      ]
+     },
+     {
+      "chimes": [
+       {
+        "chime_mac": "020000000001",
+        "chime_sn": "T0000CHIME000001",
+        "enable": 1,
+        "volume": 20,
+        "voice_type": 5,
+        "is_play": 1,
+        "trigger_type": 1
+       }
+      ]
+     },
+     {
+      "chimes": [
+       {
+        "chime_mac": "020000000001",
+        "chime_sn": "T0000CHIME000001",
+        "enable": 0,
+        "volume": 13,
+        "voice_type": 3,
+        "is_play": 0,
+        "trigger_type": 1
+       }
+      ]
+     }
+    ]
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
+  },
+  "light_ambient_lighting_setting": {
+   "value": {
+    "source": "the light screen's starting object, off and on",
+    "payloads": [
+     {
+      "enable": 0,
+      "brightness": 50,
+      "time": 30,
+      "mode": 1,
+      "sunset2rise": 1,
+      "longitude": 0,
+      "latitude": 0,
+      "loop": []
+     },
+     {
+      "enable": 1,
+      "brightness": 50,
+      "time": 30,
+      "mode": 1,
+      "sunset2rise": 1,
+      "longitude": 0,
+      "latitude": 0,
+      "loop": []
+     }
+    ]
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "motion_activated_light_setting": {
+   "value": {
+    "source": "the light screen: on with a schedule, and off",
+    "payloads": [
+     {
+      "enable": 1,
+      "time": 60,
+      "mode": 2,
+      "sunset2rise": 0,
+      "latitude": 0,
+      "schedule": [
+       {
+        "cross_day": 1,
+        "enable": 1,
+        "start_h": 18,
+        "start_m": 30,
+        "end_h": 6,
+        "end_m": 0,
+        "week": 42
+       }
+      ],
+      "brightness": 80
+     },
+     {
+      "enable": 0,
+      "time": 60,
+      "mode": 2,
+      "sunset2rise": 0,
+      "latitude": 0,
+      "schedule": [],
+      "brightness": 80
+     }
+    ]
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
   }
  },
  "pages": {
@@ -835,6 +3868,42 @@
   }
  },
  "shown": {
+  "accessory_ota_status": {
+   "value": [],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "bind_ai_card_info": {
+   "value": [],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "device_back_screen_connect_status": {
+   "value": [
+    "settings page"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8532.json",
+   "app_version": "6.1.40"
+  },
+  "hb_keypad_is_password_set": {
+   "value": [
+    "settings page"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8025.json",
+   "app_version": "6.1.40"
+  },
+  "inserted_ai_card_info": {
+   "value": [],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "is_support_main_auxiliary_camera": {
+   "value": [
+    "settings page"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
+  },
   "is_support_online_change_wifi": {
    "value": [
     "settings page"
@@ -851,12 +3920,72 @@
   }
  },
  "labels": {
+  "live_streaming_resolution": {
+   "value": {
+    "titles": {
+     "0": "Auto",
+     "1": "3K HD",
+     "2": "Full HD(1080P)",
+     "3": "HD",
+     "4": "Ultra 4K",
+     "5": "2K HD",
+     "6": "HD (720P)",
+     "7": "360P",
+     "8": "Low",
+     "9": "Medium",
+     "10": "High",
+     "14": "2.5K"
+    },
+    "models": {
+     "T8144": {
+      "6": "720P"
+     },
+     "T8160C": {
+      "5": "2K"
+     },
+     "T8223": {
+      "9": "Middle"
+     },
+     "T8224": {
+      "9": "Middle"
+     },
+     "T86P2": {
+      "4": "4K Ultra",
+      "6": "720P"
+     },
+     "T8790": {
+      "4": "4K Ultra",
+      "6": "720P",
+      "9": "Middle"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "live_streaming_resolution__v1": {
+   "value": {
+    "titles": {
+     "0": "Auto",
+     "2": "Full HD(1080P)",
+     "4": "Ultra 4K",
+     "5": "2K HD",
+     "6": "HD (720P)"
+    },
+    "models": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8172.json",
+   "app_version": "6.1.40"
+  },
   "nightvision_type_new": {
    "value": {
     "titles": {
      "100": "Off",
+     "101": "Infrared On",
      "102": "Infrared",
-     "103": "Spotlights"
+     "103": "Spotlights",
+     "104": "Standard",
+     "105": "Daylike"
     },
     "models": {
      "T8214": {
@@ -870,46 +3999,198 @@
       "103": "Night vision spotlight"
      },
      "T8217": {
+      "101": "Optimal Infrared Night Vision",
       "102": "Infrared Night Vision",
       "103": "Color Night Vision"
      }
     }
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
    "app_version": "6.1.40"
   },
-  "live_streaming_resolution": {
+  "nightvision_type_new__v1": {
    "value": {
     "titles": {
-     "6": "HD (720P)"
+     "100": "Off",
+     "102": "Infrared"
     },
-    "models": {
-     "T8144": {
-      "6": "720P"
-     },
-     "T86P2": {
-      "6": "720P"
-     },
-     "T8790": {
-      "6": "720P"
-     }
-    }
+    "models": {}
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8410C.json",
    "app_version": "6.1.40"
   },
   "record_resolution": {
    "value": {
     "titles": {
-     "6": "HD (720P)"
+     "0": "Auto",
+     "1": "3K HD",
+     "2": "Full HD(1080P)",
+     "3": "HD",
+     "4": "Ultra 4K",
+     "5": "2K HD",
+     "6": "HD (720P)",
+     "7": "360P",
+     "8": "Low",
+     "9": "Medium",
+     "10": "High",
+     "11": "Storage Saver(1080P)",
+     "12": "2K HD(2560*1920)",
+     "13": "Full HD(1600*1200)",
+     "14": "Storage saver(1600*1200)"
     },
     "models": {
+     "T8200X": {
+      "12": "2K HD(2048*1536)"
+     },
+     "T8201X": {
+      "12": "2K HD(2048*1536)"
+     },
+     "T8202": {
+      "11": "Storage saver(1600*1200)",
+      "2": "Full HD(1600*1200)",
+      "5": "2K HD(2560*1920)"
+     },
+     "T8404": {
+      "14": "2.5K"
+     },
      "T8790": {
+      "4": "4K Ultra",
+      "6": "720P",
+      "9": "Middle"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  },
+  "record_resolution__v1": {
+   "value": {
+    "titles": {
+     "0": "Auto",
+     "1": "3K HD",
+     "2": "Full HD(1080P)",
+     "4": "Ultra 4K",
+     "5": "2K HD",
+     "6": "HD (720P)",
+     "12": "1.5K"
+    },
+    "models": {
+     "T8170": {
+      "6": "720P"
+     },
+     "T8172": {
+      "4": "4K Ultra",
+      "6": "720P"
+     },
+     "T8172E": {
+      "4": "4K Ultra",
+      "6": "720P"
+     },
+     "T8215": {
       "6": "720P"
      }
     }
    },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "source": "src/anker_eufy_security/devices/data/models/T8123.json",
+   "app_version": "6.1.40"
+  },
+  "record_resolution__v2": {
+   "value": {
+    "titles": {
+     "0": "Auto",
+     "1": "3K HD",
+     "2": "Full HD(1080P)",
+     "5": "2K HD",
+     "6": "HD (720P)"
+    },
+    "models": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8134.json",
+   "app_version": "6.1.40"
+  },
+  "record_resolution__v3": {
+   "value": {
+    "titles": {
+     "0": "Auto",
+     "1": "3K HD",
+     "2": "Full HD(1080P)",
+     "5": "2K HD",
+     "6": "720P",
+     "12": "1.5K"
+    },
+    "models": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8215.json",
+   "app_version": "6.1.40"
+  },
+  "working_mode_value": {
+   "value": {
+    "titles": {
+     "0": "Standard",
+     "1": "Performance (beta)"
+    },
+    "models": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "switch_writes": {
+  "notification_alarm_delay_value": {
+   "value": {
+    "type": "Int",
+    "on": 1,
+    "off": 0,
+    "sources": [
+     "the HomeBase settings' alarm delay switch"
+    ]
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "held_members": {
+  "switching_notification": {
+   "value": [
+    "7"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "read_only": {
+  "hb_keypad_is_password_set": {
+   "value": {
+    "source": "the app only reads it"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8025.json",
+   "app_version": "6.1.40"
+  },
+  "device_back_screen_connect_status": {
+   "value": {
+    "source": "the app only reads it"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8532.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "read_empty": {
+  "working_mode_value": {
+   "value": {
+    "value": 0,
+    "source": "the screen shows Standard"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "advanced": {
+  "working_mode_value": {
+   "value": {
+    "kind": "enum",
+    "note": "switching to Standard reduces the HomeBase's Wi-Fi range"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
    "app_version": "6.1.40"
   }
  }

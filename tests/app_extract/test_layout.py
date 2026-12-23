@@ -137,6 +137,12 @@ def test_a_carried_page_the_app_lacks_is_refused() -> None:
         layout.placed(layout.pages(_modules()), {"volume": "Elsewhere"})
 
 
+def test_a_setting_carried_as_shown_nowhere_is_on_no_page() -> None:
+    doc = layout.shown(layout.pages(_modules()), {}, {"led_on_off": []})
+    assert "led_on_off" not in doc["pages"]
+    assert "volume" in doc["pages"]
+
+
 def test_a_carried_shown_setting_is_shown_on_a_page() -> None:
     doc = layout.shown(layout.pages(_modules()), {}, {"zone": ["settings page"]})
     assert doc["pages"]["zone"] == ["settings page"]

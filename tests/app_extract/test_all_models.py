@@ -12,6 +12,7 @@ from typing import Any
 from .fakes import FACTS_FILE
 
 carried: Any = importlib.import_module("app_extract.carried")
+join: Any = importlib.import_module("gen_models_join")
 
 MODELS = Path(__file__).resolve().parents[2] / "src/anker_eufy_security/devices/data/models"
 FACTS = carried.load(FACTS_FILE, "6.1.40")
@@ -41,9 +42,17 @@ def test_every_carried_shown_setting_is_shown() -> None:
     wrong = [
         (code, ident)
         for code, ident, entry in _shipped()
-        if ident in FACTS.shown and "shown" not in entry
+        if ident in FACTS.shown and ("shown" in entry) != bool(FACTS.shown[ident])
     ]
     assert wrong == []
+
+
+def test_the_carried_cards_are_the_shipped_ones() -> None:
+    shipped: dict[str, set[bool]] = {}
+    for _, versioned, entry in _shipped():
+        ident = re.sub(r"__v\d+$", "", versioned)
+        shipped.setdefault(ident, set()).add(entry.get("shown") == "card")
+    assert {ident for ident, on in shipped.items() if on == {True}} == set(FACTS.cards)
 
 
 def test_every_carried_label_is_the_shipped_one() -> None:
@@ -75,3 +84,73 @@ def test_every_carried_unit_is_shipped_and_no_excluded_setting_is() -> None:
         )
     ]
     assert wrong == []
+
+
+def _rule(rule: str, *kinds: str) -> Iterator[tuple[str, dict[str, Any], Any]]:
+    """Every shipped setting of one of ``kinds`` that a carried rule names: where, the
+    setting and the rule's value."""
+    for code, versioned, entry in _shipped():
+        ident = re.sub(r"__v\d+$", "", versioned)
+        if ident in FACTS.rules[rule] and entry["kind"] in kinds:
+            yield f"{code} {versioned}", entry, FACTS.rules[rule][ident]
+
+
+def test_every_carried_screen_switch_is_a_shipped_switch() -> None:
+    found = list(_rule("switch_writes", "bool", "other"))
+    assert found
+    assert [where for where, entry, _ in found if entry["kind"] != "bool"] == []
+
+
+def test_no_shipped_setting_offers_a_held_member() -> None:
+    found = list(_rule("held_members", "flags"))
+    assert found
+    assert [where for where, entry, held in found if set(held) & set(entry["flags"])] == []
+
+
+def test_every_carried_read_only_setting_is_a_shipped_status() -> None:
+    found = list(_rule("read_only", "bool", "enum", "other", "range", "string"))
+    assert found
+    assert [where for where, entry, _ in found if entry["note"] != join.STATUS_NOTE] == []
+
+
+def test_every_carried_empty_read_is_the_shipped_one() -> None:
+    found = list(_rule("read_empty", "enum"))
+    assert found
+    assert [w for w, entry, rule in found if entry["read"]["map"][""] != rule["value"]] == []
+
+
+def test_every_carried_warning_is_the_shipped_note() -> None:
+    found = [row for row in _rule("advanced", "enum", "string") if row[1]["kind"] == row[2]["kind"]]
+    assert found
+    assert [w for w, entry, rule in found if entry["note"] != rule["note"]] == []
+
+
+def test_every_carried_choice_is_the_shipped_one() -> None:
+    found = [row for row in _rule("domains", "enum") if "settings_ui" not in row[2]]
+    assert {re.sub(r"^\S+ ", "", where) for where, _, _ in found} >= {
+        "time_format_set",
+        "hb_connect_storage_type",
+        "device_recording_type",
+    }
+    assert [where for where, entry, rule in found if entry["labels"] != rule["labels"]] == []
+
+
+def test_every_carried_object_write_is_a_shipped_object() -> None:
+    assert [w for w, entry, _ in _rule("object_writes", "other") if entry["access"] == "rw"] == []
+    shipped = {where.split()[1] for where, _, _ in _rule("object_writes", "object")}
+    assert shipped == set(FACTS.rules["object_writes"])
+
+
+def test_every_carried_screen_value_is_the_one_we_write() -> None:
+    found: set[str] = set()
+    wrong = []
+    for where, entry, rule in _rule("screen_values", "enum"):
+        if entry["access"] != "rw":
+            continue
+        for public, sent in rule["values"].items():
+            if public in map(str, entry["values"]):
+                found.add(where.split()[1])
+                read = {str(value): raw for raw, value in entry["read"]["map"].items() if raw}
+                wrong += [] if read[public] == str(sent) else [(where, public, read[public])]
+    assert wrong == []
+    assert found == {"device_continuous_recording_time", "timer_for_lights"}

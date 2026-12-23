@@ -129,6 +129,12 @@ def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
         ("request_cases", "1215", {"sent": "true", "msgType": None, "reader": "string"}),
         ("request_cases", "1215", "string"),
         ("screen_senders", "1408", [{"sent": "true"}]),
+        ("switch_writes", "notification_alarm_delay_value", {"on": 1, "off": 0}),
+        ("held_members", "switching_notification", []),
+        ("held_members", "switching_notification", "7"),
+        ("read_only", "hb_keypad_is_password_set", {}),
+        ("read_empty", "working_mode_value", {"source": "the screen shows Standard"}),
+        ("advanced", "working_mode_value", {"kind": "enum"}),
     ],
 )
 def test_a_fact_with_a_value_of_another_shape_is_refused(

@@ -169,10 +169,11 @@ def shown(
     others: Mapping[str, list[str]],
 ) -> dict[str, Any]:
     """The settings the app shows: on its ``pages`` (``others``: carried, for the ones whose
-    page we can't read), and on its device ``cards``, most of whose code we can't read
+    page we can't read; empty for one no page shows), and on its device ``cards``, most of whose code we can't read
     (carried)."""
     where = {ident: list(places) for ident, places in others.items()}
     for page, idents in sorted(found.items()):
         for ident in sorted(idents):
-            where.setdefault(ident, []).append(page)
-    return {"pages": where, "cards": dict(cards)}
+            if others.get(ident) != []:
+                where.setdefault(ident, []).append(page)
+    return {"pages": {i: places for i, places in where.items() if places}, "cards": dict(cards)}

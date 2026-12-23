@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ROOT / "scripts" / "data" / "carried_facts.json"
 
 # Title-file rules of the generator (``gen_models_join``) -> the text each needs.
-_RULES = {
+_RULES: dict[str, str | None] = {
     "variants": "primary",
     "structured": "source",
     "units": "unit",
@@ -32,6 +32,11 @@ _RULES = {
     "screen_values": "source",
     "domains": "source",
     "object_writes": "source",
+    "switch_writes": "type",
+    "read_only": "source",
+    "read_empty": "source",
+    "advanced": "note",
+    "held_members": None,  # a list of the members
 }
 _SECTIONS = (
     "value_fields",
@@ -147,14 +152,19 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
         fits = _model(value)
     elif section == "titles":
         fits = _title(value)
+    elif section == "held_members":
+        fits = _texts(value)
     elif section in _RULES:
         fits = isinstance(value, dict) and _text(value.get(_RULES[section]))
+        fits = fits and (section != "read_empty" or "value" in value)
     elif section == "pages":
         fits = value is None or _text(value)
     elif section == "labels":
         fits = _labels(value)
-    elif section in ("cards", "shown"):
-        fits = isinstance(value, list) and value != [] and all(map(_text, value))
+    elif section == "cards":
+        fits = _texts(value)
+    elif section == "shown":
+        fits = value == [] or _texts(value)
     else:
         fits = True
     return None if fits else f"no value for this section: {value!r}"
@@ -167,6 +177,10 @@ def _sends(case: Any) -> bool:
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and value.strip() != ""
+
+
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and value != [] and all(map(_text, value))
 
 
 def _title(value: Any) -> bool:
@@ -200,7 +214,7 @@ def _gate(value: Any) -> bool:
         and isinstance(value["shows"], list)
         and value["shows"] != []
         and all(map(_text, value["shows"]))
-        and _text(value["page"])
+        and (value["page"] is None or _text(value["page"]))
     )
 
 

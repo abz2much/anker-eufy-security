@@ -137,9 +137,9 @@ def test_the_generator_takes_every_carried_rule() -> None:
     doc = carried.titles_doc(FACTS, _english())
     assert join.switches("T8420", doc) == {"camera_on_off": {True: "1", False: "0"}}
     assert join.screen_values("T8420", doc)["timer_for_lights"]["4"] == 900
-    assert set(join.object_writes("T8420", doc)) == {
-        "ambient_light_schedule_config",
-        "ambient_light_schedule_sunset_to_sunrise",
+    assert set(join.object_writes("T8420", doc)) == set(FACTS.rules["object_writes"])
+    assert join.screen_switches("T8010", doc) == {
+        "notification_alarm_delay_value": {True: 1, False: 0}
     }
     td = {
         "properties": [{"identifier": "hb_connect_nas_storage_type", "data_type": {"type": "int"}}]
@@ -156,6 +156,28 @@ def test_the_generator_takes_every_carried_rule() -> None:
     join._excluded("T8420", settings, doc, {})
     join._units("T8420", settings, doc, {}, rn=False)
     assert settings == {"video_clip_length": {"kind": "range", "unit": "s"}}
+
+
+def test_the_generator_applies_the_carried_homebase_rules() -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    settings: dict[str, dict[str, Any]] = {
+        "working_mode_value": {"kind": "enum", "values": [0, 1], "read": {"map": {"": 1}}},
+        "hb_keypad_is_password_set": {"kind": "bool", "access": "rw", "write": {"cmd": 1}},
+        "switching_notification": {"kind": "flags", "flags": {"0": 64, "7": 512}},
+    }
+    join._read_empty("T8010", settings, doc, {})
+    join._advanced(settings, doc, {})
+    join._read_only(settings, doc, {})
+    join.hold_members("T8010", settings, doc, {})
+    mode = settings["working_mode_value"]
+    assert (mode["read"]["map"][""], mode["advanced"]) == (0, True)
+    assert "Wi-Fi range" in mode["note"]
+    assert settings["hb_keypad_is_password_set"] == {
+        "kind": "bool",
+        "access": "ro",
+        "note": join.STATUS_NOTE,
+    }
+    assert settings["switching_notification"]["flags"] == {"0": 64}
 
 
 def test_the_carried_variants_hold_on_every_shipped_model() -> None:
