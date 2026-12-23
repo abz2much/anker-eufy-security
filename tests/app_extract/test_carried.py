@@ -1,0 +1,121 @@
+"""The app facts we carry agree with what the library ships."""
+
+from __future__ import annotations
+
+import dataclasses
+import importlib
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from anker_eufy_security.devices import _lock_routes_data as lock_data
+from anker_eufy_security.devices import _station_config_data as station_data
+from anker_eufy_security.p2p import messages
+from tests.devices import routing_input
+
+from .fakes import FACTS_FILE, edited
+
+carried: Any = importlib.import_module("app_extract.carried")
+routing: Any = importlib.import_module("gen_models_routing")
+ExtractError: Any = importlib.import_module("app_extract").ExtractError
+
+MODELS = Path(__file__).resolve().parents[2] / "src/anker_eufy_security/devices/data/models"
+NATIVE = {"T8420", "T8420X", "T8422", "T8423", "T8424", "T90E0"}
+"""The models whose shipped writes include a native settings screen's."""
+CALLER = messages.JSON_TEXT_CALLER_CHANNEL_CMDS
+LISTS = json.dumps({key: [] for key in json.loads(FACTS_FILE.read_text(encoding="utf-8"))})
+"""A facts file whose sections are lists."""
+FACTS = carried.load(FACTS_FILE, "6.1.40")
+
+
+def shipped_templates() -> Iterator[tuple[str, str, Any]]:
+    """Every write template of our model files: model, setting kind, template."""
+    for path in sorted(MODELS.glob("*.json")):
+        for setting in json.loads(path.read_text(encoding="utf-8")).get("settings", {}).values():
+            contexts = [c["entry"] for c in setting.get("contexts", ())]
+            for entry in (setting, *contexts):
+                kind = entry.get("kind", setting["kind"])
+                for template in (entry.get("write"), *(entry.get("write_table") or {}).values()):
+                    if template is not None:
+                        yield path.stem, kind, template
+
+
+def test_the_facts_give_back_every_write_we_ship() -> None:
+    doc = carried.routing_doc(FACTS, routing_input.FORMS | {"wrap_1700": {1700}}, CALLER)
+    routes = routing.parse(doc)
+    assert routing.drift(routes) == []
+    count = 0
+    for code, kind, template in shipped_templates():
+        native = code in NATIVE
+        found = routing.route(template, routes, native_screens=native, kind=kind)
+        assert found.template == template, code
+        count += 1
+    assert count > 4000
+
+
+def test_the_carried_values_are_the_ones_we_ship() -> None:
+    config = FACTS.remote_config
+    assert config["template_version"] == station_data.REMOTE_CONFIG_TEMPLATE
+    assert (
+        config["entries"]["hb3_support_cross_tracking"]
+        == (station_data.MIN_FIRMWARE["T8030"]["cross_camera"])
+    )
+    hkdf = lock_data.LOCK_ROUTES["T8502"][0][4]
+    assert hkdf == (
+        config["entries"]["esl_support_hkdf_8502_version"],
+        config["entries"]["esl_support_hkdf_8502_wifi_version"],
+    )
+
+
+def test_a_command_without_a_general_fact_is_unproven() -> None:
+    doc = carried.routing_doc(FACTS, routing_input.FORMS, CALLER)
+    assert {1402, 1404, 1408}.issubset(doc["unproven"])
+    assert not {1215, 1224, 1271, 1350}.intersection(doc["unproven"])
+
+
+@pytest.mark.parametrize(
+    ("edit", "cause"),
+    [
+        (lambda e: e.pop("source"), "1215"),
+        (lambda e: e.update(source="docs/no-such-file.md"), "no-such-file"),
+        (lambda e: e.update(app_version="6.0.0"), "6.0.0"),
+    ],
+)
+def test_a_fact_that_is_not_confirmed_is_refused(tmp_path: Path, edit: Any, cause: str) -> None:
+    with pytest.raises(ExtractError, match=cause):
+        carried.load(edited(tmp_path, ("request_cases", "1215", edit)), "6.1.40")
+
+
+def test_every_unconfirmed_fact_is_listed(tmp_path: Path) -> None:
+    facts = edited(
+        tmp_path,
+        ("request_cases", "1215", lambda e: e.pop("source")),
+        ("screen_senders", "1408", lambda e: e.update(app_version="6.0.0")),
+    )
+    with pytest.raises(ExtractError) as err:
+        carried.load(facts, "6.1.40")
+    assert "1215" in str(err.value)
+    assert "1408" in str(err.value)
+
+
+@pytest.mark.parametrize("text", ["{", "[]", "{}", LISTS])
+def test_a_facts_file_of_another_shape_is_refused(tmp_path: Path, text: str) -> None:
+    path = tmp_path / "facts.json"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ExtractError, match=r"facts\.json"):
+        carried.load(path, "6.1.40")
+
+
+@pytest.mark.parametrize("cmd", [1350, 1700])
+def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
+    cases = {key: case for key, case in FACTS.cases.items() if key != str(cmd)}
+    forms = routing_input.FORMS | {"wrap_1700": {1700}}
+    doc = carried.routing_doc(dataclasses.replace(FACTS, cases=cases), forms, CALLER)
+    assert cmd in doc["unproven"]
+    with pytest.raises(routing.GeneratorError, match=str(cmd)):
+        routing.route(
+            {"cmd": cmd, "subCmd": 6012, "params": {}}, routing.parse(doc), native_screens=False
+        )

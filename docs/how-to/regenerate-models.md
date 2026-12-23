@@ -312,6 +312,20 @@ file. `gen_models.py` refuses to run (exit 2) when the file's frame-form sets or
 fields differ from the library's (`p2p.messages`), so a release that moves a command
 fails loudly: move the library's table to match (with its tests) and regenerate.
 
+`scripts/extract_app.py` is this repository's own extractor. It reads the APKs of one app
+build in `.work/apk` (base and splits) and writes `app_routing.json`, `firebase_rc_EE.json`
+and the app's `hb_capability_config.json`, `device_configuration.json` and
+`time_zone_local.json` to `.work/tools/data`. It reads the frame forms from the app's native
+library. The app's request builder and native screens are packed and can't be read, so what
+the generators need from them, and the Remote Config values, are carried in
+`scripts/data/carried_facts.json`, each with the file here it comes from and the app version
+it was confirmed for. In that input, `"sent": true` in place of a `msgType` means the app is
+known to send the command but its request type isn't known, and `unproven` lists the
+commands in a frame form the library sends that have no request case. A setting that writes an `unproven`
+command, unless one of the model's native screens sends it, stops the generator with the
+setting and the command named, until a fact is added. For a new app version, confirm every carried fact and update its
+`app_version`. On any error the script lists every cause, exits 2 and writes nothing.
+
 ## The answer store
 
 Nearly all of a run's time is the handler answering the generator's requests. A driver

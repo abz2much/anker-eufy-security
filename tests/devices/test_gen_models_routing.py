@@ -237,3 +237,45 @@ def test_apply_on_a_model_the_rn_bundle_draws_sends_no_screen_form() -> None:
     assert settings["screen"]["access"] == "ro"
     assert settings["screen_table"]["access"] == "ro"
     assert counts == {f"ro:{routing.NOT_SENT_NOTE}": 6}
+
+
+def _with(**top: Any) -> Any:
+    return routing.parse(_doc() | top)
+
+
+def test_a_command_known_only_to_be_sent_is_sent() -> None:
+    doc = _doc()
+    doc["executor"]["cases"]["1215"] = {"sent": True, "reader": "string"}
+    template = {"cmd": 1215, "params": {"value": "$v"}}
+    routes = routing.parse(doc)
+    assert routing.route(template, routes, native_screens=False).template == template
+    assert routing.drift(routes) == []
+
+
+def test_a_native_screen_known_only_to_send_is_sent_there_alone() -> None:
+    doc = _doc()
+    doc["screens"]["senders"]["1408"] = [{"sent": True}]
+    template = {"cmd": 1408, "params": {"on": "$v"}}
+    routes = routing.parse(doc)
+    assert routing.route(template, routes, native_screens=True).template == template
+    assert routing.route(template, routes, native_screens=False).template is None
+
+
+def test_an_unproven_command_stops_the_model() -> None:
+    template = {"cmd": 1412, "params": {"value": "$v"}}
+    with pytest.raises(routing.GeneratorError, match="1412"):
+        routing.route(template, _with(unproven=[1412]), native_screens=False)
+    assert routing.route(template, _with(), native_screens=False).template is None
+
+
+def test_an_unproven_command_names_its_setting() -> None:
+    settings = {"light": {"access": "rw", "kind": "range", "write": {"cmd": 1412, "params": {}}}}
+    with pytest.raises(routing.GeneratorError, match="light: command 1412"):
+        routing.apply(settings, _with(unproven=[1412]), native_screens=False, counts={})
+
+
+def test_a_case_with_neither_a_request_type_nor_sent_is_malformed() -> None:
+    doc = _doc()
+    doc["executor"]["cases"]["1215"] = {"reader": "string"}
+    with pytest.raises(routing.GeneratorError, match="malformed"):
+        routing.parse(doc)
