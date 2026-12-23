@@ -114,7 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         lines += found
         changed = changed_at_eufy(old, new)
         groups["changed at eufy" if changed else "unchanged"].append(
-            [line for line in found if " source." not in line] if changed else found
+            [line for line in found if " source." not in line]
         )
     if args.summary:
         print(*(_summary(title, models) for title, models in groups.items()), sep="\n")

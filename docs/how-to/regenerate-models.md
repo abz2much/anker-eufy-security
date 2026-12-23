@@ -353,7 +353,12 @@ the same feature that the screen requires. Positions come from the thing descrip
 A setting title must be in the app's English texts, or be marked `"in_bundle": false`. A
 model without a `models` fact is refused. Every fact's value comes from a file in this
 repository, and `tests/app_extract/test_all_models.py` compares the facts with all bundled
-models: when a bundled file changes on purpose, change the fact with it.
+models: when a bundled file changes on purpose, change the fact with it. It can't check the
+objects of `object_writes`; a regeneration does.
+
+A carried option title wins over the thing description's. When eufy gives a model a choice
+its bundled file doesn't have, check the title in that model's `labels` line, and give the
+model its own title if the common one is wrong.
 
 **Don't ship files generated from these inputs yet**: check the writes on a real device first.
 

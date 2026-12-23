@@ -113,3 +113,16 @@ def test_the_summary_keeps_models_changed_at_eufy_apart(
         "changed at eufy: 0 of 1 model matches; kind 1\n"
         "new: 1\n"
     )
+
+
+def test_a_new_app_version_alone_is_a_match_in_the_summary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for folder, version in (("old", "6.1.40"), ("new", "6.2.0")):
+        model = _model(a={"kind": "bool"})
+        model["source"]["app_version"] = version
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "T8170.json").write_text(json.dumps(model), encoding="utf-8")
+    args = [str(tmp_path / "new"), "--old", str(tmp_path / "old"), "--summary"]
+    assert compare_models.main(args) == 1
+    assert "unchanged: 1 of 1 model matches\n" in capsys.readouterr().out

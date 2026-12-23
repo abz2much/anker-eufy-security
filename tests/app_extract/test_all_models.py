@@ -63,9 +63,9 @@ def test_every_carried_label_is_the_shipped_one() -> None:
             continue
         titles = fact["titles"] | fact["models"].get(code, {})
         wrong += [
-            (code, ident, value, title, titles[value])
+            (code, ident, value, title, titles.get(value))
             for value, title in entry["labels"].items()
-            if value in titles and titles[value] != title
+            if titles.get(value) != title
         ]
     assert wrong == []
 
@@ -123,9 +123,10 @@ def test_every_carried_choice_is_in_the_shipped_order() -> None:
 
 
 def test_every_carried_default_is_the_shipped_one() -> None:
-    found = [row for row in _rule("defaults", "enum") if row[0].split()[0] in row[2]["models"]]
-    assert found
-    assert [w for w, entry, rule in found if entry["default"] != rule["value"]] == []
+    for name, rule in FACTS.rules["defaults"].items():
+        shipped = {code for code, ident, e in _shipped() if ident == name and "default" in e}
+        assert shipped == set(rule["models"])
+        assert {e["default"] for _, ident, e in _shipped() if ident == name} == {rule["value"]}
 
 
 def test_every_carried_screen_switch_is_a_shipped_switch() -> None:
@@ -173,10 +174,29 @@ def test_every_carried_choice_is_the_shipped_one() -> None:
         assert rule["labels"] in [entry["labels"] for _, entry, row in found if id(row) == key]
 
 
-def test_every_carried_object_write_is_a_shipped_object() -> None:
-    assert [w for w, entry, _ in _rule("object_writes", "other") if entry["access"] == "rw"] == []
-    shipped = {where.split()[1] for where, _, _ in _rule("object_writes", "object")}
+def test_the_carried_object_writes_are_the_shipped_objects() -> None:
+    shipped = {ident for _, ident, entry in _shipped() if entry["kind"] == "object"}
     assert shipped == set(FACTS.rules["object_writes"])
+
+
+def test_every_carried_structured_setting_is_shipped_as_one() -> None:
+    kinds = ("object", "string", "other")
+    found = list(_rule("structured", *kinds, "bool", "enum", "range", "flags"))
+    assert {where.split()[1] for where, _, _ in found} == set(FACTS.rules["structured"])
+    assert [where for where, entry, _ in found if not entry.get("structured")] == []
+
+
+def test_every_carried_object_of_a_screen_is_the_one_we_write() -> None:
+    # The choice itself is the one member the shipped template leaves open.
+    seen = set()
+    for where, entry, rule in _rule("screen_values", "enum"):
+        for public, sent in rule["values"].items():
+            if isinstance(sent, dict) and entry["access"] == "rw":
+                params = entry["write"]["params"]
+                want = {key: int(public) if params[key] == "$v" else params[key] for key in sent}
+                assert sent == want, where
+                seen.add(where.split()[1])
+    assert seen == {"detection_radar_mode", "watch_view_mode"}
 
 
 def test_every_carried_screen_value_is_the_one_we_write() -> None:

@@ -221,3 +221,14 @@ def test_a_model_whose_screens_are_unproven_gets_no_titles() -> None:
     doc = carried.titles_doc(facts, _english())
     assert "T0001" not in doc["models"]
     assert layout.tree({}, {}, ui="unproven", gates=[])["settings_ui"] == "native"
+
+
+def test_the_t8200_shows_the_resolution_titles_of_the_t8202() -> None:
+    # eufy now gives it the T8202's three choices; the common titles name other sizes.
+    doc = carried.labels_doc(FACTS, ["T8200", "T8202"])
+    rows = {
+        code: {row["ui"]: row["app"] for row in doc[code]["record_resolution"]}
+        for code in ("T8200", "T8202")
+    }
+    assert rows["T8200"] == rows["T8202"]
+    assert rows["T8200"]["2"] == "Full HD(1600*1200)"
