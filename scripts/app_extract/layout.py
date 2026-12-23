@@ -74,6 +74,24 @@ def pages(modules: Mapping[str, bundle.Module]) -> dict[str, frozenset[str]]:
     return found
 
 
+def placed(
+    found: Mapping[str, frozenset[str]], pages: Mapping[str, str | None]
+) -> dict[str, frozenset[str]]:
+    """The pages in ``found``, each setting of ``pages`` only on the page it names (None: on
+    none)."""
+    causes = [
+        f"carried page of {ident}: the app has no page {page}"
+        for ident, page in pages.items()
+        if page is not None and page not in found
+    ]
+    if causes:
+        raise ExtractError(*causes)
+    return {
+        page: (idents - pages.keys()) | {ident for ident, at in pages.items() if at == page}
+        for page, idents in found.items()
+    }
+
+
 def _is_model_of(name: str, screen: str) -> bool:
     """Whether ``name`` is a view model (the app also spells it "modal") of the feature,
     the source folder, that ``screen`` belongs to."""
@@ -109,8 +127,8 @@ def positions(td: Mapping[str, Any]) -> dict[str, dict[str, list[str]]]:
 def tree(
     found: Mapping[str, frozenset[str]], td: Mapping[str, Any], *, ui: str, gates: list[Any]
 ) -> dict[str, Any]:
-    """One model's settings tree, as ``gen_models_join`` reads it. ``ui`` is ``rn`` or
-    ``native``; ``gates`` are the settings the app shows for one value of another, which the
+    """One model's settings tree, as ``gen_models_join`` reads it. ``ui`` is ``rn``,
+    ``native`` or ``unproven``, which the generator takes as native; ``gates`` are the settings the app shows for one value of another, which the
     generator wants as the text the thing description gives that value."""
     gated = {ident for gate in gates for ident in gate["when"]}
     properties = {
@@ -132,7 +150,7 @@ def tree(
         return found[0]
 
     return {
-        "settings_ui": ui,
+        "settings_ui": "rn" if ui == "rn" else "native",
         "pages": {
             "app": [{"route": page, "props": sorted(ids)} for page, ids in sorted(found.items())]
         },
@@ -145,11 +163,17 @@ def tree(
     }
 
 
-def shown(found: Mapping[str, frozenset[str]], cards: Mapping[str, Any]) -> dict[str, Any]:
-    """The settings the app shows: on its ``pages``, and on its device ``cards``, most of
-    whose code we can't read (carried)."""
-    where: dict[str, list[str]] = {}
+def shown(
+    found: Mapping[str, frozenset[str]],
+    cards: Mapping[str, list[str]],
+    others: Mapping[str, list[str]],
+) -> dict[str, Any]:
+    """The settings the app shows: on its ``pages`` (``others``: carried, for the ones whose
+    page we can't read; empty for one no page shows), and on its device ``cards``, most of whose code we can't read
+    (carried)."""
+    where = {ident: list(places) for ident, places in others.items()}
     for page, idents in sorted(found.items()):
         for ident in sorted(idents):
-            where.setdefault(ident, []).append(page)
-    return {"pages": where, "cards": dict(cards)}
+            if others.get(ident) != []:
+                where.setdefault(ident, []).append(page)
+    return {"pages": {i: places for i, places in where.items() if places}, "cards": dict(cards)}

@@ -66,3 +66,63 @@ def test_a_folder_without_model_files_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as err:
         compare_models.main([str(tmp_path)])
     assert err.value.code == 2
+
+
+def _folders(tmp_path: Path, **models: tuple[Any, Any]) -> list[str]:
+    """``new --old old`` of two folders with one file per model: (shipped, regenerated)."""
+    for at, name in enumerate(("old", "new")):
+        (tmp_path / name).mkdir()
+        for code, pair in models.items():
+            if pair[at] is not None:
+                (tmp_path / name / f"{code}.json").write_text(json.dumps(pair[at]), "utf-8")
+    return [str(tmp_path / "new"), "--old", str(tmp_path / "old")]
+
+
+def test_a_model_we_do_not_ship_is_new(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert compare_models.main(_folders(tmp_path, T0001=(None, _model()))) == 1
+    assert capsys.readouterr().out == "T0001: new model\n1 difference in 1 model\n"
+
+
+@pytest.mark.parametrize("text", ["{", "[]", "{}", '{"settings": []}'])
+def test_a_file_that_is_no_model_is_an_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
+) -> None:
+    args = _folders(tmp_path, T0001=(_model(), _model()))
+    (tmp_path / "new" / "T0001.json").write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit) as err:
+        compare_models.main(args)
+    assert err.value.code == 2
+    assert "T0001.json" in capsys.readouterr().err
+
+
+def test_the_summary_keeps_models_changed_at_eufy_apart(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    changed = _model(a={"kind": "enum"})
+    changed["source"] |= {"td_version": "2"}
+    args = _folders(
+        tmp_path,
+        T0001=(_model(a={"page": "X"}, b={"page": "X"}), _model(a={}, b={"page": "Y"}, c={})),
+        T0002=(_model(), _model()),
+        T0003=(_model(a={"kind": "bool"}), changed),
+        T0004=(None, _model()),
+    )
+    assert compare_models.main([*args, "--summary"]) == 1
+    assert capsys.readouterr().out == (
+        "unchanged: 1 of 2 models match; page 2, setting 1\n"
+        "changed at eufy: 0 of 1 model matches; kind 1\n"
+        "new: 1\n"
+    )
+
+
+def test_a_new_app_version_alone_is_a_match_in_the_summary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for folder, version in (("old", "6.1.40"), ("new", "6.2.0")):
+        model = _model(a={"kind": "bool"})
+        model["source"]["app_version"] = version
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "T8170.json").write_text(json.dumps(model), encoding="utf-8")
+    args = [str(tmp_path / "new"), "--old", str(tmp_path / "old"), "--summary"]
+    assert compare_models.main(args) == 1
+    assert "unchanged: 1 of 1 model matches\n" in capsys.readouterr().out

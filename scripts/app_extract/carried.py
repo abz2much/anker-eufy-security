@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ROOT / "scripts" / "data" / "carried_facts.json"
 
 # Title-file rules of the generator (``gen_models_join``) -> the text each needs.
-_RULES = {
+_RULES: dict[str, str | None] = {
     "variants": "primary",
     "structured": "source",
     "units": "unit",
@@ -32,6 +32,17 @@ _RULES = {
     "screen_values": "source",
     "domains": "source",
     "object_writes": "source",
+    "switch_writes": "type",
+    "bool_switches": "source",
+    "read_only": "source",
+    "read_empty": "source",
+    "defaults": "source",
+    "advanced": "note",
+    "meanings": "source",
+    "flag_meanings": "source",
+    "radar_zones": "source",
+    "param_values": "source",
+    "held_members": None,  # a list of the members
 }
 _SECTIONS = (
     "value_fields",
@@ -42,6 +53,9 @@ _SECTIONS = (
     "models",
     "titles",
     "cards",
+    "pages",
+    "shown",
+    "labels",
     *_RULES,
 )
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
@@ -66,6 +80,9 @@ class Carried:
     models: dict[str, Any]
     titles: dict[str, Any]
     cards: dict[str, Any]
+    pages: dict[str, str | None]
+    shown: dict[str, list[str]]
+    labels: dict[str, dict[str, Any]]
     rules: dict[str, dict[str, Any]]
 
 
@@ -110,6 +127,9 @@ def load(path: Path, version: str) -> Carried:
         values["models"],
         values["titles"],
         values["cards"],
+        values["pages"],
+        values["shown"],
+        values["labels"],
         {rule: values[rule] for rule in _RULES},
     )
 
@@ -131,17 +151,27 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
     if section == "remote_config":
         fits = type(value) is int if key == "template_version" else isinstance(value, str)
     elif section == "request_cases":
-        fits = _sends(value)
+        fits = _sends(value) or value == {"sent": False}
     elif section == "screen_senders":
         fits = isinstance(value, list) and all(map(_sends, value))
     elif section == "models":
         fits = _model(value)
     elif section == "titles":
         fits = _title(value)
+    elif section == "held_members":
+        fits = _texts(value)
     elif section in _RULES:
         fits = isinstance(value, dict) and _text(value.get(_RULES[section]))
+        fits = fits and (section not in ("read_empty", "defaults") or "value" in value)
+        fits = fits and (section != "defaults" or _texts(value.get("models")))
+    elif section == "pages":
+        fits = value is None or _text(value)
+    elif section == "labels":
+        fits = _labels(value)
     elif section == "cards":
-        fits = isinstance(value, list) and value != [] and all(map(_text, value))
+        fits = _texts(value)
+    elif section == "shown":
+        fits = value == [] or _texts(value)
     else:
         fits = True
     return None if fits else f"no value for this section: {value!r}"
@@ -156,11 +186,29 @@ def _text(value: Any) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and value != [] and all(map(_text, value))
+
+
 def _title(value: Any) -> bool:
     return (
         isinstance(value, dict)
         and _text(value.get("title"))
         and isinstance(value.get("in_bundle", True), bool)
+    )
+
+
+def _labels(value: Any) -> bool:
+    """Whether a fact gives option titles (value -> title): of every model, and of single
+    ones."""
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"titles", "models"}
+        and isinstance(value["models"], dict)
+        and all(
+            isinstance(titles, dict) and all(map(_text, titles.values()))
+            for titles in (value["titles"], *value["models"].values())
+        )
     )
 
 
@@ -182,7 +230,7 @@ def _model(value: Any) -> bool:
     return (
         isinstance(value, dict)
         and value.keys() == {"ui", "gates", "titles"}
-        and value["ui"] in ("rn", "native")
+        and value["ui"] in ("rn", "native", "unproven")
         and isinstance(value["gates"], list)
         and all(map(_gate, value["gates"]))
         and isinstance(value["titles"], dict)
@@ -220,13 +268,28 @@ def titles_doc(facts: Carried, english: Collection[str]) -> dict[str, Any]:
     return doc
 
 
+def labels_doc(facts: Carried, codes: Collection[str]) -> dict[str, Any]:
+    """The option-title input (``gen_models_join``) of the models ``codes``. An option
+    without a carried title gets the thing description's."""
+    return {
+        code: {
+            ident: [
+                {"ui": value, "app": title}
+                for value, title in (fact["titles"] | fact["models"].get(code, {})).items()
+            ]
+            for ident, fact in facts.labels.items()
+        }
+        for code in codes
+    }
+
+
 def routing_doc(
     facts: Carried, forms: Mapping[str, Collection[int]], caller_channel: Collection[int]
 ) -> dict[str, Any]:
     """The routing input (``gen_models_routing``) of the app's frame forms and the facts.
 
     ``unproven`` lists the commands that have a frame form the library sends and no request
-    case: nothing shows whether the app sends them.
+    case: nothing shows whether the app sends them. A case ``"sent": false`` says it does not.
     """
     native: dict[str, dict[str, Any]] = {n: {"cmds": sorted(ids)} for n, ids in forms.items()}
     native["json_text"]["caller_channel_cmds"] = sorted(caller_channel)
@@ -243,7 +306,7 @@ def routing_doc(
     }
     return {
         "native": {"forms": native},
-        "executor": {"cases": cases},
+        "executor": {"cases": {c: case for c, case in cases.items() if case != {"sent": False}}},
         "screens": {"senders": facts.senders, "forms": facts.screen_forms},
         "unproven": sorted(unproven),
     }

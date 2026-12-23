@@ -117,6 +117,9 @@ def identifiers(modules: Mapping[str, Module]) -> dict[str, str]:
 
 def english(modules: Mapping[str, Module]) -> frozenset[str]:
     """Every text of the app's English language table."""
-    return frozenset(
-        json.loads(f'"{text}"') for text in re.findall(rf"[:=] {_TEXT}", modules[ENGLISH].body)
-    )
+    try:
+        return frozenset(
+            json.loads(f'"{text}"') for text in re.findall(rf"[:=] {_TEXT}", modules[ENGLISH].body)
+        )
+    except ValueError as err:
+        raise ExtractError(f"settings bundle: a text of {ENGLISH} is not readable ({err})") from err

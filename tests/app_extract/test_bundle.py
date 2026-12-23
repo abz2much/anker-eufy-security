@@ -127,3 +127,9 @@ def test_the_checked_program_runs_not_one_of_that_name_on_the_path(
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ExtractError, match="the checked one"):
         bundle.read(_app(tmp_path / "apk"), Path(tool.name), tmp_path / "work")
+
+
+def test_an_english_text_that_can_not_be_decoded_is_refused() -> None:
+    text = fake_bundle(english={"a": "It is"}).replace("It is", r"It\x27s")
+    with pytest.raises(ExtractError, match=re.escape(bundle.ENGLISH)):
+        bundle.english(bundle.parse(text))

@@ -72,7 +72,7 @@ def test_the_carried_values_are_the_ones_we_ship() -> None:
 
 def test_a_command_without_a_general_fact_is_unproven() -> None:
     doc = carried.routing_doc(FACTS, routing_input.FORMS, CALLER)
-    assert {1402, 1404, 1408}.issubset(doc["unproven"])
+    assert {1402, 1408}.issubset(doc["unproven"])
     assert not {1215, 1224, 1271, 1350}.intersection(doc["unproven"])
 
 
@@ -129,6 +129,13 @@ def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
         ("request_cases", "1215", {"sent": "true", "msgType": None, "reader": "string"}),
         ("request_cases", "1215", "string"),
         ("screen_senders", "1408", [{"sent": "true"}]),
+        ("switch_writes", "notification_alarm_delay_value", {"on": 1, "off": 0}),
+        ("held_members", "switching_notification", []),
+        ("held_members", "switching_notification", "7"),
+        ("read_only", "hb_keypad_is_password_set", {}),
+        ("defaults", "watch_view_mode", {"source": "the screen shows it", "value": 12}),
+        ("read_empty", "working_mode_value", {"source": "the screen shows Standard"}),
+        ("advanced", "working_mode_value", {"kind": "enum"}),
     ],
 )
 def test_a_fact_with_a_value_of_another_shape_is_refused(
@@ -146,3 +153,12 @@ def test_a_missing_remote_config_entry_is_refused(tmp_path: Path) -> None:
     path.write_text(json.dumps(facts), encoding="utf-8")
     with pytest.raises(ExtractError, match="hb3_support_cross_tracking"):
         carried.load(path, "6.1.40")
+
+
+def test_a_command_carried_as_not_sent_has_no_route_outside_a_native_screen() -> None:
+    doc = carried.routing_doc(FACTS, routing_input.FORMS | {"wrap_1700": {1700}}, CALLER)
+    assert 1404 not in doc["unproven"]
+    assert "1404" not in doc["executor"]["cases"]
+    template = {"cmd": 1404, "params": {"schedules": "$v"}}
+    routes = routing.parse(doc)
+    assert routing.route(template, routes, native_screens=False).template is None

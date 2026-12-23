@@ -43,6 +43,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--tool", type=Path, default=WORK / "bin" / "hermes-decomp" / "hermes-decomp"
     )
     args = parser.parse_args(argv)
+    if args.product_code and args.cache is None:
+        parser.error("--product-code needs --cache")
     screens = None
     if args.cache is not None:
         screens = write.Screens(args.cache, args.product_code, args.tool, WORK / "bundle")
@@ -61,6 +63,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"{len(routing['unproven'])} commands with a frame form but no fact that the app sends them"
     )
+    if "settings_trees.json" in outputs:
+        models = carried.load(args.facts, APP_VERSION).models
+        unknown = [
+            code
+            for code in json.loads(outputs["settings_trees.json"])
+            if models[code]["ui"] == "unproven"
+        ]
+        if unknown:
+            plural = "" if len(unknown) == 1 else "s"
+            print(f"screens not known for {len(unknown)} model{plural}: {', '.join(unknown)}")
     return 0
 
 
