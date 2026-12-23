@@ -11,7 +11,7 @@ import gen_models_routing
 
 from app_extract import ExtractError, apk, carried, frames
 
-_NO_FACTS = carried.Carried({}, {}, {}, {})
+_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {})
 
 
 def build(apks: Path, facts: Path, version: str) -> dict[str, bytes]:

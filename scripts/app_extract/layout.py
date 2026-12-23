@@ -99,25 +99,38 @@ def tree(
     found: Mapping[str, frozenset[str]], td: Mapping[str, Any], *, ui: str, gates: list[Any]
 ) -> dict[str, Any]:
     """One model's settings tree, as ``gen_models_join`` reads it. ``ui`` is ``rn`` or
-    ``native``; ``gates`` are the settings the app shows for one value of another."""
+    ``native``; ``gates`` are the settings the app shows for one value of another, which the
+    generator wants as the text the thing description gives that value."""
     gated = {ident for gate in gates for ident in gate["when"]}
+    properties = {
+        prop["identifier"]: {
+            "enum": [
+                [row.get("value"), None, row.get("desc")]
+                for row in specs_of(prop).get("eunmList") or []
+            ]
+        }
+        for prop in td.get("properties", [])
+        if prop.get("identifier") in gated
+    }
+
+    def text(ident: str, value: str) -> Any:
+        rows = properties.get(ident, {"enum": []})["enum"]
+        found = [desc for listed, _, desc in rows if str(listed) == value]
+        if len(found) != 1:
+            raise ExtractError(f"{td.get('product_code')}: gate on {ident}: no one value {value}")
+        return found[0]
+
     return {
         "settings_ui": ui,
         "pages": {
             "app": [{"route": page, "props": sorted(ids)} for page, ids in sorted(found.items())]
         },
         "positions": positions(td),
-        "gates": gates,
-        "properties": {
-            prop["identifier"]: {
-                "enum": [
-                    [row.get("value"), None, row.get("desc")]
-                    for row in specs_of(prop).get("eunmList") or []
-                ]
-            }
-            for prop in td.get("properties", [])
-            if prop.get("identifier") in gated
-        },
+        "gates": [
+            gate | {"when": {ident: text(ident, value) for ident, value in gate["when"].items()}}
+            for gate in gates
+        ],
+        "properties": properties,
     }
 
 
