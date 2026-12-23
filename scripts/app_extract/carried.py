@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import gen_app_models
 import gen_lock_routes
 import gen_models_routing
 
@@ -59,6 +60,7 @@ _SECTIONS = (
     "labels",
     "chimes",
     "locks",
+    "products",
     *_RULES,
 )
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
@@ -76,7 +78,8 @@ _HKDF_KEYS = {"main_key", "main", "wifi_key", "wifi"}
 @dataclass(frozen=True)
 class Carried:
     """The facts' values, by command id, Remote Config key, product code (``models``,
-    ``chimes``, ``locks``) or setting identifier; ``rules`` by rule, then identifier."""
+    ``chimes``, ``locks``,
+    ``products``) or setting identifier; ``rules`` by rule, then identifier."""
 
     cases: dict[str, Any]
     senders: dict[str, Any]
@@ -90,6 +93,7 @@ class Carried:
     labels: dict[str, dict[str, Any]]
     chimes: dict[str, dict[str, Any]]
     locks: dict[str, dict[str, Any]]
+    products: dict[str, dict[str, Any]]
     rules: dict[str, dict[str, Any]]
 
 
@@ -144,6 +148,7 @@ def load(path: Path, version: str) -> Carried:
         values["labels"],
         values["chimes"],
         values["locks"],
+        values["products"],
         {rule: values[rule] for rule in _RULES},
     )
 
@@ -195,6 +200,16 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
         )
     elif section == "locks":
         fits = _lock(key, value)
+    elif section == "products":
+        fits = (
+            gen_app_models.PREFIX.fullmatch(key) is not None
+            and isinstance(value, dict)
+            and value.keys() == {"constant", "device_type", "station", "no_view_mode"}
+            and (value["constant"] is None or _text(value["constant"]))
+            and (value["device_type"] is None or type(value["device_type"]) is int)
+            and isinstance(value["station"], bool)
+            and isinstance(value["no_view_mode"], bool)
+        )
     else:
         fits = True
     return None if fits else f"no value for this section: {value!r}"

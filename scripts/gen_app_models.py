@@ -1,38 +1,28 @@
-"""Generate ``src/anker_eufy_security/devices/app_models.py`` from the eufy app's product tables.
+"""Generate ``src/anker_eufy_security/devices/app_models.py``: every product the eufy app names.
 
-Four source files of the eufy Security app (the build ``scripts/data/app_version.json``
-names, or ``--app-version``) name the products:
-the device configuration (``device_configuration.json``: per product code its parent in
-a category tree, ``T8162`` → ``BatteryCamera`` → ``Camera`` → ``Base``), the model
-constants (one ``String`` constant per serial prefix, e.g. ``CAMERA2C = "T8113"``), the
-device-type map (``<map>.put(<type>, new String[]{<prefixes>})``, the type an int or a
-``TYPE_*`` name) and the device-type ints (the ``TYPE_*`` ints that map refers to by name).
-A fifth, the app's station check (the source of the one function that tells a station by
-its serial prefix), gives the prefixes the app addresses as a station; a sixth, the app's
-view-mode check (the source of the one function that tells, by serial prefix, a device
-whose live player adds no view mode to a live open), gives those prefixes.
+Two inputs, both written by ``scripts/extract_app.py``:
+the app's device configuration (``device_configuration.json``: per product code its parent in
+a category tree, ``T8162`` → ``BatteryCamera`` → ``Camera`` → ``Base``), and the product
+facts (``app_products.json``: per serial prefix the app's constant naming it, e.g.
+``CAMERA2C`` for ``T8113``, its cloud ``device_type``, whether the app addresses it as a
+station and whether its live player adds no view mode to a live open). The app's own code
+for those facts is packed, so they are carried in ``scripts/data/carried_facts.json``.
 
-The output lists, per five-character prefix any of them names: a constant naming it
-(the model constant, else the ``TYPE_*`` name of its device type), its device kind,
-the cloud ``device_type`` when the map gives one, and its product categories, nearest
-first. The kind is the app's product category (:data:`CATEGORY_KINDS`), as the app
-decides whether a product shows a camera card and opens a live view. A product the
-configuration files under no category takes the kind its constant's name reads as
-(:data:`KIND_RULES`); such a prefix whose constants read as different kinds is left out
-and reported. The station prefixes are every prefix the station check names, as a
-literal or as a model constant (:func:`check_prefixes`), and so are the view-mode
-check's. ``--check`` compares with the committed module.
+The output lists, per five-character prefix either names: the constant, its device kind,
+the cloud ``device_type``, and its product categories, nearest first. The kind is the
+app's product category (:data:`CATEGORY_KINDS`), as the app decides whether a product
+shows a camera card and opens a live view. A product the configuration files under no
+category takes the kind its constant's name reads as (:data:`KIND_RULES`). ``--check``
+compares with the committed module.
 
-Runs on a maintainer host (the app's code is not shipped):
+Runs on a maintainer host (the inputs are not shipped):
 
-    gen_app_models.py --device-config FILE --constants FILE --type-map FILE
-                      --device-types FILE --station-check FILE
-                      --view-mode-check FILE [--app-version V]
-                      [--out FILE] [--check] [--allow-shrink]
+    gen_app_models.py [--products FILE] [--device-config FILE] [--out FILE]
+                      [--check] [--allow-shrink]
 
-It refuses (exit 1, nothing written) when the inputs give no rows, no station prefix or
-no view-mode prefix, a check whose ``startsWith`` names no five-character prefix, or
-fewer than :data:`SHRINK_MARGIN` of the rows ``--out`` holds unless ``--allow-shrink``.
+It writes nothing when an input is missing or not readable (exit 2), when the inputs give
+no rows, no station prefix or no view-mode prefix, or fewer than :data:`SHRINK_MARGIN` of
+the rows ``--out`` holds unless ``--allow-shrink`` (exit 1).
 """
 
 from __future__ import annotations
@@ -41,14 +31,14 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "src" / "anker_eufy_security" / "devices" / "app_models.py"
-# the app build every generator's inputs come from: scripts/data/app_version.json
-DEFAULT_APP_VERSION = json.loads(
-    (ROOT / "scripts" / "data" / "app_version.json").read_text(encoding="utf-8")
-)["app_version"]
+DATA = ROOT / ".work" / "tools" / "data"
+DEFAULT_PRODUCTS = DATA / "app_products.json"
+DEFAULT_CONFIG = DATA / "device_configuration.json"
 #: The share of ``--out``'s rows a run must keep without ``--allow-shrink``.
 SHRINK_MARGIN = 0.9
 PREFIX = re.compile(r"T[0-9A-Z]{4}")
@@ -58,18 +48,7 @@ PRODUCT_CODE = re.compile(r"T[0-9][0-9A-Z-]*")
 #: The configuration's root, which every product and category descends from.
 ROOT_CATEGORY = "Base"
 
-_CONSTANT = re.compile(r'public static final String ([A-Z0-9_]+) = "([^"]*)";')
 _ROW = re.compile(r'^    \("', re.MULTILINE)
-_TYPE_INT = re.compile(r"public static final int (TYPE_[A-Za-z0-9_]+) = (\d+);")
-_TYPE_PUT = re.compile(
-    r"\b[A-Za-z_]\w*\.put\((?:Integer\.valueOf\()?(?:[A-Za-z]\w*\.)?([A-Za-z0-9_]+)\)?, "
-    r"new String\[\]\{([^}]*)\}\);"
-)
-_TYPE_NAME_PREFIX = re.compile(r"^TYPE_(?:DEVICE_)?")
-_STRING = re.compile(r'"([^"\\]*)"')
-_NAME = re.compile(r"\b([A-Z][A-Z0-9_]*)\b")
-#: A ``startsWith`` call's arguments, receiver form or Kotlin's static ``$default`` form.
-_STARTS_WITH = re.compile(r"\bstartsWith(?:\$default)?\(([^()]*)\)")
 
 #: Kind by the words of the app's constant name, first match wins. A siren accessory
 #: (``SIREN_SENSOR``) is no sensor and a chime (``DOORBELL_CHIME_8028``) no doorbell:
@@ -146,106 +125,24 @@ def categories(text: str) -> dict[str, tuple[str, ...]]:
     return out
 
 
-def constants(text: str) -> dict[str, list[str]]:
-    """Each five-character prefix with the constant names that hold it, in file order."""
-    found: dict[str, list[str]] = {}
-    for name, value in _CONSTANT.findall(text):
-        if PREFIX.fullmatch(value):
-            found.setdefault(value, []).append(name)
-    return found
-
-
-def type_names(type_ints: str) -> dict[int, str]:
-    """Each device type the ints name exactly once, with that name less its ``TYPE_``
-    (``TYPE_DEVICE_CAMERA3_PRO = 26`` → ``CAMERA3_PRO``)."""
-    names: dict[int, list[str]] = {}
-    for name, value in _TYPE_INT.findall(type_ints):
-        names.setdefault(int(value), []).append(_TYPE_NAME_PREFIX.sub("", name))
-    return {number: listed[0] for number, listed in names.items() if len(listed) == 1}
-
-
-def device_types(type_map: str, type_ints: str) -> dict[str, int]:
-    """Each prefix the device-type map names, with its type; a name the ints do not define
-    is skipped. A prefix named under two types raises ``ValueError``."""
-    ints = {name: int(value) for name, value in _TYPE_INT.findall(type_ints)}
-    out: dict[str, int] = {}
-    for key, listed in _TYPE_PUT.findall(type_map):
-        number = int(key) if key.isdigit() else ints.get(key)
-        if number is None:
-            continue
-        for prefix in re.findall(r'"([^"]+)"', listed):
-            if not PREFIX.fullmatch(prefix):
-                continue
-            if prefix in out and out[prefix] != number:
-                raise ValueError(f"{prefix} is mapped to device types {out[prefix]} and {number}")
-            out[prefix] = number
-    return out
-
-
-def check_prefixes(check: str, constants_text: str) -> frozenset[str]:
-    """The serial prefixes an app check by serial prefix names: its prefix literals and the
-    model constants it refers to by name (resolved through ``constants_text``).
-
-    Raises ValueError where a ``startsWith`` of the check names a literal or a model constant
-    that is no five-character prefix (the library compares the serial's first five
-    characters)."""
-    values = dict(_CONSTANT.findall(constants_text))
-    for args in _STARTS_WITH.findall(check):
-        for literal in _STRING.findall(args):
-            if not PREFIX.fullmatch(literal):
-                raise ValueError(f"startsWith literal {literal!r} is no five-character prefix")
-        for name in _NAME.findall(args):
-            if name in values and not PREFIX.fullmatch(values[name]):
-                value = values[name]
-                raise ValueError(
-                    f"startsWith constant {name} = {value!r} is no five-character prefix"
-                )
-    found = {s for s in _STRING.findall(check) if PREFIX.fullmatch(s)}
-    found |= {values[n] for n in _NAME.findall(check) if PREFIX.fullmatch(values.get(n, ""))}
-    return frozenset(found)
-
-
 def build(
-    named: dict[str, list[str]],
-    types: dict[str, int],
-    categorised: dict[str, tuple[str, ...]],
-    typed_names: dict[int, str],
-) -> tuple[list[Row], list[str]]:
-    """The rows ``(prefix, constant, kind, device_type, categories)`` sorted by prefix, and
-    the prefixes left out because they have no category and their constants read as
-    different kinds.
-
-    The constant is the shortest name reading as the row's kind, a model constant before
-    the device type's name; else the shortest model constant, the device type's name or
-    None. Under the generic ``Sensor``
-    category, which also holds the keypad, a constant reading as a keypad keeps it one.
-    """
+    constants: Mapping[str, str | None],
+    types: Mapping[str, int],
+    categorised: Mapping[str, tuple[str, ...]],
+) -> list[Row]:
+    """The rows ``(prefix, constant, kind, device_type, categories)`` sorted by prefix.
+    Under the generic ``Sensor`` category, which also holds the keypad, a constant reading
+    as a keypad keeps it one."""
     rows: list[Row] = []
-    conflicts: list[str] = []
-    for prefix in sorted(set(named) | set(types) | set(categorised)):
-        device_type = types.get(prefix)
-        type_name = typed_names.get(device_type) if device_type is not None else None
-        names = named.get(prefix) or ([type_name] if type_name else [])
+    for prefix in sorted({*constants, *types, *categorised}):
+        constant = constants.get(prefix)
         cats = categorised.get(prefix, ())
-        kind = category_kind(cats)
-        name_kinds = {kind_of(n) for n in names}
-        if kind is None:
-            if len(name_kinds) > 1:
-                listed = ", ".join(f"{n} ({kind_of(n)})" for n in names)
-                conflicts.append(f"{prefix}: {listed}")
-                continue
-            kind = name_kinds.pop() if name_kinds else OTHER
-        elif kind == "sensor" and "keypad" in name_kinds:
-            kind = "keypad"
-        typed = [type_name] if type_name else []
-        choice = (
-            [n for n in names if kind_of(n) == kind]
-            or [n for n in typed if kind_of(n) == kind]
-            or names
-        )
-        constant = min(choice, key=len) if choice else None
-        rows.append((prefix, constant, kind, device_type, cats))
-    return rows, conflicts
+        name_kind = kind_of(constant or "")
+        kind = category_kind(cats) or name_kind
+        if kind == "sensor" and name_kind == "keypad":
+            kind = name_kind
+        rows.append((prefix, constant, kind, types.get(prefix), cats))
+    return rows
 
 
 def _literal(row: Row) -> str:
@@ -297,70 +194,45 @@ def render(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
-        "--device-config", type=Path, required=True, help="the app's device configuration JSON"
+        "--products", type=Path, default=DEFAULT_PRODUCTS, help="the product facts JSON"
     )
     parser.add_argument(
-        "--constants", type=Path, required=True, help="the app's model constants file"
-    )
-    parser.add_argument(
-        "--type-map", type=Path, required=True, help="the app's device-type map file"
-    )
-    parser.add_argument(
-        "--device-types", type=Path, required=True, help="the app's device-type ints file"
-    )
-    parser.add_argument(
-        "--station-check", type=Path, required=True, help="the app's station check source"
-    )
-    parser.add_argument(
-        "--view-mode-check", type=Path, required=True, help="the app's view-mode check source"
+        "--device-config",
+        type=Path,
+        default=DEFAULT_CONFIG,
+        help="the app's device configuration JSON",
     )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument(
-        "--app-version", default=DEFAULT_APP_VERSION, help="the app build the inputs are from"
-    )
     parser.add_argument("--check", action="store_true", help="compare with --out, write nothing")
     parser.add_argument(
         "--allow-shrink", action="store_true", help="write even when rows drop beyond the margin"
     )
     args = parser.parse_args(argv)
-    sources = (
-        args.device_config,
-        args.constants,
-        args.type_map,
-        args.device_types,
-        args.station_check,
-        args.view_mode_check,
-    )
-    missing = [str(p) for p in sources if not p.is_file()]
-    if missing:
-        print(f"missing input: {', '.join(missing)}", file=sys.stderr)
-        return 2
-    type_ints = args.device_types.read_text(encoding="utf-8")
-    constants_text = args.constants.read_text(encoding="utf-8")
+    unreadable = (OSError, ValueError, KeyError, TypeError, AttributeError)
     try:
-        stations = check_prefixes(args.station_check.read_text(encoding="utf-8"), constants_text)
-        no_view_mode = check_prefixes(
-            args.view_mode_check.read_text(encoding="utf-8"), constants_text
-        )
-    except ValueError as exc:
-        print(f"{exc}; nothing written", file=sys.stderr)
-        return 1
-    rows, conflicts = build(
-        constants(constants_text),
-        device_types(args.type_map.read_text(encoding="utf-8"), type_ints),
-        categories(args.device_config.read_text(encoding="utf-8")),
-        type_names(type_ints),
-    )
-    for line in conflicts:
-        print(f"left out, kinds differ: {line}", file=sys.stderr)
+        doc = json.loads(args.products.read_text(encoding="utf-8"))
+        version, products = doc["source"]["app_version"], doc["products"]
+        constants = {prefix: product["constant"] for prefix, product in products.items()}
+        types = {p: v["device_type"] for p, v in products.items() if v["device_type"] is not None}
+        stations = frozenset(p for p, v in products.items() if v["station"])
+        no_view_mode = frozenset(p for p, v in products.items() if v["no_view_mode"])
+    except unreadable as err:
+        print(f"{args.products}: not readable ({err!r})", file=sys.stderr)
+        return 2
+    try:
+        categorised = categories(args.device_config.read_text(encoding="utf-8"))
+    except unreadable as err:
+        print(f"{args.device_config}: not readable ({err!r})", file=sys.stderr)
+        return 2
+    rows = build(constants, types, categorised)
     if not rows:
         print("no models in the inputs; nothing written", file=sys.stderr)
         return 1
     if not stations:
-        print("no station prefix in --station-check; nothing written", file=sys.stderr)
+        print("no station prefix in --products; nothing written", file=sys.stderr)
         return 1
     if not no_view_mode:
-        print("no prefix in --view-mode-check; nothing written", file=sys.stderr)
+        print("no view-mode prefix in --products; nothing written", file=sys.stderr)
         return 1
     before = len(_ROW.findall(args.out.read_text(encoding="utf-8"))) if args.out.is_file() else 0
     if len(rows) < before * SHRINK_MARGIN and not args.allow_shrink:
@@ -370,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
-    text = render(rows, args.app_version, stations, no_view_mode)
+    text = render(rows, version, stations, no_view_mode)
     if args.check:
         same = args.out.is_file() and args.out.read_text(encoding="utf-8") == text
         print("check: up to date" if same else f"check: {args.out} differs")

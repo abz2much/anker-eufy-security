@@ -138,6 +138,17 @@ def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
         ("advanced", "working_mode_value", {"kind": "enum"}),
         ("chimes", "T8023", {"volume_max": "26", "repeater": False}),
         ("chimes", "T8023", {"volume_max": 26}),
+        ("products", "T8113", {"constant": "CAMERA2C"}),
+        (
+            "products",
+            "T8113",
+            {"constant": "", "device_type": None, "station": False, "no_view_mode": False},
+        ),
+        (
+            "products",
+            "T8113",
+            {"constant": None, "device_type": "8", "station": False, "no_view_mode": False},
+        ),
     ],
 )
 def test_a_fact_with_a_value_of_another_shape_is_refused(
@@ -164,3 +175,12 @@ def test_a_command_carried_as_not_sent_has_no_route_outside_a_native_screen() ->
     template = {"cmd": 1404, "params": {"schedules": "$v"}}
     routes = routing.parse(doc)
     assert routing.route(template, routes, native_screens=False).template is None
+
+
+def test_a_product_fact_for_a_longer_code_is_refused(tmp_path: Path) -> None:
+    facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))
+    facts["products"]["T8110E"] = facts["products"]["T8113"]
+    path = tmp_path / "facts.json"
+    path.write_text(json.dumps(facts), encoding="utf-8")
+    with pytest.raises(ExtractError, match="T8110E"):
+        carried.load(path, "6.1.40")

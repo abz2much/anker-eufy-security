@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import gen_app_models
 import gen_models_routing
 
 from app_extract import ExtractError, apk, bundle, carried, chimes, frames, layout
 
-_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,11 @@ def build(
         native = frames.read(app.files["native"])
     except ExtractError as err:
         causes += err.causes
+    if app is not None:
+        try:
+            gen_app_models.categories(app.files["device_configuration.json"].decode("utf-8"))
+        except (ValueError, TypeError, AttributeError) as err:
+            causes.append(f"device_configuration.json: another shape ({err})")
     try:
         known = carried.load(facts, version)
     except ExtractError as err:
@@ -66,6 +72,7 @@ def build(
     return {
         "app_routing.json": _json(routing | {"source": source}),
         "firebase_rc_EE.json": _json(known.remote_config),
+        "app_products.json": _json({"source": source, "products": known.products}),
         "lock_routes.json": _json({"models": known.locks}),
         **{name: content for name, content in app.files.items() if name.endswith(".json")},
         **layouts,

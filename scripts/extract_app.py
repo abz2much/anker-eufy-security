@@ -23,6 +23,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+import gen_app_models
+
+from anker_eufy_security.devices.app_models import APP_MODELS
 from app_extract import ExtractError, carried, write
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +66,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"{len(routing['unproven'])} commands with a frame form but no fact that the app sends them"
     )
+    listed = {prefix for prefix, *_ in APP_MODELS}
+    configured = gen_app_models.categories(outputs["device_configuration.json"].decode("utf-8"))
+    new = sorted(configured.keys() - listed)
+    if new:
+        plural = "" if len(new) == 1 else "s"
+        print(f"{len(new)} product{plural} not in the model list: {', '.join(new)}")
     if "settings_trees.json" in outputs:
         models = carried.load(args.facts, APP_VERSION).models
         unknown = [

@@ -5,8 +5,7 @@ compares with the committed file(s), writing nothing.
 
 ``NAME`` picks generators by name (default: every one in :data:`CHECKS`); ``--jobs`` is
 passed to ``gen_models.py`` (default: its own). Prints one line per check and the output
-of each that fails; exits 0 when all pass, else 1. The model list
-(``gen_app_models.py``) takes the app's input files as arguments and is not run here.
+of each that fails; exits 0 when all pass, else 1.
 See docs/how-to/regenerate-models.md.
 """
 
@@ -25,6 +24,7 @@ SCRIPTS = Path(__file__).resolve().parent
 # name -> the script's arguments after ``python scripts/<name>.py``
 CHECKS: Mapping[str, tuple[str, ...]] = {
     "gen_models": ("--check",),
+    "gen_app_models": ("--check",),
     "gen_live_open": ("--check",),
     "gen_model_names": ("--check",),
     "gen_ptz": ("--check",),
