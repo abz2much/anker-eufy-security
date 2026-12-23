@@ -1,0 +1,115 @@
+"""The app facts the extractor can't read, carried from what the library already ships.
+
+The app's request builder and native settings screens are in a packed part of the app. The
+few facts the generators need from them are in ``scripts/data/carried_facts.json``: each
+with its value, the file of this repository it comes from and the app version it was
+confirmed for. Another app version stops the run until every fact is confirmed again.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import gen_models_routing
+
+from anker_eufy_security.p2p import messages
+from app_extract import ExtractError
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT = ROOT / "scripts" / "data" / "carried_facts.json"
+
+_SECTIONS = ("value_fields", "request_cases", "screen_senders", "screen_forms", "remote_config")
+_VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
+_KEYS = {"value", "source", "app_version"}
+
+
+@dataclass(frozen=True)
+class Carried:
+    """The facts' values, by command id or Remote Config key."""
+
+    cases: dict[str, Any]
+    senders: dict[str, Any]
+    screen_forms: dict[str, Any]
+    remote_config: dict[str, Any]
+
+
+def load(path: Path, version: str) -> Carried:
+    """The facts file at ``path``, every fact confirmed for app ``version``."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as err:
+        raise ExtractError(f"{path.name}: not readable ({err})") from err
+    if (
+        not isinstance(doc, dict)
+        or doc.keys() != set(_SECTIONS)
+        or not all(isinstance(facts, dict) for facts in doc.values())
+    ):
+        raise ExtractError(f"{path.name}: needs the sections {', '.join(_SECTIONS)}")
+    causes: list[str] = []
+    values: dict[str, dict[str, Any]] = {}
+    for section in _SECTIONS:
+        values[section] = {}
+        for key, fact in doc[section].items():
+            cause = _unconfirmed(fact, version)
+            if cause:
+                causes.append(f"{path.name}: {section} {key}: {cause}")
+            else:
+                values[section][key] = fact["value"]
+    if not causes and values["value_fields"] != _VALUE_FIELDS:
+        causes.append(f"{path.name}: value_fields: expected {_VALUE_FIELDS}")
+    if not causes and "template_version" not in values["remote_config"]:
+        causes.append(f"{path.name}: remote_config: no template_version")
+    if causes:
+        raise ExtractError(*causes)
+    entries = values["remote_config"]
+    template = entries.pop("template_version")
+    return Carried(
+        values["request_cases"],
+        values["screen_senders"],
+        values["screen_forms"],
+        {"template_version": template, "entries": entries},
+    )
+
+
+def _unconfirmed(fact: Any, version: str) -> str | None:
+    """Why a fact can't be used for app ``version``, or None."""
+    if not isinstance(fact, dict) or fact.keys() != _KEYS:
+        return f"needs {', '.join(sorted(_KEYS))}"
+    if not (ROOT / str(fact["source"])).is_file():
+        return f"its source {fact['source']} does not exist"
+    if fact["app_version"] != version:
+        return f"confirmed for app {fact['app_version']}, not {version}"
+    return None
+
+
+def routing_doc(
+    facts: Carried, forms: Mapping[str, Collection[int]], caller_channel: Collection[int]
+) -> dict[str, Any]:
+    """The routing input (``gen_models_routing``) of the app's frame forms and the facts.
+
+    ``unproven`` lists the commands that have a frame form the library sends and no request
+    case: nothing shows whether the app sends them.
+    """
+    native: dict[str, dict[str, Any]] = {n: {"cmds": sorted(ids)} for n, ids in forms.items()}
+    native["json_text"]["caller_channel_cmds"] = sorted(caller_channel)
+    cases = {
+        str(cmd): {"msgType": 10, "reader": "flag" if f.flag else "int", "field": f.name}
+        for cmd, f in messages.ECB_VALUE_FIELDS.items()
+    } | facts.cases
+    unproven = {
+        cmd
+        for name, ids in forms.items()
+        if name in gen_models_routing.SENT_FORMS
+        for cmd in ids
+        if str(cmd) not in cases
+    }
+    return {
+        "native": {"forms": native},
+        "executor": {"cases": cases},
+        "screens": {"senders": facts.senders, "forms": facts.screen_forms},
+        "unproven": sorted(unproven),
+    }

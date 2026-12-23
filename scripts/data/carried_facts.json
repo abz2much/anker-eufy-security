@@ -1,0 +1,192 @@
+{
+ "value_fields": {
+  "all": {
+   "value": "ECB_VALUE_FIELDS",
+   "source": "src/anker_eufy_security/p2p/messages.py",
+   "app_version": "6.1.40"
+  }
+ },
+ "request_cases": {
+  "1215": {
+   "value": {
+    "sent": true,
+    "reader": "string"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "1254": {
+   "value": {
+    "sent": true,
+    "reader": "json"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8424.json",
+   "app_version": "6.1.40"
+  },
+  "1271": {
+   "value": {
+    "sent": true,
+    "reader": "json+account"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "1350": {
+   "value": {
+    "sent": true,
+    "reader": "payload"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "1700": {
+   "value": {
+    "sent": true,
+    "reader": "model"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "screen_senders": {
+  "1402": {
+   "value": [
+    {
+     "sent": true
+    }
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8423.json",
+   "app_version": "6.1.40"
+  },
+  "1408": {
+   "value": [
+    {
+     "sent": true
+    }
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8423.json",
+   "app_version": "6.1.40"
+  },
+  "1409": {
+   "value": [
+    {
+     "sent": true
+    }
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8423.json",
+   "app_version": "6.1.40"
+  },
+  "1412": {
+   "value": [
+    {
+     "sent": true
+    }
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8423.json",
+   "app_version": "6.1.40"
+  },
+  "1413": {
+   "value": [
+    {
+     "sent": true
+    }
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8423.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "screen_forms": {
+  "1404": {
+   "value": {
+    "form": "json_text",
+    "params": {
+     "account_id": "$account_id",
+     "schedules": {
+      "loop": {
+       "$each": [
+        "$v.schedules.loop:json",
+        {
+         "cross_day": "$v.cross_day:int",
+         "enable": "$v.enable:int",
+         "end_h": "$v.end_h:int",
+         "end_m": "$v.end_m:int",
+         "interval": {
+          "$or": [
+           "$v.interval:int",
+           0
+          ]
+         },
+         "start_h": "$v.start_h:int",
+         "start_m": "$v.start_m:int",
+         "week": {
+          "$each": [
+           "$v.week:json",
+           {
+            "day": "$v.day:int"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  },
+  "1414": {
+   "value": {
+    "form": "string_int",
+    "params": {
+     "msgType": 16,
+     "mValue": "$v.enable:flag",
+     "mValueStr": {
+      "$format": [
+       "{\"lat\": \"%s\",\"lng\": \"%s\"}",
+       "$v.lat:str",
+       "$v.lng:str"
+      ]
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  },
+  "1507": {
+   "value": {
+    "form": "ecb_channel_value",
+    "params": {
+     "msgType": 10,
+     "mValue": "$v",
+     "mValueStr": "",
+     "mValueStrSub": " "
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "remote_config": {
+  "template_version": {
+   "value": 1154,
+   "source": "src/anker_eufy_security/devices/_station_config_data.py",
+   "app_version": "6.1.40"
+  },
+  "hb3_support_cross_tracking": {
+   "value": "3.3.6.2",
+   "source": "src/anker_eufy_security/devices/_station_config_data.py",
+   "app_version": "6.1.40"
+  },
+  "esl_support_hkdf_8502_version": {
+   "value": "2.2.0.0",
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "esl_support_hkdf_8502_wifi_version": {
+   "value": "0.3.0.0",
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  }
+ }
+}

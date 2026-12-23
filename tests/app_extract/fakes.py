@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import importlib
+import json
 import struct
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -160,3 +161,17 @@ def fake_apks(
                 if name == ("split_a.apk" if output == "native" else "base.apk"):
                     archive.writestr(apk.FILES[output], content)
     return folder
+
+
+FACTS_FILE = Path(__file__).resolve().parents[2] / "scripts" / "data" / "carried_facts.json"
+
+
+def edited(folder: Path, *edits: tuple[str, str, Callable[[dict[str, Any]], object]]) -> Path:
+    """A copy of the carried facts in ``folder``, each edit applied to one section's entry."""
+    facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))
+    for section, key, edit in edits:
+        edit(facts[section][key])
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "facts.json"
+    path.write_text(json.dumps(facts), encoding="utf-8")
+    return path
