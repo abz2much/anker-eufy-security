@@ -1,6 +1,6 @@
 """The eufy app's write routing, applied to the settings generator's write templates.
 
-Input: the routing file (private, generated from the eufy app by an offline extractor;
+Input: the routing file (private, written by ``scripts/extract_app.py``;
 docs/how-to/regenerate-models.md): the frame form the app's send handler gives each
 frame command (``native``), the request type and the field its request builder reads
 per bare command (``executor``), and the native settings screens' senders and write
@@ -12,7 +12,10 @@ forms (``screens``). The rule (docs/reference/models-schema.md § Write routing)
 - Otherwise, for a model whose settings the app draws natively, the native screen's
   form: its own template params where the input gives them, else the same scalar frame
   when a screen sends the command as one.
+- Otherwise a command of ``unproven`` (nothing shows whether the app sends it) is an error.
 - Otherwise the app sends nothing: the setting is read-only.
+
+A case may say ``"sent": true`` in place of a request type: known to be sent, type unknown.
 
 The library's frame-form tables and per-command value fields must equal the input's
 (:func:`drift`): a regenerated input that moves a command fails the run.

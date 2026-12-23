@@ -119,3 +119,30 @@ def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
         routing.route(
             {"cmd": cmd, "subCmd": 6012, "params": {}}, routing.parse(doc), native_screens=False
         )
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("remote_config", "template_version", None),
+        ("remote_config", "hb3_support_cross_tracking", None),
+        ("request_cases", "1215", {"sent": "true", "msgType": None, "reader": "string"}),
+        ("request_cases", "1215", "string"),
+        ("screen_senders", "1408", [{"sent": "true"}]),
+    ],
+)
+def test_a_fact_with_a_value_of_another_shape_is_refused(
+    tmp_path: Path, section: str, key: str, value: Any
+) -> None:
+    facts = edited(tmp_path, (section, key, lambda e: e.update(value=value)))
+    with pytest.raises(ExtractError, match=key):
+        carried.load(facts, "6.1.40")
+
+
+def test_a_missing_remote_config_entry_is_refused(tmp_path: Path) -> None:
+    facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))
+    del facts["remote_config"]["hb3_support_cross_tracking"]
+    path = tmp_path / "facts.json"
+    path.write_text(json.dumps(facts), encoding="utf-8")
+    with pytest.raises(ExtractError, match="hb3_support_cross_tracking"):
+        carried.load(path, "6.1.40")

@@ -188,5 +188,576 @@
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
    "app_version": "6.1.40"
   }
+ },
+ "models": {
+  "T8170": {
+   "value": {
+    "ui": "rn",
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
+    "titles": {}
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "T8420": {
+   "value": {
+    "ui": "native",
+    "gates": [],
+    "titles": {
+     "spotlight_brightness_level": {
+      "title": "Brightness"
+     },
+     "spotlight_schedule_switch": {
+      "title": "Sunset to sunrise"
+     },
+     "spotlight_status": {
+      "title": "Enable floodlights",
+      "in_bundle": false
+     },
+     "spotlight_switch": {
+      "title": "Light"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "titles": {
+  "audio_recording_on_off": {
+   "value": {
+    "title": "Audio recording"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "disable_ptz_turn_switch": {
+   "value": {
+    "title": "Privacy zones"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "gesture_control_quick_focus_tap_switch": {
+   "value": {
+    "title": "Quick focus tap"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "gesture_control_swipe_control_switch": {
+   "value": {
+    "title": "Swipe to control"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "ip_address": {
+   "value": {
+    "title": "IP address"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "led_on_off": {
+   "value": {
+    "title": "Status LED"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "live_streaming_resolution": {
+   "value": {
+    "title": "Streaming quality"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "mac_address": {
+   "value": {
+    "title": "MAC address"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "microphone_on_off": {
+   "value": {
+    "title": "Microphone"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "motion_detection_status": {
+   "value": {
+    "title": "Motion detection"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "motion_stop_end_early": {
+   "value": {
+    "title": "End clip early if motion stops"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "nightvision_type": {
+   "value": {
+    "title": "Night vision",
+    "kind": "enum"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "nightvision_type_new": {
+   "value": {
+    "title": "Night vision"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "power_manager_mode": {
+   "value": {
+    "title": "Working mode"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "ptz_turn_speed": {
+   "value": {
+    "title": "Rotate speed"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "record_resolution": {
+   "value": {
+    "title": "Recording quality"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "speaker_on_off": {
+   "value": {
+    "title": "Speaker"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_brightness_level": {
+   "value": {
+    "title": "Brightness"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_status": {
+   "value": {
+    "title": "Lighting"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_switch": {
+   "value": {
+    "title": "Light"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "trigger_interval_time": {
+   "value": {
+    "title": "Intervals between triggers"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "video_clip_length": {
+   "value": {
+    "title": "Clip length"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "watermark_set": {
+   "value": {
+    "title": "Watermark"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "variants": {
+  "nightvision_type": {
+   "value": {
+    "primary": "nightvision_type_new",
+    "kind": "enum"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "structured": {
+  "spotlight_schedule_config": {
+   "value": {
+    "source": "the light schedule, which its screen builds and parses as JSON itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  },
+  "ambient_light_schedule_sunset_to_sunrise": {
+   "value": {
+    "source": "its screen builds the object itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "cards": {
+  "ai_empower": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "arming_selected_mode": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "arming_support_arming": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "battery_temperature_value": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "battery_value": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "camera_on_off": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "charging_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "detection_type_set": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_is_online": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_multiple_bridge_switch": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_name": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_snooze_time": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_snooze_time_extra_type": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  },
+  "device_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_storage_type": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "device_wifi_signal_strength_level": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "firmware_main_version": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "get_storage_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "is_device_upgrade": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "is_support_multiple_bridge": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "motion_detection_status": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "power_charge_mode": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "power_source_mode": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_switch": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "support_video_codec": {
+   "value": [
+    "device card"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "units": {
+  "trigger_interval_time": {
+   "value": {
+    "unit": "s",
+    "page": null
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "video_clip_length": {
+   "value": {
+    "unit": "s",
+    "page": null
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "excluded": {
+  "set_alarm_type": {
+   "value": {
+    "source": "an action, not a setting: no shipped model has it"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "switches": {
+  "camera_on_off": {
+   "value": {
+    "on": "1",
+    "off": "0",
+    "source": "an on/off switch; the device handler reads \"1\" as on"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "screen_values": {
+  "timer_for_lights": {
+   "value": {
+    "values": {
+     "0": 30,
+     "1": 60,
+     "2": 180,
+     "3": 300,
+     "4": 900
+    },
+    "source": "the screen writes seconds, not the number of the choice"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "domains": {
+  "hb_connect_nas_storage_type": {
+   "value": {
+    "kind": "enum",
+    "labels": {
+     "0": "Only Events",
+     "1": "Continuous Recording and Events"
+    },
+    "td": "replace",
+    "source": "the screen offers two choices"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "object_writes": {
+  "ambient_light_schedule_config": {
+   "value": {
+    "source": "the light screen: no schedule, one, and two",
+    "payloads": [
+     {
+      "loop": []
+     },
+     {
+      "loop": [
+       {
+        "start_h": 18,
+        "start_m": 30,
+        "end_h": 6,
+        "end_m": 0,
+        "cross_day": 1,
+        "enable": 1,
+        "week": [
+         {
+          "day": 1
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "loop": [
+       {
+        "start_h": 9,
+        "start_m": 5,
+        "end_h": 17,
+        "end_m": 45,
+        "cross_day": 0,
+        "enable": 0,
+        "week": [
+         {
+          "day": 0
+         },
+         {
+          "day": 2
+         }
+        ],
+        "interval": 3
+       },
+       {
+        "start_h": 20,
+        "start_m": 0,
+        "end_h": 23,
+        "end_m": 15,
+        "cross_day": 0,
+        "enable": 1,
+        "week": [
+         {
+          "day": 4
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  },
+  "ambient_light_schedule_sunset_to_sunrise": {
+   "value": {
+    "source": "the light screen: dusk to dawn on and off",
+    "payloads": [
+     {
+      "enable": true,
+      "lat": 59.437,
+      "lng": 24.7536
+     },
+     {
+      "enable": false,
+      "lat": "10.25",
+      "lng": "20.5"
+     },
+     {
+      "enable": 1,
+      "lat": "-3.5",
+      "lng": "7.125"
+     }
+    ]
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  }
  }
 }

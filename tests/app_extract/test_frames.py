@@ -56,3 +56,8 @@ def test_a_header_with_an_offset_past_any_file_is_refused() -> None:
     library[40:48] = b"\xff" * 8  # the section headers' file offset
     with pytest.raises(ExtractError, match="not readable"):
         frames.read(bytes(library))
+
+
+def test_another_entry_size_is_refused() -> None:
+    with pytest.raises(ExtractError, match=r"sendP2PSessionCommand.*another shape"):
+        frames.read(fake_library(numbered(FORMS), load=0x38685800))  # ldrb

@@ -1,0 +1,163 @@
+"""The carried titles and layout facts, and the checks they get against the app."""
+
+from __future__ import annotations
+
+import importlib
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from .fakes import FACTS_FILE, edited
+
+carried: Any = importlib.import_module("app_extract.carried")
+layout: Any = importlib.import_module("app_extract.layout")
+join: Any = importlib.import_module("gen_models_join")
+ExtractError: Any = importlib.import_module("app_extract").ExtractError
+
+MODELS = Path(__file__).resolve().parents[2] / "src/anker_eufy_security/devices/data/models"
+FACTS = carried.load(FACTS_FILE, "6.1.40")
+
+
+def _gated(**edit: Any) -> dict[str, Any]:
+    """A native model's fact with one gate, changed by ``edit``."""
+    gate = {"when": {"power_manager_mode": "3"}, "shows": ["video_clip_length"], "page": "Page"}
+    return {"ui": "native", "gates": [gate | edit], "titles": {}}
+
+
+def _english() -> frozenset[str]:
+    """Every carried title that is said to be in the app's English texts, in capitals."""
+    rows = [
+        *FACTS.titles.values(),
+        *(t for m in FACTS.models.values() for t in m["titles"].values()),
+    ]
+    return frozenset(row["title"].upper() for row in rows if row.get("in_bundle", True))
+
+
+def test_a_carried_title_is_checked_against_the_app_in_any_case() -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    assert doc["titles"]["led_on_off"] == {"title": "Status LED"}
+    assert doc["native_models"]["T8420"]["spotlight_status"] == {"title": "Enable floodlights"}
+
+
+def test_a_title_the_app_no_longer_has_is_refused() -> None:
+    with pytest.raises(ExtractError, match=r"led_on_off.*Status LED"):
+        carried.titles_doc(FACTS, _english() - {"STATUS LED"})
+
+
+def test_every_title_the_app_lacks_is_listed() -> None:
+    with pytest.raises(ExtractError) as err:
+        carried.titles_doc(FACTS, _english() - {"STATUS LED", "MICROPHONE"})
+    assert len(err.value.causes) == 2
+
+
+def test_a_title_known_to_be_elsewhere_needs_no_text(tmp_path: Path) -> None:
+    facts = edited(
+        tmp_path,
+        ("titles", "led_on_off", lambda e: e["value"].update(title="Elsewhere", in_bundle=False)),
+    )
+    doc = carried.titles_doc(carried.load(facts, "6.1.40"), _english())
+    assert doc["titles"]["led_on_off"] == {"title": "Elsewhere"}
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("titles", "led_on_off", {"title": ""}),
+        ("titles", "led_on_off", "Status LED"),
+        ("models", "T8420", {"ui": "other", "gates": [], "titles": {}}),
+        ("models", "T8420", {"ui": "native", "titles": {}}),
+        ("titles", "led_on_off", {"title": "Elsewhere", "in_bundle": None}),
+        ("models", "T8420", {"ui": "native", "gates": [{"when": None}], "titles": {}}),
+        ("models", "T8420", _gated(when="power_manager_mode")),
+        ("models", "T8420", _gated(when={"power_manager_mode": 3})),
+        ("models", "T8420", _gated(shows="abc")),
+        ("models", "T8420", _gated(shows=[])),
+        ("models", "T8420", _gated(page=5)),
+        ("cards", "device_name", "card"),
+        ("structured", "spotlight_schedule_config", {}),
+        ("variants", "nightvision_type", {}),
+        ("units", "video_clip_length", {"page": None}),
+        ("switches", "camera_on_off", {"on": "1", "off": "0"}),
+    ],
+)
+def test_a_layout_fact_of_another_shape_is_refused(
+    tmp_path: Path, section: str, key: str, value: Any
+) -> None:
+    facts = edited(tmp_path, (section, key, lambda e: e.update(value=value)))
+    with pytest.raises(ExtractError, match=key):
+        carried.load(facts, "6.1.40")
+
+
+@pytest.mark.parametrize("code", sorted(FACTS.models))
+def test_the_carried_titles_are_the_ones_we_ship(code: str) -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    model = FACTS.models[code]
+    rn = model["ui"] == "rn"
+    shipped = json.loads((MODELS / f"{code}.json").read_text(encoding="utf-8"))["settings"]
+    settings = {k: {"kind": e["kind"]} for k, e in shipped.items()}
+    own = doc["models" if rn else "native_models"].get(code, {})
+    join._variants(code, settings, doc, {})
+    join._names(code, settings, own, doc["titles"] if rn else {}, {})
+    want = {k: e["name"] for k, e in shipped.items() if "name" in e}
+    assert {k: e["name"] for k, e in settings.items() if "name" in e} == want
+
+
+def test_a_gate_sets_the_value_and_page_we_ship() -> None:
+    td = {
+        "product_code": "T8170",
+        "properties": [
+            {
+                "identifier": "power_manager_mode",
+                "data_type": {"specs": {"eunmList": [{"value": "3", "desc": "made up"}]}},
+            }
+        ],
+    }
+    tree = layout.tree({}, td, ui="rn", gates=FACTS.models["T8170"]["gates"])
+    settings: dict[str, dict[str, Any]] = {"power_manager_mode": {}, "video_clip_length": {}}
+    pages = join._gates("T8170", settings, tree, {})
+    assert settings["video_clip_length"] == {"applies_when": ["power_manager_mode", 3]}
+    assert pages["video_clip_length"] == "CustomizeRecording"
+
+
+def test_a_gate_on_a_value_the_model_lacks_is_refused() -> None:
+    td = {"product_code": "T8170", "properties": []}
+    with pytest.raises(ExtractError, match="T8170: gate on power_manager_mode"):
+        layout.tree({}, td, ui="rn", gates=FACTS.models["T8170"]["gates"])
+
+
+def test_the_generator_takes_every_carried_rule() -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    assert join.switches("T8420", doc) == {"camera_on_off": {True: "1", False: "0"}}
+    assert join.screen_values("T8420", doc)["timer_for_lights"]["4"] == 900
+    assert set(join.object_writes("T8420", doc)) == {
+        "ambient_light_schedule_config",
+        "ambient_light_schedule_sunset_to_sunrise",
+    }
+    td = {
+        "properties": [{"identifier": "hb_connect_nas_storage_type", "data_type": {"type": "int"}}]
+    }
+    (prop,) = join.apply_domains("T8170", td, doc, {})["properties"]
+    assert [row["desc"] for row in prop["data_type"]["specs"]["eunmList"]] == [
+        "Only Events",
+        "Continuous Recording and Events",
+    ]
+    settings: dict[str, dict[str, Any]] = {
+        "set_alarm_type": {"kind": "enum"},
+        "video_clip_length": {"kind": "range"},
+    }
+    join._excluded("T8420", settings, doc, {})
+    join._units("T8420", settings, doc, {}, rn=False)
+    assert settings == {"video_clip_length": {"kind": "range", "unit": "s"}}
+
+
+def test_the_carried_variants_hold_on_every_shipped_model() -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    for path in sorted(MODELS.glob("T*.json")):
+        shipped = json.loads(path.read_text(encoding="utf-8")).get("settings", {})
+        settings = {k: {"kind": e["kind"]} for k, e in shipped.items()}
+        join._variants(path.stem, settings, doc, {})
+        for ident in doc["variants"].keys() & settings.keys():
+            found = settings[ident].get("variant_of")
+            assert found == shipped[ident].get("variant_of"), f"{path.stem} {ident}"

@@ -74,6 +74,9 @@ uv run python scripts/thing_models.py fetch --store <cache.json> --out .work/cac
     --product-code T8160 --product-code T8170
 ```
 
+Keep a fetch of only some models in another folder (`--out`, then `--cache` of the other
+scripts): the tests and the table generators take `things_all` for every bundled model.
+
 Without `--product-code` it fetches the account's own models. To refresh every bundled
 model, pass each code of `INDEX.json`.
 
@@ -299,20 +302,15 @@ checked on its own.
 
 The generator emits a write only in the frame form the eufy app sends
 ([models-schema.md § Write routing](../reference/models-schema.md#write-routing)). Its
-input is generated from the app build by a private offline extractor: the frame form per
-command from the app's own send handler (its command switch, each form named by a probe
-command and checked to cover the library's frame-form sets), the request type and the
-value field per command from the app's request builder (checked against known cases), and
-the native settings screens that send a command themselves. The write forms the generator
-uses for those screens are written from the screens' code and checked against it on every
-extraction (the calls they make, the fields and integer types of the objects they
-serialise). Re-extract it for each app release with the other
-app inputs; the extractor's check mode fails when a fresh extraction differs from the
-file. `gen_models.py` refuses to run (exit 2) when the file's frame-form sets or value
+input holds the frame form per command, from the app's own send handler (its command
+switch, each form named by a probe command); the request type and value field per command
+of the app's request builder; and the native settings screens that send a command
+themselves, with their write forms. Extract it again for each app release with the other
+app inputs. `gen_models.py` refuses to run (exit 2) when the file's frame-form sets or value
 fields differ from the library's (`p2p.messages`), so a release that moves a command
 fails loudly: move the library's table to match (with its tests) and regenerate.
 
-`scripts/extract_app.py` is this repository's own extractor. It reads the APKs of one app
+`scripts/extract_app.py` writes it. It reads the APKs of one app
 build in `.work/apk` (base and splits) and writes `app_routing.json`, `firebase_rc_EE.json`
 and the app's `hb_capability_config.json`, `device_configuration.json` and
 `time_zone_local.json` to `.work/tools/data`. It reads the frame forms from the app's native
@@ -325,6 +323,41 @@ commands in a frame form the library sends that have no request case. A setting 
 command, unless one of the model's native screens sends it, stops the generator with the
 setting and the command named, until a fact is added. For a new app version, confirm every carried fact and update its
 `app_version`. On any error the script lists every cause, exits 2 and writes nothing.
+
+## The layout and title inputs
+
+With `--cache`, `extract_app.py` also writes `settings_trees.json`, `app_shown.json`,
+`app_setting_titles.json` and `app_choice_labels.json` for the models in that folder of
+thing descriptions (`--product-code` picks some of them), here `.work/pilots` with a fetch of two:
+
+```
+uv run python scripts/extract_app.py --cache .work/pilots --product-code T8170 --product-code T8420
+```
+
+It decompiles the app's React Native settings bundle with
+[hermes-decomp](https://github.com/SymbioticSec/hermes-decomp), the version and SHA-256 of
+`scripts/data/hermes_decomp.json`, by default at `.work/bin/hermes-decomp/hermes-decomp`
+(`--tool`). A page's settings are those its screen names, and those of the view models of
+the same feature that the screen requires. Positions come from the thing description.
+
+`carried_facts.json` holds the rest: which settings screens a model has (React Native or
+native), the settings shown for one value of another, the titles, the device cards'
+settings and the hand-read rules (variants, structured, units, excluded, switches, screen
+values, domains, object writes).
+A title must be in the app's English texts, or be marked `"in_bundle": false`. The facts
+cover T8170 and T8420 only; a model without a fact is refused. `app_choice_labels.json` has
+no titles yet, so labels come from the thing description. **Don't write files generated
+from these inputs to the package yet**: some labels and page placements are lost.
+
+Compare a regeneration with the shipped files before using it:
+
+```
+uv run python scripts/gen_models.py T8170 T8420 --cache .work/pilots --out .work/regen
+uv run python scripts/compare_models.py .work/regen
+```
+
+It lists each difference on one line and exits 1 when there is any. A new thing description
+or handler is marked `changed at eufy`.
 
 ## The answer store
 

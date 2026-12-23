@@ -129,3 +129,10 @@ def test_a_variant_takes_its_primary_s_section() -> None:
 def test_an_unlisted_page_is_an_error() -> None:
     with pytest.raises(codec.GeneratorError, match="NewScreen"):
         sections.assign({"x": _entry(page="NewScreen")}, station=False)
+
+
+def test_a_page_of_the_extracted_layout_has_a_section() -> None:
+    entry = {"kind": "range", "page": "EventRecordingScreen"}
+    assert sections.section_of("video_clip_length", entry, station=False) == ("recording", "page")
+    entry = {"kind": "enum", "page": "RecordingQuality"}
+    assert sections.section_of("view_mode", entry, station=False)[0] == "picture"

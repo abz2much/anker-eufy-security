@@ -22,19 +22,51 @@ from app_extract import ExtractError
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ROOT / "scripts" / "data" / "carried_facts.json"
 
-_SECTIONS = ("value_fields", "request_cases", "screen_senders", "screen_forms", "remote_config")
+# Title-file rules of the generator (``gen_models_join``) -> the text each needs.
+_RULES = {
+    "variants": "primary",
+    "structured": "source",
+    "units": "unit",
+    "excluded": "source",
+    "switches": "source",
+    "screen_values": "source",
+    "domains": "source",
+    "object_writes": "source",
+}
+_SECTIONS = (
+    "value_fields",
+    "request_cases",
+    "screen_senders",
+    "screen_forms",
+    "remote_config",
+    "models",
+    "titles",
+    "cards",
+    *_RULES,
+)
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
+_REMOTE_CONFIG = (
+    "template_version",
+    "hb3_support_cross_tracking",
+    "esl_support_hkdf_8502_version",
+    "esl_support_hkdf_8502_wifi_version",
+)
 _KEYS = {"value", "source", "app_version"}
 
 
 @dataclass(frozen=True)
 class Carried:
-    """The facts' values, by command id or Remote Config key."""
+    """The facts' values, by command id, Remote Config key, product code (``models``) or
+    setting identifier; ``rules`` by rule, then identifier."""
 
     cases: dict[str, Any]
     senders: dict[str, Any]
     screen_forms: dict[str, Any]
     remote_config: dict[str, Any]
+    models: dict[str, Any]
+    titles: dict[str, Any]
+    cards: dict[str, Any]
+    rules: dict[str, dict[str, Any]]
 
 
 def load(path: Path, version: str) -> Carried:
@@ -54,15 +86,18 @@ def load(path: Path, version: str) -> Carried:
     for section in _SECTIONS:
         values[section] = {}
         for key, fact in doc[section].items():
-            cause = _unconfirmed(fact, version)
+            cause = _unconfirmed(fact, version) or _malformed(section, key, fact["value"])
             if cause:
                 causes.append(f"{path.name}: {section} {key}: {cause}")
             else:
                 values[section][key] = fact["value"]
     if not causes and values["value_fields"] != _VALUE_FIELDS:
         causes.append(f"{path.name}: value_fields: expected {_VALUE_FIELDS}")
-    if not causes and "template_version" not in values["remote_config"]:
-        causes.append(f"{path.name}: remote_config: no template_version")
+    causes += [
+        f"{path.name}: remote_config: no {key}"
+        for key in _REMOTE_CONFIG
+        if key not in doc["remote_config"]
+    ]
     if causes:
         raise ExtractError(*causes)
     entries = values["remote_config"]
@@ -72,6 +107,10 @@ def load(path: Path, version: str) -> Carried:
         values["screen_senders"],
         values["screen_forms"],
         {"template_version": template, "entries": entries},
+        values["models"],
+        values["titles"],
+        values["cards"],
+        {rule: values[rule] for rule in _RULES},
     )
 
 
@@ -84,6 +123,101 @@ def _unconfirmed(fact: Any, version: str) -> str | None:
     if fact["app_version"] != version:
         return f"confirmed for app {fact['app_version']}, not {version}"
     return None
+
+
+def _malformed(section: str, key: str, value: Any) -> str | None:
+    """Why a fact's value is none its section can hold, or None. The screen forms are
+    checked against the app's frame forms by ``gen_models_routing.parse``."""
+    if section == "remote_config":
+        fits = type(value) is int if key == "template_version" else isinstance(value, str)
+    elif section == "request_cases":
+        fits = _sends(value)
+    elif section == "screen_senders":
+        fits = isinstance(value, list) and all(map(_sends, value))
+    elif section == "models":
+        fits = _model(value)
+    elif section == "titles":
+        fits = _title(value)
+    elif section in _RULES:
+        fits = isinstance(value, dict) and _text(value.get(_RULES[section]))
+    elif section == "cards":
+        fits = isinstance(value, list) and value != [] and all(map(_text, value))
+    else:
+        fits = True
+    return None if fits else f"no value for this section: {value!r}"
+
+
+def _sends(case: Any) -> bool:
+    """Whether a case says how the app sends a command: a request type, or that it does."""
+    return isinstance(case, dict) and (case.get("sent") is True or type(case.get("msgType")) is int)
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _title(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and _text(value.get("title"))
+        and isinstance(value.get("in_bundle", True), bool)
+    )
+
+
+def _gate(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"when", "shows", "page"}
+        and isinstance(value["when"], dict)
+        and all(map(_text, value["when"].values()))
+        and isinstance(value["shows"], list)
+        and value["shows"] != []
+        and all(map(_text, value["shows"]))
+        and _text(value["page"])
+    )
+
+
+def _model(value: Any) -> bool:
+    """Whether a model's fact says which screens it has, their gates and its own titles."""
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"ui", "gates", "titles"}
+        and value["ui"] in ("rn", "native")
+        and isinstance(value["gates"], list)
+        and all(map(_gate, value["gates"]))
+        and isinstance(value["titles"], dict)
+        and all(map(_title, value["titles"].values()))
+    )
+
+
+def titles_doc(facts: Carried, english: Collection[str]) -> dict[str, Any]:
+    """The setting-title input (``gen_models_join``) of the carried titles, each found in the
+    app's ``english`` texts in any case, or marked ``"in_bundle": false``: shown by a native
+    screen, whose texts we don't read."""
+    texts = {text.strip().casefold() for text in english}
+    causes = []
+
+    def checked(where: str, titles: Mapping[str, Any]) -> dict[str, Any]:
+        for ident, row in titles.items():
+            if row.get("in_bundle", True) and row["title"].casefold() not in texts:
+                causes.append(f"{where}: {ident}: no text {row['title']!r} in the app")
+        return {
+            ident: {key: value for key, value in row.items() if key != "in_bundle"}
+            for ident, row in titles.items()
+        }
+
+    doc: dict[str, Any] = {
+        "titles": checked("titles", facts.titles),
+        "models": {},
+        "native_models": {},
+        **facts.rules,
+    }
+    for code, model in facts.models.items():
+        own = doc["models" if model["ui"] == "rn" else "native_models"]
+        own[code] = checked(f"titles of {code}", model["titles"])
+    if causes:
+        raise ExtractError(*causes)
+    return doc
 
 
 def routing_doc(
