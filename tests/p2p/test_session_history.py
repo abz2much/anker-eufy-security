@@ -298,7 +298,9 @@ async def test_every_reader_of_a_failed_walk_gets_the_walk_s_own_traceback(seria
 
 
 @STATIONS
-async def test_a_cancelled_reader_leaves_the_walk_to_the_others(serial: str) -> None:
+async def test_a_cancelled_reader_leaves_the_walk_to_the_others(
+    serial: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Cancelling one listing neither cancels the page the others wait for nor ends the
     walk: the page is asked again after its timeout, a later request still joins, and the
     remaining listings get every row; nothing reaches the loop's exception handler."""
@@ -306,14 +308,30 @@ async def test_a_cancelled_reader_leaves_the_walk_to_the_others(serial: str) -> 
     fake = _station(serial)
     fake.history_ignored = 1
     async for session in _session(fake):
+        request = session._history._core._request
+        limits = [0.1]  # the unanswered page's; every other page has the default
+
+        async def impatient(
+            *args: Any,
+            request: Callable[..., Any] = request,
+            limits: list[float] = limits,
+            **kwargs: Any,
+        ) -> Any:
+            if kwargs["label"] == "history query" and limits:
+                kwargs["timeout"] = limits.pop()
+            return await request(*args, **kwargs)
+
+        monkeypatch.setattr(session._history._core, "_request", impatient)
         with _LoopErrors() as errors:
-            gone = asyncio.ensure_future(session.async_list_history(*DAYS, timeout=0.3))
-            stays = asyncio.ensure_future(session.async_list_history(*DAYS, timeout=0.3))
-            await asyncio.sleep(0.1)
+            gone = asyncio.ensure_future(session.async_list_history(*DAYS))
+            stays = asyncio.ensure_future(session.async_list_history(*DAYS))
+            async with asyncio.timeout(5):
+                while not fake.history_queries:
+                    await asyncio.sleep(0.01)
             gone.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await gone
-            late = asyncio.ensure_future(session.async_list_history(*DAYS, timeout=0.3))
+            late = asyncio.ensure_future(session.async_list_history(*DAYS))
             assert [_ids(await stays), _ids(await late)] == [everything, everything]
             assert await errors.settle() == []
         assert len(fake.history_queries) == 1 + one_walk  # the unanswered page, then the walk
@@ -415,18 +433,20 @@ async def test_a_joiner_does_not_extend_the_join_window(
     monkeypatch.setattr(history_module, "time", clock)
     everything, one_walk = await _alone(serial, ONE_DAY)
     fake = _station(serial)
-    fake.history_ignored = 1
+    page = _HeldPage(fake, monkeypatch)
     async for session in _session(fake):
-        first = asyncio.ensure_future(session.async_list_history(*ONE_DAY, timeout=0.3))
-        await asyncio.sleep(0.05)  # its first page is asked and left unanswered
+        first = asyncio.ensure_future(session.async_list_history(*ONE_DAY))
+        await page.asked.wait()
         clock.offset = history_module.HISTORY_JOIN_WINDOW / 2
-        joiner = asyncio.ensure_future(session.async_list_history(*ONE_DAY, timeout=0.3))
+        joiner = asyncio.ensure_future(session.async_list_history(*ONE_DAY))
         await asyncio.sleep(0)
         clock.offset = history_module.HISTORY_JOIN_WINDOW
-        late = await session.async_list_history(*ONE_DAY, timeout=0.3)
-        assert _ids(late) == _ids(await first) == _ids(await joiner) == everything
-        # the unanswered page, the walk shared by the first two, the late request's own walk
-        assert len(fake.history_queries) == 1 + 2 * one_walk
+        late = asyncio.ensure_future(session.async_list_history(*ONE_DAY))
+        await asyncio.sleep(0)
+        page.release()
+        assert _ids(await late) == _ids(await first) == _ids(await joiner) == everything
+        # the walk shared by the first two, the late request's own walk
+        assert len(fake.history_queries) == 2 * one_walk
 
 
 @STATIONS
@@ -440,7 +460,7 @@ async def test_an_older_walk_s_first_page_leaves_the_newer_walk_joinable(
     monkeypatch.setattr(history_module, "time", clock)
     everything, one_walk = await _alone(serial, ONE_DAY)
     fake = _station(serial)
-    fake.history_ignored = 1  # the first walk's first page waits for its resend
+    page = _HeldPage(fake, monkeypatch)
     async for session in _session(fake):
         third: list[asyncio.Task[list[HistoryRecord]]] = []
 
@@ -451,19 +471,19 @@ async def test_an_older_walk_s_first_page_leaves_the_newer_walk_joinable(
         ) -> bool:
             # the first walk's first page is read while the second walk waits for its own
             if not third:
-                third.append(
-                    asyncio.ensure_future(session.async_list_history(*ONE_DAY, timeout=0.3))
-                )
+                third.append(asyncio.ensure_future(session.async_list_history(*ONE_DAY)))
             return True
 
-        first = asyncio.ensure_future(session.async_list_history(*ONE_DAY, keep=keep, timeout=0.3))
-        await asyncio.sleep(0.05)
+        first = asyncio.ensure_future(session.async_list_history(*ONE_DAY, keep=keep))
+        await page.asked.wait()
         clock.offset = history_module.HISTORY_JOIN_WINDOW  # the first walk takes no joiners
-        second = asyncio.ensure_future(session.async_list_history(*ONE_DAY, timeout=0.3))
+        second = asyncio.ensure_future(session.async_list_history(*ONE_DAY))
+        await asyncio.sleep(0)
+        page.release()
         results = [await first, await second, await third[0]]
         assert [_ids(r) for r in results] == [everything] * 3
-        # the unanswered page, the first walk, the second walk joined by the third request
-        assert len(fake.history_queries) == 1 + 2 * one_walk
+        # the first walk, the second walk joined by the third request
+        assert len(fake.history_queries) == 2 * one_walk
 
 
 def test_the_join_window_is_the_app_s() -> None:
