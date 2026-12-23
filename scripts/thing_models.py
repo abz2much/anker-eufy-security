@@ -28,6 +28,7 @@ import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import batched
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Final
@@ -40,6 +41,9 @@ GOLDENS_DIR: Final = ROOT / "tests" / "fixtures" / "thing_models"
 DOC: Final = ROOT / "docs" / "reference" / "thing-models.md"
 
 TD_FILE: Final = "td.json"
+CODES_PER_REQUEST: Final = 36
+"""The product codes one request asks for: the cloud answered only the first 59 of 167
+(23 December 2026), and three requests of 36 in full."""
 BEGIN_MARKER: Final = "<!-- BEGIN GENERATED: scripts/thing_models.py inventory -->"
 END_MARKER: Final = "<!-- END GENERATED: scripts/thing_models.py inventory -->"
 
@@ -617,6 +621,14 @@ def product_codes(devices: Iterable[Mapping[str, Any]]) -> list[str]:
     return sorted(codes)
 
 
+async def thing_descriptions(api: Any, codes: Sequence[str]) -> list[Mapping[str, Any]]:
+    """The thing descriptions of ``codes``, asked for :data:`CODES_PER_REQUEST` at a time."""
+    things: list[Mapping[str, Any]] = []
+    for group in batched(codes, CODES_PER_REQUEST, strict=False):
+        things += await api.async_get_thing_descriptions(group)
+    return things
+
+
 async def fetch(store_path: Path, out: Path, codes: Sequence[str]) -> None:
     import aiohttp  # noqa: PLC0415 - only this command needs the network
 
@@ -644,7 +656,7 @@ async def fetch(store_path: Path, out: Path, codes: Sequence[str]) -> None:
             codes = product_codes(device.raw for device in devices)
             if not codes:
                 raise SystemExit("no product code in the device list: pass --product-code")
-        things = await api.async_get_thing_descriptions(codes)
+        things = await thing_descriptions(api, codes)
         returned: set[str] = set()
         for thing in things:
             profile = thing.get("profile") or {}

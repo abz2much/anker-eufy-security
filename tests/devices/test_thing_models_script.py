@@ -1,12 +1,14 @@
-"""``scripts/thing_models.py``: the product-code resolution for ``fetch``, and a driver
-failure as a HarnessError."""
+"""``scripts/thing_models.py``: the product-code resolution and the grouped requests of
+``fetch``, and a driver failure as a HarnessError."""
 
 from __future__ import annotations
 
 import importlib.util
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -39,6 +41,19 @@ def test_product_codes_fall_back_to_the_serials_model() -> None:
     assert _script().product_codes(devices) == sorted(
         {SYNTHETIC.station_sn[:5], SYNTHETIC.camera_sn[:5], "T8161"}
     )
+
+
+class _CappedCloud:
+    """A cloud that answers only the first 59 codes of a request, as eufy's did."""
+
+    async def async_get_thing_descriptions(self, codes: Sequence[str]) -> list[Mapping[str, Any]]:
+        return [{"profile": {"product_code": code}} for code in codes[:59]]
+
+
+async def test_every_model_is_fetched_when_the_cloud_cuts_a_long_request_short() -> None:
+    codes = [f"T{number:04}" for number in range(168)]
+    things = await _script().thing_descriptions(_CappedCloud(), codes)
+    assert [thing["profile"]["product_code"] for thing in things] == codes
 
 
 def test_a_driver_failure_is_a_harness_error(monkeypatch: pytest.MonkeyPatch) -> None:
