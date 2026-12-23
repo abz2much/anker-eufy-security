@@ -4517,5 +4517,359 @@
    "source": "src/anker_eufy_security/devices/_chime_data.py",
    "app_version": "6.1.40"
   }
+ },
+ "locks": {
+  "T8500": {
+   "value": {
+    "prefix": "T8500",
+    "serial_char": null,
+    "p2p": "Station",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8501": {
+   "value": {
+    "prefix": "T8501",
+    "serial_char": null,
+    "p2p": "AnkerBleV12",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": 6610,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8502": {
+   "value": {
+    "prefix": "T8502",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": {
+     "main_key": "esl_support_hkdf_8502_version",
+     "main": "2.2.0.0",
+     "wifi_key": "esl_support_hkdf_8502_wifi_version",
+     "wifi": "0.3.0.0"
+    }
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8503": {
+   "value": {
+    "prefix": "T8503",
+    "serial_char": null,
+    "p2p": "AnkerBleV12",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": 6610,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8506": {
+   "value": {
+    "prefix": "T8506",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8506_8": {
+   "value": {
+    "prefix": "T8506",
+    "serial_char": [
+     6,
+     "8"
+    ],
+    "p2p": null,
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8510": {
+   "value": {
+    "prefix": "T8510",
+    "serial_char": null,
+    "p2p": "Station",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8520": {
+   "value": {
+    "prefix": "T8520",
+    "serial_char": null,
+    "p2p": "Anker",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8520_8": {
+   "value": {
+    "prefix": "T8520",
+    "serial_char": [
+     6,
+     "8"
+    ],
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8520_9": {
+   "value": {
+    "prefix": "T8520",
+    "serial_char": [
+     6,
+     "9"
+    ],
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8530": {
+   "value": {
+    "prefix": "T8530",
+    "serial_char": null,
+    "p2p": "Anker",
+    "plain_1961": true,
+    "mqtt": "never",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8531": {
+   "value": {
+    "prefix": "T8531",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8532": {
+   "value": {
+    "prefix": "T8532",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85D0": {
+   "value": {
+    "prefix": "T85D0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85D2": {
+   "value": {
+    "prefix": "T85D2",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F0": {
+   "value": {
+    "prefix": "T85F0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F1": {
+   "value": {
+    "prefix": "T85F1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F2": {
+   "value": {
+    "prefix": "T85F2",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85F3": {
+   "value": {
+    "prefix": "T85F3",
+    "serial_char": null,
+    "p2p": null,
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85L0": {
+   "value": {
+    "prefix": "T85L0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85L1": {
+   "value": {
+    "prefix": "T85L1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85M0": {
+   "value": {
+    "prefix": "T85M0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85M1": {
+   "value": {
+    "prefix": "T85M1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85P0": {
+   "value": {
+    "prefix": "T85P0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85P1": {
+   "value": {
+    "prefix": "T85P1",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "always",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  },
+  "T85V0": {
+   "value": {
+    "prefix": "T85V0",
+    "serial_char": null,
+    "p2p": "Anker_Company",
+    "plain_1961": false,
+    "mqtt": "standalone",
+    "ecdh_param": null,
+    "hkdf": null
+   },
+   "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
+   "app_version": "6.1.40"
+  }
  }
 }

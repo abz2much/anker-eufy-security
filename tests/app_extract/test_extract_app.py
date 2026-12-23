@@ -36,6 +36,7 @@ OUTPUTS = {
     "hb_capability_config.json",
     "device_configuration.json",
     "time_zone_local.json",
+    "lock_routes.json",
 }
 
 

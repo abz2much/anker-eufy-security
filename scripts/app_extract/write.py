@@ -12,7 +12,7 @@ import gen_models_routing
 
 from app_extract import ExtractError, apk, bundle, carried, chimes, frames, layout
 
-_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,7 @@ def build(
     return {
         "app_routing.json": _json(routing | {"source": source}),
         "firebase_rc_EE.json": _json(known.remote_config),
+        "lock_routes.json": _json({"models": known.locks}),
         **{name: content for name, content in app.files.items() if name.endswith(".json")},
         **layouts,
     }
