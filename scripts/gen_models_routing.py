@@ -52,6 +52,8 @@ LIBRARY_FORMS = {
     "string_int": messages.STRING_CMDS,
 }
 _FIELD_READERS = {"int": False, "flag": True}  # reader -> EcbValueField.flag
+SENT = "sent"
+"""In place of a request type: the app is known to send the command, its type is not."""
 _INT_REQUEST = 10  # the request type that sends one int (and the owner id)
 OWNER_JSON_READER = "json+account"
 """The request case that sends the params as JSON text with the owner's id added."""
@@ -65,10 +67,12 @@ class Routing:
 
     forms: Mapping[int, str]
     caller_channel: frozenset[int]
-    msg_types: Mapping[int, int]
+    msg_types: Mapping[int, int | str]
     fields: Mapping[int, tuple[str, str | None]]
     screen_forms: Mapping[int, Mapping[str, Any]]
-    screen_senders: Mapping[int, frozenset[int | None]]
+    screen_senders: Mapping[int, frozenset[int | str | None]]
+    unproven: frozenset[int] = frozenset()
+    """Commands with a frame form that nothing shows the app to send, or not to send."""
 
 
 def parse(doc: Mapping[str, Any]) -> Routing:
@@ -82,21 +86,24 @@ def parse(doc: Mapping[str, Any]) -> Routing:
         )
         cases = doc["executor"]["cases"]
         # A case whose request type is no number (a WebRTC-only state) sends no P2P frame.
-        msg_types = {
-            int(c): case["msgType"] for c, case in cases.items() if type(case["msgType"]) is int
+        msg_types: dict[int, int | str] = {
+            int(c): SENT if case.get("sent") is True else case["msgType"]
+            for c, case in cases.items()
+            if case.get("sent") is True or type(case["msgType"]) is int
         }
         fields = {int(c): (str(case["reader"]), case.get("field")) for c, case in cases.items()}
         screen_forms = {int(c): f for c, f in doc["screens"]["forms"].items()}
         senders = {
-            int(c): frozenset(s.get("msgType") for s in rows)
+            int(c): frozenset(SENT if s.get("sent") is True else s.get("msgType") for s in rows)
             for c, rows in doc["screens"]["senders"].items()
         }
+        unproven = frozenset(int(c) for c in doc.get("unproven", ()))
     except (KeyError, TypeError, ValueError, AttributeError) as err:
         raise GeneratorError(f"routing input: malformed ({err!r})") from err
     for cmd, form in screen_forms.items():
         if forms.get(cmd) != form.get("form") or not isinstance(form.get("params"), dict):
             raise GeneratorError(f"routing input: screen form {cmd} does not match its frame form")
-    return Routing(forms, caller, msg_types, fields, screen_forms, senders)
+    return Routing(forms, caller, msg_types, fields, screen_forms, senders, unproven)
 
 
 def load(path: Path) -> Routing:
@@ -177,6 +184,11 @@ def route(template: Any, routing: Routing, *, native_screens: bool, kind: str = 
     senders = routing.screen_senders.get(cmd, frozenset())
     if native_screens and form in SCALAR_FORMS and senders - {0, None}:
         return Route(template, screen=True)
+    if cmd in routing.unproven:
+        raise GeneratorError(
+            f"command {cmd}: the app has a frame form for it, but no fact says whether it"
+            " sends this write"
+        )
     return Route(None)
 
 
@@ -201,10 +213,14 @@ def apply(
             continue
         table = entry.get("write_table") or {}
         kind = str(entry.get("kind"))
-        routes = {
-            k: route(t, routing, native_screens=native_screens, kind=kind) for k, t in table.items()
-        }
-        write = route(entry.get("write"), routing, native_screens=native_screens, kind=kind)
+        try:
+            routes = {
+                k: route(t, routing, native_screens=native_screens, kind=kind)
+                for k, t in table.items()
+            }
+            write = route(entry.get("write"), routing, native_screens=native_screens, kind=kind)
+        except GeneratorError as err:
+            raise GeneratorError(f"{ident}: {err}") from err
         if write.template is None and entry.get("write") is None and not table:
             continue
         unsent = [r for r in (write, *routes.values()) if r.template is None]
