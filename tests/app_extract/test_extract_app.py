@@ -16,6 +16,7 @@ from .fakes import (
     FACTS_FILE,
     MODULE,
     apk,
+    chime_modules,
     edited,
     fake_apks,
     fake_bundle,
@@ -144,6 +145,7 @@ LAYOUT_OUTPUTS = {
     "settings_trees.json",
     "app_setting_titles.json",
     "app_shown.json",
+    "app_chime_rules.json",
 }
 
 
@@ -175,7 +177,11 @@ def screens(monkeypatch: pytest.MonkeyPatch) -> None:
         for page, at in {"General": 0, **dict.fromkeys(sorted(named), 1)}.items()
     )
     text = fake_bundle(
-        {MODULE + "general.tsx": ("x.DMKeys.ledSwitch", []), MODULE + "other.tsx": ("", [])},
+        {
+            MODULE + "general.tsx": ("x.DMKeys.ledSwitch", []),
+            MODULE + "other.tsx": ("", []),
+            **chime_modules(),
+        },
         english={row["title"]: row["title"] for row in rows},
         routes=(route, [MODULE + "general.tsx", MODULE + "other.tsx"]),
     )
@@ -201,6 +207,7 @@ def test_a_run_with_a_cache_writes_the_layout_and_titles_too(tmp_path: Path) -> 
     assert docs["app_setting_titles.json"]["titles"]["led_on_off"] == {"title": "Status LED"}
     options = docs["app_choice_labels.json"]["T8420"]["nightvision_type_new"]
     assert {"ui": "100", "app": "Off"} in options
+    assert docs["app_chime_rules.json"]["excluded"] == {"T8215": ["T8028"]}
 
 
 @pytest.mark.usefixtures("screens")

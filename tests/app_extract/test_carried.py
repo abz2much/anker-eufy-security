@@ -136,6 +136,8 @@ def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
         ("defaults", "watch_view_mode", {"source": "the screen shows it", "value": 12}),
         ("read_empty", "working_mode_value", {"source": "the screen shows Standard"}),
         ("advanced", "working_mode_value", {"kind": "enum"}),
+        ("chimes", "T8023", {"volume_max": "26", "repeater": False}),
+        ("chimes", "T8023", {"volume_max": 26}),
     ],
 )
 def test_a_fact_with_a_value_of_another_shape_is_refused(

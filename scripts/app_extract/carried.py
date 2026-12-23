@@ -56,6 +56,7 @@ _SECTIONS = (
     "pages",
     "shown",
     "labels",
+    "chimes",
     *_RULES,
 )
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
@@ -70,8 +71,8 @@ _KEYS = {"value", "source", "app_version"}
 
 @dataclass(frozen=True)
 class Carried:
-    """The facts' values, by command id, Remote Config key, product code (``models``) or
-    setting identifier; ``rules`` by rule, then identifier."""
+    """The facts' values, by command id, Remote Config key, product code (``models``,
+    ``chimes``) or setting identifier; ``rules`` by rule, then identifier."""
 
     cases: dict[str, Any]
     senders: dict[str, Any]
@@ -83,6 +84,7 @@ class Carried:
     pages: dict[str, str | None]
     shown: dict[str, list[str]]
     labels: dict[str, dict[str, Any]]
+    chimes: dict[str, dict[str, Any]]
     rules: dict[str, dict[str, Any]]
 
 
@@ -130,6 +132,7 @@ def load(path: Path, version: str) -> Carried:
         values["pages"],
         values["shown"],
         values["labels"],
+        values["chimes"],
         {rule: values[rule] for rule in _RULES},
     )
 
@@ -172,6 +175,13 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
         fits = _texts(value)
     elif section == "shown":
         fits = value == [] or _texts(value)
+    elif section == "chimes":
+        fits = (
+            isinstance(value, dict)
+            and value.keys() == {"volume_max", "repeater"}
+            and type(value["volume_max"]) is int
+            and isinstance(value["repeater"], bool)
+        )
     else:
         fits = True
     return None if fits else f"no value for this section: {value!r}"

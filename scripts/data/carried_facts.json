@@ -4483,5 +4483,39 @@
    "source": "src/anker_eufy_security/devices/data/models/T8910.json",
    "app_version": "6.1.40"
   }
+ },
+ "chimes": {
+  "T8023": {
+   "value": {
+    "volume_max": 26,
+    "repeater": false
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8024": {
+   "value": {
+    "volume_max": 26,
+    "repeater": false
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8026": {
+   "value": {
+    "volume_max": 100,
+    "repeater": true
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  },
+  "T8028": {
+   "value": {
+    "volume_max": 100,
+    "repeater": true
+   },
+   "source": "src/anker_eufy_security/devices/_chime_data.py",
+   "app_version": "6.1.40"
+  }
  }
 }
