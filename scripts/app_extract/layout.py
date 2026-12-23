@@ -53,13 +53,24 @@ def routes(modules: Mapping[str, bundle.Module]) -> dict[str, str]:
 
 def pages(modules: Mapping[str, bundle.Module]) -> dict[str, frozenset[str]]:
     """Page name -> the identifiers of its settings: those its screen names, and those of
-    the view models of the same feature (source folder) that the screen requires itself."""
+    the view models of the same feature (source folder) that the screen requires itself.
+    ExtractError when a screen is missing or no screen names a setting."""
     settings = _settings(modules)
     found = {}
-    for page, screen in routes(modules).items():
-        required = modules[screen].deps if screen in modules else ()
+    screens = routes(modules)
+    missing = [
+        f"settings bundle: page {page}: no module {screen}"
+        for page, screen in screens.items()
+        if screen not in modules
+    ]
+    if missing:
+        raise ExtractError(*missing)
+    for page, screen in screens.items():
+        required = modules[screen].deps
         files = [screen, *(name for name in required if name and _is_model_of(name, screen))]
         found[page] = frozenset().union(*(settings.get(name, ()) for name in files))
+    if not any(found.values()):
+        raise ExtractError("settings bundle: no page names a setting")
     return found
 
 

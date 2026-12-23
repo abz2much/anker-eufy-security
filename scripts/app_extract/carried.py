@@ -157,7 +157,24 @@ def _text(value: Any) -> bool:
 
 
 def _title(value: Any) -> bool:
-    return isinstance(value, dict) and _text(value.get("title"))
+    return (
+        isinstance(value, dict)
+        and _text(value.get("title"))
+        and isinstance(value.get("in_bundle", True), bool)
+    )
+
+
+def _gate(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"when", "shows", "page"}
+        and isinstance(value["when"], dict)
+        and all(map(_text, value["when"].values()))
+        and isinstance(value["shows"], list)
+        and value["shows"] != []
+        and all(map(_text, value["shows"]))
+        and _text(value["page"])
+    )
 
 
 def _model(value: Any) -> bool:
@@ -167,9 +184,7 @@ def _model(value: Any) -> bool:
         and value.keys() == {"ui", "gates", "titles"}
         and value["ui"] in ("rn", "native")
         and isinstance(value["gates"], list)
-        and all(
-            isinstance(g, dict) and g.keys() == {"when", "shows", "page"} for g in value["gates"]
-        )
+        and all(map(_gate, value["gates"]))
         and isinstance(value["titles"], dict)
         and all(map(_title, value["titles"].values()))
     )

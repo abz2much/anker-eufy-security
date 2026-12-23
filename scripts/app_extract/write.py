@@ -102,6 +102,8 @@ def _layouts(apks: Path, screens: Screens, known: carried.Carried | None) -> dic
             trees[code] = layout.tree(found, td, ui=model["ui"], gates=model["gates"])
         except ExtractError as err:
             causes += err.causes
+        except (AttributeError, KeyError, TypeError) as err:
+            causes.append(f"{code}: a thing description of another shape ({err})")
     if causes or known is None:
         raise ExtractError(*causes)
     return {

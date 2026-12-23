@@ -109,3 +109,18 @@ def test_shown_lists_the_pages_of_each_setting() -> None:
         "volume": ["Audio", "General"],
         "alarm_tone": ["Audio"],
     }
+
+
+def test_screens_that_name_no_setting_are_refused() -> None:
+    general = MODULE + "general_General.tsx"
+    route = "{ name: x.NavigationKeys.General, component: require(dependencyMap[0]).Screen }"
+    text = fake_bundle({general: ('x.DMKeys["ledSwitch"]', [])}, routes=(route, [general]))
+    with pytest.raises(ExtractError, match="no page names a setting"):
+        layout.pages(bundle.parse(text))
+
+
+def test_a_page_whose_screen_is_not_in_the_bundle_is_refused() -> None:
+    modules = _modules()
+    del modules[MODULE + "general_General.tsx"]
+    with pytest.raises(ExtractError, match="General"):
+        layout.pages(modules)

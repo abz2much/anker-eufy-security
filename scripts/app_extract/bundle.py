@@ -52,6 +52,7 @@ class Module:
 def read(apks: Path, tool: Path, work: Path) -> dict[str, Module]:
     """The modules of the settings bundle in ``apks``. The decompiled text is kept in
     ``work``, so the same bundle and program decompile once."""
+    tool = tool.resolve()  # a bare name would run the PATH's program, not the checked one
     try:
         program = hashlib.sha256(tool.read_bytes()).hexdigest()
     except OSError as err:

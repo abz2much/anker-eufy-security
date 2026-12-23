@@ -400,13 +400,6 @@
   }
  },
  "variants": {
-  "detection_sensitivity_test_mode": {
-   "value": {
-    "primary": "detection_sensitivity"
-   },
-   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
-  },
   "nightvision_type": {
    "value": {
     "primary": "nightvision_type_new",

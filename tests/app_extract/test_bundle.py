@@ -113,3 +113,17 @@ def test_an_app_without_the_bundle_is_refused(
     tool = _tool(tmp_path, monkeypatch, "")
     with pytest.raises(ExtractError, match=r"split_feature_asset_pack\.apk"):
         bundle.read(tmp_path, tool, tmp_path / "work")
+
+
+def test_the_checked_program_runs_not_one_of_that_name_on_the_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool = _tool(tmp_path, monkeypatch, "sys.exit('the checked one')")
+    other = tmp_path / "other" / tool.name
+    other.parent.mkdir()
+    other.write_text(f"#!{sys.executable}\nimport sys\nsys.exit('another one')\n", encoding="utf-8")
+    other.chmod(0o755)
+    monkeypatch.setenv("PATH", str(other.parent))
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ExtractError, match="the checked one"):
+        bundle.read(_app(tmp_path / "apk"), Path(tool.name), tmp_path / "work")

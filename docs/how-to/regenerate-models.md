@@ -328,10 +328,10 @@ setting and the command named, until a fact is added. For a new app version, con
 
 With `--cache`, `extract_app.py` also writes `settings_trees.json`, `app_shown.json`,
 `app_setting_titles.json` and `app_choice_labels.json` for the models in that folder of
-thing descriptions (`--product-code` picks some of them):
+thing descriptions (`--product-code` picks some of them), here `.work/pilots` with a fetch of two:
 
 ```
-uv run python scripts/extract_app.py --cache .work/cache/things_all --product-code T8170
+uv run python scripts/extract_app.py --cache .work/pilots --product-code T8170 --product-code T8420
 ```
 
 It decompiles the app's React Native settings bundle with
@@ -342,7 +342,8 @@ the same feature that the screen requires. Positions come from the thing descrip
 
 `carried_facts.json` holds the rest: which settings screens a model has (React Native or
 native), the settings shown for one value of another, the titles, the device cards'
-settings and the hand-read rules (units, switches, screen values, domains, object writes).
+settings and the hand-read rules (variants, structured, units, excluded, switches, screen
+values, domains, object writes).
 A title must be in the app's English texts, or be marked `"in_bundle": false`. The facts
 cover T8170 and T8420 only; a model without a fact is refused. `app_choice_labels.json` has
 no titles yet, so labels come from the thing description. **Don't write files generated
@@ -351,7 +352,7 @@ from these inputs to the package yet**: some labels and page placements are lost
 Compare a regeneration with the shipped files before using it:
 
 ```
-uv run python scripts/gen_models.py T8170 T8420 --out .work/regen
+uv run python scripts/gen_models.py T8170 T8420 --cache .work/pilots --out .work/regen
 uv run python scripts/compare_models.py .work/regen
 ```
 

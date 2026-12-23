@@ -248,3 +248,29 @@ def test_a_screen_form_keeps_the_order_of_its_members(tmp_path: Path) -> None:
     forms = json.loads(outputs["app_routing.json"])["screens"]["forms"]
     for cmd, fact in facts.items():
         assert json.dumps(forms[cmd]) == json.dumps(fact["value"])
+
+
+@pytest.mark.usefixtures("screens")
+@pytest.mark.parametrize(
+    "td",
+    [
+        [],
+        {"properties": None},
+        {"properties": ["text"]},
+        {
+            "properties": [
+                {"identifier": "power_manager_mode", "data_type": {"specs": {"eunmList": ["3"]}}}
+            ]
+        },
+    ],
+)
+def test_a_thing_description_of_another_shape_is_a_cause(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], td: Any
+) -> None:
+    cache = _cache(tmp_path / "things", "T8170", "T0001")
+    (cache / "T8170" / "td.json").write_text(json.dumps(td), encoding="utf-8")
+    args = ["--apks", str(good_app(tmp_path)), "--out", str(tmp_path / "out")]
+    assert extract_app.main([*args, "--cache", str(cache)]) == 2
+    err = capsys.readouterr().err
+    assert "T8170" in err
+    assert "T0001" in err

@@ -20,6 +20,12 @@ MODELS = Path(__file__).resolve().parents[2] / "src/anker_eufy_security/devices/
 FACTS = carried.load(FACTS_FILE, "6.1.40")
 
 
+def _gated(**edit: Any) -> dict[str, Any]:
+    """A native model's fact with one gate, changed by ``edit``."""
+    gate = {"when": {"power_manager_mode": "3"}, "shows": ["video_clip_length"], "page": "Page"}
+    return {"ui": "native", "gates": [gate | edit], "titles": {}}
+
+
 def _english() -> frozenset[str]:
     """Every carried title that is said to be in the app's English texts, in capitals."""
     rows = [
@@ -62,6 +68,13 @@ def test_a_title_known_to_be_elsewhere_needs_no_text(tmp_path: Path) -> None:
         ("titles", "led_on_off", "Status LED"),
         ("models", "T8420", {"ui": "other", "gates": [], "titles": {}}),
         ("models", "T8420", {"ui": "native", "titles": {}}),
+        ("titles", "led_on_off", {"title": "Elsewhere", "in_bundle": None}),
+        ("models", "T8420", {"ui": "native", "gates": [{"when": None}], "titles": {}}),
+        ("models", "T8420", _gated(when="power_manager_mode")),
+        ("models", "T8420", _gated(when={"power_manager_mode": 3})),
+        ("models", "T8420", _gated(shows="abc")),
+        ("models", "T8420", _gated(shows=[])),
+        ("models", "T8420", _gated(page=5)),
         ("cards", "device_name", "card"),
         ("structured", "spotlight_schedule_config", {}),
         ("variants", "nightvision_type", {}),
@@ -87,9 +100,8 @@ def test_the_carried_titles_are_the_ones_we_ship(code: str) -> None:
     own = doc["models" if rn else "native_models"].get(code, {})
     join._variants(code, settings, doc, {})
     join._names(code, settings, own, doc["titles"] if rn else {}, {})
-    for key in ("name", "variant_of"):
-        want = {k: e[key] for k, e in shipped.items() if key in e}
-        assert {k: e[key] for k, e in settings.items() if key in e} == want
+    want = {k: e["name"] for k, e in shipped.items() if "name" in e}
+    assert {k: e["name"] for k, e in settings.items() if "name" in e} == want
 
 
 def test_a_gate_sets_the_value_and_page_we_ship() -> None:
@@ -138,3 +150,14 @@ def test_the_generator_takes_every_carried_rule() -> None:
     join._excluded("T8420", settings, doc, {})
     join._units("T8420", settings, doc, {}, rn=False)
     assert settings == {"video_clip_length": {"kind": "range", "unit": "s"}}
+
+
+def test_the_carried_variants_hold_on_every_shipped_model() -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    for path in sorted(MODELS.glob("T*.json")):
+        shipped = json.loads(path.read_text(encoding="utf-8")).get("settings", {})
+        settings = {k: {"kind": e["kind"]} for k, e in shipped.items()}
+        join._variants(path.stem, settings, doc, {})
+        for ident in doc["variants"].keys() & settings.keys():
+            found = settings[ident].get("variant_of")
+            assert found == shipped[ident].get("variant_of"), f"{path.stem} {ident}"
