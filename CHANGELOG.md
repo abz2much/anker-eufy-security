@@ -4,6 +4,13 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.13](https://github.com/abz2much/anker-eufy-security/compare/v0.2.12...v0.2.13) (2026-12-23)
+
+
+### Bug Fixes
+
+* **devices:** read package switches and the delivery guard as the device stores them ([#72](https://github.com/abz2much/anker-eufy-security/issues/72)) ([20569a5](https://github.com/abz2much/anker-eufy-security/commit/20569a5ce2d3c356f65155a2dedd324b2219a62b))
+
 ## [0.2.12](https://github.com/abz2much/anker-eufy-security/compare/v0.2.11...v0.2.12) (2026-12-22)
 
 
