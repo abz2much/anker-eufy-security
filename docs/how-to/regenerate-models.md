@@ -328,10 +328,11 @@ setting and the command named, until a fact is added. For a new app version, con
 
 With `--cache`, `extract_app.py` also writes `settings_trees.json`, `app_shown.json`,
 `app_setting_titles.json` and `app_choice_labels.json` for the models in that folder of
-thing descriptions (`--product-code` picks some of them), here `.work/pilots` with a fetch of two:
+thing descriptions, or for the ones `--product-code` picks:
 
 ```
-uv run python scripts/extract_app.py --cache .work/pilots --product-code T8170 --product-code T8420
+uv run python scripts/extract_app.py --cache .work/things
+uv run python scripts/extract_app.py --cache .work/things --product-code T8170 --product-code T8420
 ```
 
 It decompiles the app's React Native settings bundle with
@@ -340,24 +341,33 @@ It decompiles the app's React Native settings bundle with
 (`--tool`). A page's settings are those its screen names, and those of the view models of
 the same feature that the screen requires. Positions come from the thing description.
 
-`carried_facts.json` holds the rest: which settings screens a model has (React Native or
-native), the settings shown for one value of another, the titles, the device cards'
-settings and the hand-read rules (variants, structured, units, excluded, switches, screen
-values, domains, object writes).
-A title must be in the app's English texts, or be marked `"in_bundle": false`. The facts
-cover T8170 and T8420 only; a model without a fact is refused. `app_choice_labels.json` has
-no titles yet, so labels come from the thing description. **Don't write files generated
-from these inputs to the package yet**: some labels and page placements are lost.
+`carried_facts.json` holds what the app doesn't show us, for every bundled model:
+
+| section | what it says |
+|---|---|
+| `models` | which settings screens a model has, the settings shown for one value of another, and its own titles. `rn` is React Native, `native` is packed, `unproven` means nothing shows which |
+| `titles`, `labels` | setting and option titles, with the models that show another one. The thing description titles an option that has none |
+| `pages`, `shown`, `cards` | the page of a setting the page rule can't place (`null`: none), the settings that are on some page (empty: on none), and the ones on a device card |
+| the other sections | the title input's hand-read rules (see [Inputs](#inputs)), under the names they have there |
+
+A setting title must be in the app's English texts, or be marked `"in_bundle": false`. A
+model without a `models` fact is refused. Every fact's value comes from a file in this
+repository, and `tests/app_extract/test_all_models.py` compares the facts with all bundled
+models: when a bundled file changes on purpose, change the fact with it.
+
+**Don't ship files generated from these inputs yet**: check the writes on a real device first.
 
 Compare a regeneration with the shipped files before using it:
 
 ```
-uv run python scripts/gen_models.py T8170 T8420 --cache .work/pilots --out .work/regen
+uv run python scripts/gen_models.py --cache .work/things --out .work/regen
+uv run python scripts/compare_models.py .work/regen --summary
 uv run python scripts/compare_models.py .work/regen
 ```
 
-It lists each difference on one line and exits 1 when there is any. A new thing description
-or handler is marked `changed at eufy`.
+The last command lists each difference on one line and exits 1 when there is any. A new
+thing description or handler is marked `changed at eufy`. `--summary` counts instead: the
+models eufy left unchanged, which must all match, the ones it changed, and new ones.
 
 ## The answer store
 
