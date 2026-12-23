@@ -74,6 +74,9 @@ uv run python scripts/thing_models.py fetch --store <cache.json> --out .work/cac
     --product-code T8160 --product-code T8170
 ```
 
+Keep a fetch of only some models in another folder (`--out`, then `--cache` of the other
+scripts): the tests and the table generators take `things_all` for every bundled model.
+
 Without `--product-code` it fetches the account's own models. To refresh every bundled
 model, pass each code of `INDEX.json`.
 
@@ -320,6 +323,40 @@ commands in a frame form the library sends that have no request case. A setting 
 command, unless one of the model's native screens sends it, stops the generator with the
 setting and the command named, until a fact is added. For a new app version, confirm every carried fact and update its
 `app_version`. On any error the script lists every cause, exits 2 and writes nothing.
+
+## The layout and title inputs
+
+With `--cache`, `extract_app.py` also writes `settings_trees.json`, `app_shown.json`,
+`app_setting_titles.json` and `app_choice_labels.json` for the models in that folder of
+thing descriptions (`--product-code` picks some of them):
+
+```
+uv run python scripts/extract_app.py --cache .work/cache/things_all --product-code T8170
+```
+
+It decompiles the app's React Native settings bundle with
+[hermes-decomp](https://github.com/SymbioticSec/hermes-decomp), the version and SHA-256 of
+`scripts/data/hermes_decomp.json`, by default at `.work/bin/hermes-decomp/hermes-decomp`
+(`--tool`). A page's settings are those its screen names, and those of the view models of
+the same feature that the screen requires. Positions come from the thing description.
+
+`carried_facts.json` holds the rest: which settings screens a model has (React Native or
+native), the settings shown for one value of another, the titles, the device cards'
+settings and the hand-read rules (units, switches, screen values, domains, object writes).
+A title must be in the app's English texts, or be marked `"in_bundle": false`. The facts
+cover T8170 and T8420 only; a model without a fact is refused. `app_choice_labels.json` has
+no titles yet, so labels come from the thing description. **Don't write files generated
+from these inputs to the package yet**: some labels and page placements are lost.
+
+Compare a regeneration with the shipped files before using it:
+
+```
+uv run python scripts/gen_models.py T8170 T8420 --out .work/regen
+uv run python scripts/compare_models.py .work/regen
+```
+
+It lists each difference on one line and exits 1 when there is any. A new thing description
+or handler is marked `changed at eufy`.
 
 ## The answer store
 

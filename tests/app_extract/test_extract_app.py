@@ -240,3 +240,11 @@ def test_a_bundle_error_and_a_fact_error_are_listed_together(
     assert "hermes-decomp" in err
     assert "led_on_off" in err
     assert not out.exists()
+
+
+def test_a_screen_form_keeps_the_order_of_its_members(tmp_path: Path) -> None:
+    facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))["screen_forms"]
+    outputs = write.build(good_app(tmp_path), FACTS_FILE, "6.1.40")
+    forms = json.loads(outputs["app_routing.json"])["screens"]["forms"]
+    for cmd, fact in facts.items():
+        assert json.dumps(forms[cmd]) == json.dumps(fact["value"])

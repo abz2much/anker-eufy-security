@@ -12,7 +12,7 @@ import gen_models_routing
 
 from app_extract import ExtractError, apk, bundle, carried, frames, layout
 
-_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {})
+_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {})
 
 
 @dataclass(frozen=True)
@@ -114,7 +114,7 @@ def _layouts(apks: Path, screens: Screens, known: carried.Carried | None) -> dic
 
 
 def _json(doc: Mapping[str, Any]) -> bytes:
-    return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+    return (json.dumps(doc, indent=1) + "\n").encode()
 
 
 def save(outputs: Mapping[str, bytes], out: Path) -> None:

@@ -65,6 +65,8 @@ def test_a_title_known_to_be_elsewhere_needs_no_text(tmp_path: Path) -> None:
         ("cards", "device_name", "card"),
         ("structured", "spotlight_schedule_config", {}),
         ("variants", "nightvision_type", {}),
+        ("units", "video_clip_length", {"page": None}),
+        ("switches", "camera_on_off", {"on": "1", "off": "0"}),
     ],
 )
 def test_a_layout_fact_of_another_shape_is_refused(
@@ -111,3 +113,28 @@ def test_a_gate_on_a_value_the_model_lacks_is_refused() -> None:
     td = {"product_code": "T8170", "properties": []}
     with pytest.raises(ExtractError, match="T8170: gate on power_manager_mode"):
         layout.tree({}, td, ui="rn", gates=FACTS.models["T8170"]["gates"])
+
+
+def test_the_generator_takes_every_carried_rule() -> None:
+    doc = carried.titles_doc(FACTS, _english())
+    assert join.switches("T8420", doc) == {"camera_on_off": {True: "1", False: "0"}}
+    assert join.screen_values("T8420", doc)["timer_for_lights"]["4"] == 900
+    assert set(join.object_writes("T8420", doc)) == {
+        "ambient_light_schedule_config",
+        "ambient_light_schedule_sunset_to_sunrise",
+    }
+    td = {
+        "properties": [{"identifier": "hb_connect_nas_storage_type", "data_type": {"type": "int"}}]
+    }
+    (prop,) = join.apply_domains("T8170", td, doc, {})["properties"]
+    assert [row["desc"] for row in prop["data_type"]["specs"]["eunmList"]] == [
+        "Only Events",
+        "Continuous Recording and Events",
+    ]
+    settings: dict[str, dict[str, Any]] = {
+        "set_alarm_type": {"kind": "enum"},
+        "video_clip_length": {"kind": "range"},
+    }
+    join._excluded("T8420", settings, doc, {})
+    join._units("T8420", settings, doc, {}, rn=False)
+    assert settings == {"video_clip_length": {"kind": "range", "unit": "s"}}

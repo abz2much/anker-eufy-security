@@ -22,6 +22,17 @@ from app_extract import ExtractError
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = ROOT / "scripts" / "data" / "carried_facts.json"
 
+# Title-file rules of the generator (``gen_models_join``) -> the text each needs.
+_RULES = {
+    "variants": "primary",
+    "structured": "source",
+    "units": "unit",
+    "excluded": "source",
+    "switches": "source",
+    "screen_values": "source",
+    "domains": "source",
+    "object_writes": "source",
+}
 _SECTIONS = (
     "value_fields",
     "request_cases",
@@ -30,9 +41,8 @@ _SECTIONS = (
     "remote_config",
     "models",
     "titles",
-    "variants",
-    "structured",
     "cards",
+    *_RULES,
 )
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
 _REMOTE_CONFIG = (
@@ -42,13 +52,12 @@ _REMOTE_CONFIG = (
     "esl_support_hkdf_8502_wifi_version",
 )
 _KEYS = {"value", "source", "app_version"}
-_TEXT = {"variants": "primary", "structured": "source"}  # section -> the text its facts need
 
 
 @dataclass(frozen=True)
 class Carried:
     """The facts' values, by command id, Remote Config key, product code (``models``) or
-    setting identifier."""
+    setting identifier; ``rules`` by rule, then identifier."""
 
     cases: dict[str, Any]
     senders: dict[str, Any]
@@ -56,9 +65,8 @@ class Carried:
     remote_config: dict[str, Any]
     models: dict[str, Any]
     titles: dict[str, Any]
-    variants: dict[str, Any]
-    structured: dict[str, Any]
     cards: dict[str, Any]
+    rules: dict[str, dict[str, Any]]
 
 
 def load(path: Path, version: str) -> Carried:
@@ -99,7 +107,10 @@ def load(path: Path, version: str) -> Carried:
         values["screen_senders"],
         values["screen_forms"],
         {"template_version": template, "entries": entries},
-        *(values[section] for section in ("models", "titles", "variants", "structured", "cards")),
+        values["models"],
+        values["titles"],
+        values["cards"],
+        {rule: values[rule] for rule in _RULES},
     )
 
 
@@ -127,8 +138,8 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
         fits = _model(value)
     elif section == "titles":
         fits = _title(value)
-    elif section in _TEXT:
-        fits = isinstance(value, dict) and _text(value.get(_TEXT[section]))
+    elif section in _RULES:
+        fits = isinstance(value, dict) and _text(value.get(_RULES[section]))
     elif section == "cards":
         fits = isinstance(value, list) and value != [] and all(map(_text, value))
     else:
@@ -184,8 +195,7 @@ def titles_doc(facts: Carried, english: Collection[str]) -> dict[str, Any]:
         "titles": checked("titles", facts.titles),
         "models": {},
         "native_models": {},
-        "variants": facts.variants,
-        "structured": facts.structured,
+        **facts.rules,
     }
     for code, model in facts.models.items():
         own = doc["models" if model["ui"] == "rn" else "native_models"]
