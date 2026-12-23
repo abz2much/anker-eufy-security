@@ -4435,5 +4435,21 @@
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
    "app_version": "6.1.40"
   }
+ },
+ "bool_switches": {
+  "microphone_on_off": {
+   "value": {
+    "source": "an on/off switch that writes the JSON bool itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
+   "app_version": "6.1.40"
+  },
+  "spotlight_switch": {
+   "value": {
+    "source": "an on/off switch that writes the JSON bool itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
+   "app_version": "6.1.40"
+  }
  }
 }

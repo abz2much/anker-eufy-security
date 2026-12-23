@@ -238,3 +238,10 @@ def test_a_carried_range_is_a_shipped_one() -> None:
         if ident == "device_chime_hb_ring_volume"
     ]
     assert (rule["min"], rule["max"], rule["step"]) in bounds
+
+
+def test_every_carried_bool_switch_is_a_shipped_switch() -> None:
+    kinds = ("bool", "enum", "other", "string")
+    found = [row for row in _rule("bool_switches", *kinds) if row[1]["access"] == "rw"]
+    assert {where.split()[1] for where, _, _ in found} == {"microphone_on_off", "spotlight_switch"}
+    assert [where for where, entry, _ in found if entry["kind"] != "bool"] == []

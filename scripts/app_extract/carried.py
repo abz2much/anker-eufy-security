@@ -33,6 +33,7 @@ _RULES: dict[str, str | None] = {
     "domains": "source",
     "object_writes": "source",
     "switch_writes": "type",
+    "bool_switches": "source",
     "read_only": "source",
     "read_empty": "source",
     "defaults": "source",

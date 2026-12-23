@@ -135,7 +135,11 @@ def test_a_gate_on_a_value_the_model_lacks_is_refused() -> None:
 
 def test_the_generator_takes_every_carried_rule() -> None:
     doc = carried.titles_doc(FACTS, _english())
-    assert join.switches("T8420", doc) == {"camera_on_off": {True: "1", False: "0"}}
+    assert join.switches("T8420", doc) == {
+        "camera_on_off": {True: "1", False: "0"},
+        "microphone_on_off": {True: True, False: False},
+        "spotlight_switch": {True: True, False: False},
+    }
     assert join.screen_values("T8420", doc)["timer_for_lights"]["4"] == 900
     assert set(join.object_writes("T8420", doc)) == set(FACTS.rules["object_writes"])
     assert join.screen_switches("T8010", doc) == {
