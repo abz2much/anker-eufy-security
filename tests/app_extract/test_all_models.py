@@ -243,5 +243,20 @@ def test_a_carried_range_is_a_shipped_one() -> None:
 def test_every_carried_bool_switch_is_a_shipped_switch() -> None:
     kinds = ("bool", "enum", "other", "string")
     found = [row for row in _rule("bool_switches", *kinds) if row[1]["access"] == "rw"]
-    assert {where.split()[1] for where, _, _ in found} == {"microphone_on_off", "spotlight_switch"}
+    assert {where.split()[1] for where, _, _ in found} == {
+        "microphone_on_off",
+        "spotlight_switch",
+    }
     assert [where for where, entry, _ in found if entry["kind"] != "bool"] == []
+
+
+def test_every_carried_raw_value_is_the_one_we_write() -> None:
+    settings = {(code, ident): entry for code, ident, entry in _shipped()}
+    sent = {
+        (code, ident): raw
+        for ident, rule in FACTS.rules["param_values"].items()
+        for code, raw in rule["models"].items()
+    }
+    assert set(sent) == {("T8910", "sensor_motion_detection_sensitivity_level")}
+    for key, raw in sent.items():
+        assert settings[key]["write"]["params"]["value"]["$map"] == raw

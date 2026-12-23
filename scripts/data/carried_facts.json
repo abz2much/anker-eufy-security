@@ -3496,6 +3496,15 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
+  },
+  "device_on_off": {
+   "value": {
+    "on": "0",
+    "off": "1",
+    "source": "an on/off switch; the device handler turns the text around"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T870G.json",
+   "app_version": "6.1.40"
   }
  },
  "screen_values": {
@@ -4449,6 +4458,24 @@
     "source": "an on/off switch that writes the JSON bool itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "param_values": {
+  "sensor_motion_detection_sensitivity_level": {
+   "value": {
+    "models": {
+     "T8910": {
+      "0": 80,
+      "1": 53,
+      "2": 37,
+      "3": 18,
+      "4": 8
+     }
+    },
+    "source": "the sensor's screen writes these numbers itself"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8910.json",
    "app_version": "6.1.40"
   }
  }

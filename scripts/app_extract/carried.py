@@ -41,6 +41,7 @@ _RULES: dict[str, str | None] = {
     "meanings": "source",
     "flag_meanings": "source",
     "radar_zones": "source",
+    "param_values": "source",
     "held_members": None,  # a list of the members
 }
 _SECTIONS = (
