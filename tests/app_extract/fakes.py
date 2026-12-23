@@ -182,3 +182,44 @@ def edited(folder: Path, *edits: tuple[str, str, Callable[[dict[str, Any]], obje
     path = folder / "facts.json"
     path.write_text(json.dumps(facts), encoding="utf-8")
     return path
+
+
+MODULE = "sec_setting_src_"
+
+
+def fake_bundle(
+    modules: Mapping[str, tuple[str, list[str]]] | None = None,
+    *,
+    settings: Mapping[str, str] | None = None,
+    pages: Mapping[str, str] | None = None,
+    english: Mapping[str, str] | None = None,
+    routes: tuple[str, list[str]] = ("", []),
+    without: str | None = None,
+) -> str:
+    """Decompiled text of a settings bundle: the modules every bundle has, and ``modules``
+    (name -> body, dependencies). ``routes`` is the navigation module."""
+
+    def table(name: str, rows: Mapping[str, str]) -> str:
+        cells = ", ".join(f"{key}: {json.dumps(text)}" for key, text in rows.items())
+        return f"    arg5.{name} = undefined;\n    arg5.{name} = {{ {cells} }};"
+
+    found = {
+        MODULE + "lib_logic_DeviceModelKeys.ts": (
+            table("DMKeys", settings or {"ledSwitch": "led_on_off"}),
+            [],
+        ),
+        MODULE + "NavigationKeys.ts": (table("NavigationKeys", pages or {"Home": "Home"}), []),
+        MODULE + "NavigationConfig.ts": routes,
+        "sec_setting_resources_language_en.js": (
+            "    const obj = { "
+            + ", ".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in (english or {}).items())
+            + ' };\n    obj["One more"] = "One more text";\n    arg5.default = obj;',
+            [],
+        ),
+        **(modules or {}),
+    }
+    return "function global() {\n" + "".join(
+        f"  __d((arg0, arg1) => {{\n{body}\n  }}, {json.dumps(name)}, {json.dumps(deps)});\n"
+        for name, (body, deps) in found.items()
+        if name != without
+    )

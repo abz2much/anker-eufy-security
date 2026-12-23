@@ -1,0 +1,8 @@
+{
+ "sha256": {
+  "linux": "337f922ac497265b2aab6aeb6fcfdb1a474970458e5a50de425ffe189717c780",
+  "win32": "50c1ab2547e49f3c3711037f9ea7a45f7ca976b877ef154e2b2f3a91458ef58a"
+ },
+ "source": "https://github.com/SymbioticSec/hermes-decomp/releases/tag/v0.2.4",
+ "version": "0.2.4"
+}
