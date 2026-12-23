@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import json
 from pathlib import Path
@@ -76,6 +77,11 @@ def test_a_title_known_to_be_elsewhere_needs_no_text(tmp_path: Path) -> None:
         ("models", "T8420", _gated(shows=[])),
         ("models", "T8420", _gated(page=5)),
         ("cards", "device_name", "card"),
+        ("pages", "view_mode", 5),
+        ("shown", "timezone_set", "page"),
+        ("labels", "nightvision_type_new", {"titles": {"100": ""}, "models": {}}),
+        ("labels", "nightvision_type_new", {"titles": {}, "models": {"T0001": ["Off"]}}),
+        ("labels", "nightvision_type_new", {"titles": {"100": "Off"}}),
         ("structured", "spotlight_schedule_config", {}),
         ("variants", "nightvision_type", {}),
         ("units", "video_clip_length", {"page": None}),
@@ -161,3 +167,30 @@ def test_the_carried_variants_hold_on_every_shipped_model() -> None:
         for ident in doc["variants"].keys() & settings.keys():
             found = settings[ident].get("variant_of")
             assert found == shipped[ident].get("variant_of"), f"{path.stem} {ident}"
+
+
+def test_a_model_s_own_option_title_wins() -> None:
+    fact = {"titles": {"0": "Off", "1": "On"}, "models": {"T0001": {"1": "Always"}}}
+    doc = carried.labels_doc(dataclasses.replace(FACTS, labels={"mode": fact}), ["T0001", "T0002"])
+    td = {
+        "properties": [
+            {
+                "identifier": "mode",
+                "data_type": {"specs": {"eunmList": [{"value": "0"}, {"value": "1"}]}},
+            }
+        ]
+    }
+    labels = {}
+    for code in ("T0001", "T0002"):
+        settings: dict[str, dict[str, Any]] = {"mode": {"kind": "enum"}}
+        join._labels(code, settings, td, doc[code], {})
+        labels[code] = settings["mode"]["labels"]
+    assert labels == {"T0001": {"0": "Off", "1": "Always"}, "T0002": {"0": "Off", "1": "On"}}
+
+
+def test_a_model_whose_screens_are_unproven_gets_no_titles() -> None:
+    model = {"ui": "unproven", "gates": [], "titles": {}}
+    facts = dataclasses.replace(FACTS, models={"T0001": model})
+    doc = carried.titles_doc(facts, _english())
+    assert "T0001" not in doc["models"]
+    assert layout.tree({}, {}, ui="unproven", gates=[])["settings_ui"] == "native"

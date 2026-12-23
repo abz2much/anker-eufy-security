@@ -46,6 +46,13 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
+  },
+  "1404": {
+   "value": {
+    "sent": false
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8110.json",
+   "app_version": "6.1.40"
   }
  },
  "screen_senders": {
@@ -757,6 +764,152 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "pages": {
+  "ai_card_feature_switch": {
+   "value": "ComputeCardAIFeatureScreen",
+   "source": "src/anker_eufy_security/devices/data/models/T7000.json",
+   "app_version": "6.1.40"
+  },
+  "aic_activityzone_config": {
+   "value": "ThingDeveloperScreen",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "audio_recording_on_off": {
+   "value": "SettingsHome",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "device_chime_hb_alert_switch": {
+   "value": "RingtoneSettings",
+   "source": "src/anker_eufy_security/devices/data/models/T8023.json",
+   "app_version": "6.1.40"
+  },
+  "device_chime_hb_alert_tones": {
+   "value": "RingtoneSettings",
+   "source": "src/anker_eufy_security/devices/data/models/T8023.json",
+   "app_version": "6.1.40"
+  },
+  "device_chime_hb_ring_volume": {
+   "value": "RingtoneSettings",
+   "source": "src/anker_eufy_security/devices/data/models/T8023.json",
+   "app_version": "6.1.40"
+  },
+  "device_delivery_guard_quick_response": {
+   "value": null,
+   "source": "src/anker_eufy_security/devices/data/models/T8203.json",
+   "app_version": "6.1.40"
+  },
+  "is_fast_charging_mode": {
+   "value": null,
+   "source": "src/anker_eufy_security/devices/data/models/T8215.json",
+   "app_version": "6.1.40"
+  },
+  "light_ambient_lighting_setting": {
+   "value": "NightVisionAlwaysOn",
+   "source": "src/anker_eufy_security/devices/data/models/T7100.json",
+   "app_version": "6.1.40"
+  },
+  "power_manager_mode": {
+   "value": "MotionDetection",
+   "source": "src/anker_eufy_security/devices/data/models/T7400.json",
+   "app_version": "6.1.40"
+  },
+  "radar_test_mode_on_off": {
+   "value": "MotionDetectionGuideScreen",
+   "source": "src/anker_eufy_security/devices/data/models/T8L60.json",
+   "app_version": "6.1.40"
+  },
+  "video_clip_length": {
+   "value": null,
+   "source": "src/anker_eufy_security/devices/data/models/T817L.json",
+   "app_version": "6.1.40"
+  },
+  "view_mode": {
+   "value": null,
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "shown": {
+  "is_support_online_change_wifi": {
+   "value": [
+    "settings page"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "timezone_set": {
+   "value": [
+    "settings page"
+   ],
+   "source": "src/anker_eufy_security/devices/data/models/T6310.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "labels": {
+  "nightvision_type_new": {
+   "value": {
+    "titles": {
+     "100": "Off",
+     "102": "Infrared",
+     "103": "Spotlights"
+    },
+    "models": {
+     "T8214": {
+      "100": "Night vision off",
+      "102": "Night vision infrared",
+      "103": "Night vision spotlight"
+     },
+     "T8214C": {
+      "100": "Night vision off",
+      "102": "Night vision infrared",
+      "103": "Night vision spotlight"
+     },
+     "T8217": {
+      "102": "Infrared Night Vision",
+      "103": "Color Night Vision"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "live_streaming_resolution": {
+   "value": {
+    "titles": {
+     "6": "HD (720P)"
+    },
+    "models": {
+     "T8144": {
+      "6": "720P"
+     },
+     "T86P2": {
+      "6": "720P"
+     },
+     "T8790": {
+      "6": "720P"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
+   "app_version": "6.1.40"
+  },
+  "record_resolution": {
+   "value": {
+    "titles": {
+     "6": "HD (720P)"
+    },
+    "models": {
+     "T8790": {
+      "6": "720P"
+     }
+    }
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
   }
  }

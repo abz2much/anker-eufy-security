@@ -102,7 +102,7 @@ def test_broken_positions_name_the_model(default: str) -> None:
 
 
 def test_shown_lists_the_pages_of_each_setting() -> None:
-    shown = layout.shown(layout.pages(_modules()), {"clip_length": ["card"]})
+    shown = layout.shown(layout.pages(_modules()), {"clip_length": ["card"]}, {})
     assert shown["cards"] == {"clip_length": ["card"]}
     assert shown["pages"] == {
         "led_on_off": ["General"],
@@ -124,3 +124,20 @@ def test_a_page_whose_screen_is_not_in_the_bundle_is_refused() -> None:
     del modules[MODULE + "general_General.tsx"]
     with pytest.raises(ExtractError, match="General"):
         layout.pages(modules)
+
+
+def test_a_carried_page_takes_the_place_of_the_ones_found() -> None:
+    found = layout.pages(_modules())
+    placed = layout.placed(found, {"volume": "Audio", "led_on_off": None, "new": "General"})
+    assert placed == {"General": {"new"}, "Audio": {"volume", "alarm_tone"}}
+
+
+def test_a_carried_page_the_app_lacks_is_refused() -> None:
+    with pytest.raises(ExtractError, match=r"volume.*Elsewhere"):
+        layout.placed(layout.pages(_modules()), {"volume": "Elsewhere"})
+
+
+def test_a_carried_shown_setting_is_shown_on_a_page() -> None:
+    doc = layout.shown(layout.pages(_modules()), {}, {"zone": ["settings page"]})
+    assert doc["pages"]["zone"] == ["settings page"]
+    assert "led_on_off" in doc["pages"]

@@ -164,15 +164,20 @@ def _cache(folder: Path, *codes: str) -> Path:
 
 @pytest.fixture
 def screens(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The decompiled bundle: one page with one setting, and every carried title's text."""
+    """The decompiled bundle: one page with one setting, the pages the carried facts name
+    and every carried title's text."""
     facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))
     rows = [fact["value"] for fact in facts["titles"].values()]
     rows += [row for m in facts["models"].values() for row in m["value"]["titles"].values()]
-    route = "{ name: x.NavigationKeys.General, component: require(dependencyMap[0]).Screen }"
+    named = {fact["value"] for fact in facts["pages"].values()} - {None}
+    route = "; ".join(
+        f"{{ name: x.NavigationKeys.{page}, component: require(dependencyMap[{at}]).Screen }}"
+        for page, at in {"General": 0, **dict.fromkeys(sorted(named), 1)}.items()
+    )
     text = fake_bundle(
-        {MODULE + "general.tsx": ("x.DMKeys.ledSwitch", [])},
+        {MODULE + "general.tsx": ("x.DMKeys.ledSwitch", []), MODULE + "other.tsx": ("", [])},
         english={row["title"]: row["title"] for row in rows},
-        routes=(route, [MODULE + "general.tsx"]),
+        routes=(route, [MODULE + "general.tsx", MODULE + "other.tsx"]),
     )
     monkeypatch.setattr(bundle, "read", lambda *_: bundle.parse(text))
 
@@ -192,8 +197,10 @@ def test_a_run_with_a_cache_writes_the_layout_and_titles_too(tmp_path: Path) -> 
     assert trees["T8170"]["gates"][0]["when"] == {"power_manager_mode": "custom"}
     shown = generator.shown_places(docs["app_shown.json"])
     assert (shown["led_on_off"], shown["device_name"]) == ("page", "card")
+    assert shown["audio_recording_on_off"] == "page"  # its page is carried
     assert docs["app_setting_titles.json"]["titles"]["led_on_off"] == {"title": "Status LED"}
-    assert docs["app_choice_labels.json"] == {"T8170": {}, "T8420": {}}
+    options = docs["app_choice_labels.json"]["T8420"]["nightvision_type_new"]
+    assert {"ui": "100", "app": "Off"} in options
 
 
 @pytest.mark.usefixtures("screens")
@@ -281,3 +288,21 @@ def test_a_product_code_without_a_cache_is_refused(capsys: pytest.CaptureFixture
         extract_app.main(["--product-code", "T8170"])
     assert err.value.code == 2
     assert "--cache" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("screens")
+def test_models_with_unproven_screens_are_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    facts = edited(
+        tmp_path,
+        (
+            "models",
+            "T8420",
+            lambda e: e.update(value={"ui": "unproven", "gates": [], "titles": {}}),
+        ),
+    )
+    cache = _cache(tmp_path / "things", "T8170", "T8420")
+    args = ["--apks", str(good_app(tmp_path)), "--out", str(tmp_path / "out")]
+    assert extract_app.main([*args, "--cache", str(cache), "--facts", str(facts)]) == 0
+    assert "screens not known for 1 model: T8420" in capsys.readouterr().out

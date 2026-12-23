@@ -12,7 +12,7 @@ import gen_models_routing
 
 from app_extract import ExtractError, apk, bundle, carried, frames, layout
 
-_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {})
+_NO_FACTS = carried.Carried({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 
 @dataclass(frozen=True)
@@ -75,11 +75,13 @@ def _layouts(apks: Path, screens: Screens, known: carried.Carried | None) -> dic
     """The layout and title inputs of the models in ``screens``."""
     causes: list[str] = []
     found: dict[str, frozenset[str]] = {}
+    placed: dict[str, frozenset[str]] = {}
     titles: dict[str, Any] = {}
     try:
         modules = bundle.read(apks, screens.tool, screens.work)
         found = layout.pages(modules)
         titles = carried.titles_doc(known or _NO_FACTS, bundle.english(modules))
+        placed = layout.placed(found, (known or _NO_FACTS).pages)
     except ExtractError as err:
         causes += err.causes
     codes = screens.codes or sorted(p.parent.name for p in screens.cache.glob("*/td.json"))
@@ -99,19 +101,19 @@ def _layouts(apks: Path, screens: Screens, known: carried.Carried | None) -> dic
             causes.append(f"{code}: no fact says which settings screens it has")
             continue
         try:
-            trees[code] = layout.tree(found, td, ui=model["ui"], gates=model["gates"])
+            trees[code] = layout.tree(placed, td, ui=model["ui"], gates=model["gates"])
         except ExtractError as err:
             causes += err.causes
         except (AttributeError, KeyError, TypeError) as err:
             causes.append(f"{code}: a thing description of another shape ({err})")
     if causes or known is None:
         raise ExtractError(*causes)
+    on_pages = {ident: [page] for ident, page in known.pages.items() if page is not None}
     return {
-        # The options' titles are not read yet: the generator takes the thing description's.
-        "app_choice_labels.json": _json({code: {} for code in trees}),
+        "app_choice_labels.json": _json(carried.labels_doc(known, trees)),
         "settings_trees.json": _json(trees),
         "app_setting_titles.json": _json(titles),
-        "app_shown.json": _json(layout.shown(found, known.cards)),
+        "app_shown.json": _json(layout.shown(found, known.cards, known.shown | on_pages)),
     }
 
 
