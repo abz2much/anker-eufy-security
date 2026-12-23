@@ -24,6 +24,12 @@ DEFAULT = ROOT / "scripts" / "data" / "carried_facts.json"
 
 _SECTIONS = ("value_fields", "request_cases", "screen_senders", "screen_forms", "remote_config")
 _VALUE_FIELDS = {"all": "ECB_VALUE_FIELDS"}  # the whole table of p2p.messages
+_REMOTE_CONFIG = (
+    "template_version",
+    "hb3_support_cross_tracking",
+    "esl_support_hkdf_8502_version",
+    "esl_support_hkdf_8502_wifi_version",
+)
 _KEYS = {"value", "source", "app_version"}
 
 
@@ -54,15 +60,18 @@ def load(path: Path, version: str) -> Carried:
     for section in _SECTIONS:
         values[section] = {}
         for key, fact in doc[section].items():
-            cause = _unconfirmed(fact, version)
+            cause = _unconfirmed(fact, version) or _malformed(section, key, fact["value"])
             if cause:
                 causes.append(f"{path.name}: {section} {key}: {cause}")
             else:
                 values[section][key] = fact["value"]
     if not causes and values["value_fields"] != _VALUE_FIELDS:
         causes.append(f"{path.name}: value_fields: expected {_VALUE_FIELDS}")
-    if not causes and "template_version" not in values["remote_config"]:
-        causes.append(f"{path.name}: remote_config: no template_version")
+    causes += [
+        f"{path.name}: remote_config: no {key}"
+        for key in _REMOTE_CONFIG
+        if key not in doc["remote_config"]
+    ]
     if causes:
         raise ExtractError(*causes)
     entries = values["remote_config"]
@@ -84,6 +93,25 @@ def _unconfirmed(fact: Any, version: str) -> str | None:
     if fact["app_version"] != version:
         return f"confirmed for app {fact['app_version']}, not {version}"
     return None
+
+
+def _malformed(section: str, key: str, value: Any) -> str | None:
+    """Why a fact's value is none its section can hold, or None. The screen forms are
+    checked against the app's frame forms by ``gen_models_routing.parse``."""
+    if section == "remote_config":
+        fits = type(value) is int if key == "template_version" else isinstance(value, str)
+    elif section == "request_cases":
+        fits = _sends(value)
+    elif section == "screen_senders":
+        fits = isinstance(value, list) and all(map(_sends, value))
+    else:
+        fits = True
+    return None if fits else f"no value for this section: {value!r}"
+
+
+def _sends(case: Any) -> bool:
+    """Whether a case says how the app sends a command: a request type, or that it does."""
+    return isinstance(case, dict) and (case.get("sent") is True or type(case.get("msgType")) is int)
 
 
 def routing_doc(

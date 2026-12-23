@@ -38,7 +38,13 @@ def numbered(forms: Mapping[str, set[int]]) -> dict[int, int]:
 
 
 def _function(
-    at: int, table: int, groups: Mapping[int, int], caller: tuple[int, ...], *, shape: bool
+    at: int,
+    table: int,
+    groups: Mapping[int, int],
+    caller: tuple[int, ...],
+    *,
+    shape: bool,
+    load: int,
 ) -> tuple[list[int], bytes]:
     """The instructions of one send function at ``at``, and its jump table."""
     first, last = min(groups), max(groups)
@@ -51,7 +57,7 @@ def _function(
         0x90000000 | (pages & 3) << 29 | pages >> 2 << 5 | 9,  # adrp x9, table
         0x91000000 | (table & 0xFFF) << 10 | 9 << 5 | 9,  # add x9, x9, table
         0x10000000 | (anchor - (at + 20)) // 4 << 5 | 10,  # adr x10, anchor
-        0x78685800 | 9 << 5 | 11,  # ldrh w11, [x9, w8, uxtw #1]
+        load | 9 << 5 | 11,  # ldrh w11, [x9, w8, uxtw #1]
         0x8B0B0800 | 10 << 5 | 10,  # add x10, x10, x11, lsl #2
         0xD61F0000 | 10 << 5 if shape else _NOP,  # br x10
     ]
@@ -72,19 +78,20 @@ def fake_library(
     caller: tuple[int, ...] = (1204, 1271),
     names: tuple[str, str] = SENDERS,
     shape: bool = True,
+    load: int = 0x78685800,
 ) -> bytes:
     """A small AArch64 library with two send functions that switch on the command id.
 
     ``groups`` gives each command a group number, ``second`` the second function's groups
     when they differ; both compare the ``caller`` ids to one target. ``shape=False``
-    leaves out the jump.
+    leaves out the jump, ``load`` is the instruction that reads a table entry.
     """
     image = bytearray(0x4000)
     strings = b"\0"
     symbols = bytes(24)
     for n, (name, own) in enumerate(zip(names, (groups, second or groups), strict=True)):
         at, table = _CODE + n * _STEP, _TABLE + n * _STEP
-        code, jumps = _function(at, table, own, caller, shape=shape)
+        code, jumps = _function(at, table, own, caller, shape=shape, load=load)
         struct.pack_into(f"<{len(code)}I", image, at, *code)
         image[table : table + len(jumps)] = jumps
         symbols += struct.pack("<IBBHQQ", len(strings), 0x12, 0, 1, at, 4 * len(code))

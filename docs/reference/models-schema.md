@@ -236,7 +236,7 @@ its value; one that stores JSON text is left read-only.
 
 The generator emits a write only in a frame form the eufy app sends
 ([commands.md § Frame forms](../protocol/commands.md#frame-forms)). Its private routing
-input, generated from the eufy app by an offline extractor
+input, written by `scripts/extract_app.py` from the eufy app and the facts carried for it
 ([regenerate-models.md](../how-to/regenerate-models.md#the-routing-input)), holds the
 frame form the app's send handler gives each command, the request type and value field
 the app's request builder takes per bare command, and the own write forms of the settings
@@ -244,7 +244,7 @@ screens the app draws natively. For each `rw` template, in each context:
 
 - A 1350 or 1700 template with a `subCmd` is sent as its wrapper.
 - A bare command is sent when it gets a request type (its `params`' `msgType`, else the
-  builder's) and has a frame form the library sends. A JSON-text command whose request
+  builder's, else `"sent": true`: known to be sent, its type not known) and has a frame form the library sends. A JSON-text command whose request
   case adds the owner's id to the text gets an `account_id` member `"$account_id"`
   (replacing one of that name in place, else appended).
 - Otherwise, on a model whose settings the app draws natively (the settings tree's
@@ -253,6 +253,9 @@ screens the app draws natively. For each `rw` template, in each context:
   the same scalar frame. A screen form that reads members of an object needs an `object`
   setting: any other setting is `ro` with the note `the eufy app's screen sends this write
   as an object, which this setting is not`.
+- Otherwise, for a command the input lists as `unproven` (it has a frame form the library
+  sends, and nothing shows whether the app sends it), the generator stops and names the
+  setting and the command.
 - Otherwise the setting is `ro` with the note `the eufy app sends nothing for this
   write`, its read kept.
 

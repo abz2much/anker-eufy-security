@@ -159,6 +159,7 @@ def _groups(word: Word, start: int, size: int) -> dict[int, frozenset[int]]:
     if len(jumps) != 1:
         raise ExtractError(f"{len(jumps)} jump tables, expected 1")
     first = last = page = table = anchor = None
+    halves = scaled = False
     for pc in range(max(start, jumps[0] - 52), jumps[0], 4):
         i = word(pc)
         imm12 = i >> 10 & 0xFFF
@@ -173,6 +174,12 @@ def _groups(word: Word, start: int, size: int) -> dict[int, frozenset[int]]:
             table = page + imm12  # add: the table
         elif i & 0x9F000000 == 0x10000000:  # adr: what the entries count from
             anchor = pc + imm21
+        elif i & 0xFFE00C00 == 0x78600800:  # ldrh: a 16-bit entry
+            halves = True
+        elif i & 0xFFE0FC00 == 0x8B000800:  # add x, x, x, lsl #2: the entry times 4
+            scaled = True
+    if not halves or not scaled:
+        raise ExtractError("the switch has another shape")
     if first is None or last is None or table is None or anchor is None:
         raise ExtractError("the switch has another shape")
     groups: defaultdict[int, set[int]] = defaultdict(set)
