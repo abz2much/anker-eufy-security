@@ -51,7 +51,8 @@ Every input can be made from an Android phone with the eufy app and an eufy acco
 
 1. Copy the app's APKs (base and splits, `adb pull`) to `.work/apk`. The build must be the
    one `scripts/data/app_version.json` names.
-2. [Fetch](#fetch) the thing descriptions and handlers, one model at a time.
+2. [Fetch](#fetch) the thing descriptions and handlers, one model at a time, with
+   `--out .work/things`.
 3. Run the extractor. It writes every app input to `.work/tools/data`:
    `uv run python scripts/extract_app.py --cache .work/things`.
 4. [Generate](#generate) into a separate folder and compare with the shipped files

@@ -43,7 +43,9 @@ def build(
         causes += err.causes
     if app is not None:
         try:
-            gen_app_models.categories(app.files["device_configuration.json"].decode("utf-8"))
+            config = app.files["device_configuration.json"].decode("utf-8")
+            if not any(gen_app_models.categories(config).values()):
+                causes.append("device_configuration.json: no product has a category")
         except (ValueError, TypeError, AttributeError) as err:
             causes.append(f"device_configuration.json: another shape ({err})")
     try:

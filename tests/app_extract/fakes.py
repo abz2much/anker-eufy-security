@@ -246,8 +246,26 @@ def chime_modules(**bodies: str) -> dict[str, tuple[str, list[str | None]]]:
       const obj = { min: 1, max: num };
     };"""
     screen = """
+      const memo = React.useMemo(() => {
         if (navigation(chimeDeviceList[5]).isT8215()) {
-          let closure_0 = ["T8028"];"""
+          let closure_0 = ["T8028"];
+          const arr = chimeDeviceList || [];
+          return arr.filter((item) => !item.some((item) => {
+            const deviceSn = item.deviceSn;
+            let startsWithResult;
+            if (null != deviceSn) {
+              startsWithResult = deviceSn.startsWith(item);
+            }
+            return startsWithResult;
+          }));
+        } else {
+          return chimeDeviceList || [];
+        }
+      }, items);
+      const model = navigation(chimeDeviceList[6]).useMiniBaseChimeSettingViewModel(memo);
+      if (navigation(chimeDeviceList[5]).isT8215()) {
+        open(chime);
+      }"""
     return {
         CHIME_TONES: (bodies.get("tones", tones), []),
         CHIME_RANGE: (bodies.get("range", lowest), []),

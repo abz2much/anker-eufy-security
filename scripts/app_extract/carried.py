@@ -279,7 +279,14 @@ def _lock(key: str, value: Any) -> bool:
         or not (value["p2p"] is None or _text(value["p2p"]))
         or not _text(value["mqtt"])
         or not (param is None or type(param) is int)
-        or not (hkdf is None or (isinstance(hkdf, dict) and hkdf.keys() == _HKDF_KEYS))
+        or not (
+            hkdf is None
+            or (
+                isinstance(hkdf, dict)
+                and hkdf.keys() == _HKDF_KEYS
+                and all(map(_text, hkdf.values()))
+            )
+        )
     ):
         return False
     try:

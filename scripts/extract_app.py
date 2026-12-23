@@ -1,7 +1,8 @@
 """Extract the settings generator's app inputs from the eufy Android app.
 
 Reads one build's APKs (base and splits, as ``adb pull`` gives them) and writes the routing
-input, the Remote Config values and three of the app's own JSON files. What the app does not
+input, the lock routes, the product facts, the Remote Config values and three of the app's
+own JSON files. What the app does not
 show is carried in ``scripts/data/carried_facts.json``. On any error it lists every cause,
 exits 2 and writes nothing. docs/how-to/regenerate-models.md, "The routing input".
 
@@ -11,7 +12,7 @@ Runs on a maintainer host (the APKs are not shipped):
                    [--cache DIR [--product-code CODE ...] [--tool FILE]]
 
 With ``--cache``, the thing descriptions ``thing_models.py fetch`` keeps, it also writes the
-settings layout, titles and shown properties of those models. That needs the hermes-decomp
+settings layout, titles and shown properties of those models and the chime screen's rules. That needs the hermes-decomp
 program of ``scripts/data/hermes_decomp.json``.
 """
 

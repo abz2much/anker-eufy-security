@@ -36,6 +36,8 @@ def test_the_carried_locks_give_the_shipped_table(tmp_path: Path) -> None:
         ("T8500", {"ecdh_param": "6610"}),
         ("T8500", {"plain_1961": "no"}),
         ("T8502", {"hkdf": {"main": "2.2.0.0"}}),
+        ("T8502", {"hkdf": {"main_key": ["a"], "main": "1", "wifi_key": "b", "wifi": "1"}}),
+        ("T8502", {"hkdf": {"main_key": "a", "main": None, "wifi_key": "b", "wifi": "1"}}),
         ("T8506_8", {"serial_char": ["6", "8"]}),
         ("T8506_8", {"serial_char": [6, "9"]}),
         ("T8506_8", {"serial_char": None}),

@@ -40,8 +40,12 @@ OUTPUTS = {
     "app_products.json",
 }
 
+CONFIG = b'{"Camera": {"parent": ""}, "T8113": {"parent": "Camera"}}'
 
-def good_app(folder: Path, *, move: Mapping[int, str] | None = None, config: bytes = b"{}") -> Path:
+
+def good_app(
+    folder: Path, *, move: Mapping[int, str] | None = None, config: bytes = CONFIG
+) -> Path:
     """An app whose native library has the library's own frame forms, but for ``move``:
     command -> the form it has instead. ``config`` is its device configuration."""
     forms = {name: set(ids) for name, ids in routing_input.FORMS.items()} | {"wrap_1700": {1700}}
@@ -206,7 +210,7 @@ def test_a_product_the_model_list_lacks_is_named(
 
 
 @pytest.mark.parametrize(
-    "config", [b"[]", b"{", b'{"T9999": 1}', b'{"T9999": {"parent": "T9999"}}']
+    "config", [b"[]", b"{", b"{}", b'{"T9999": 1}', b'{"T9999": {"parent": "T9999"}}']
 )
 def test_a_device_configuration_of_another_shape_is_a_cause(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], config: bytes

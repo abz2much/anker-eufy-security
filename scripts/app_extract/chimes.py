@@ -20,7 +20,19 @@ SCREEN = "sec_setting_src_indoorChime_MiniBaseChimeSettingScreen.tsx"
 
 _TONE = re.compile(r'\bvalue: "(\d+)", soundName: "([^"\\\n]+)" \}')
 _LOWEST = re.compile(r"\bgetChimeVolumeRange = \(\w+\) => \{[^{}]*\{ min: (\d+), max: \w+ \}")
-_LEFT_OUT = re.compile(r"\.is(T\w{4})\(\)\) \{\s+let \w+ = (\[[^\]\n]*\]);")
+# The whole rule that filters the chime list, spaces folded: any other branch or condition
+# in it is no match, so a rule is never read in part.
+_LEFT_OUT = re.compile(
+    r"const (\w+) = React\.useMemo\(\(\) => \{ "
+    r"if \(\w+\(\w+\[\d+\]\)\.is(T\w{4})\(\)\) \{ let \w+ = (\[[^\]]*\]); "
+    r"const (\w+) = (\w+) \|\| \[\]; "
+    r"return \4\.filter\(\((\w+)\) => !\6\.some\(\((\w+)\) => \{ "
+    r"const (\w+) = \7\.deviceSn; let (\w+); "
+    r"if \(null != \8\) \{ \9 = \8\.startsWith\(\7\); \} return \9; \}\)\); "
+    r"\} else \{ return \5 \|\| \[\]; \} \}, \w+\); "
+    r"const \w+ = \w+\(\w+\[\d+\]\)\.useMiniBaseChimeSettingViewModel\(\1\);"
+)
+_CODES = re.compile(r'\["T\w{4}"(?:, "T\w{4}")*\]')
 
 
 def read(modules: Mapping[str, Module]) -> dict[str, Any]:
@@ -50,21 +62,23 @@ def _tones(body: str) -> list[dict[str, str]] | None:
     """The ring tones in screen order; None unless every place of the app's list is read.
     The decompiler writes the list with its first tone and an empty place for each other
     (``[{…}, , ]`` is three), then fills the places one by one."""
-    export = re.search(r"\.ringAlertTonesList = (?!undefined;)(\w+);", body)
-    if export is None:
+    exports = [*re.finditer(r"\.ringAlertTonesList\b(?: = (\w+);)?", body)]
+    set_to = [found for found in exports if found[1] != "undefined"]
+    if len(set_to) != 1 or not set_to[0][1]:
         return None
-    name = re.escape(export[1])
+    export, name = set_to[0], set_to[0][1]
     lists = [*re.finditer(rf"\b{name} = \[(\{{[^}}\n]*\}})((?:, )*)\];", body[: export.start()])]
     if not lists:
         return None
     first, places = lists[-1].groups()
-    texts = {0: first}
     filled = re.compile(rf"\b{name}\[(\d+)\] = (\{{[^}}\n]*\}});")
-    for place, text in filled.findall(body, lists[-1].end(), export.start()):
-        texts[int(place)] = text
-    tones = [_TONE.search(texts.get(place, "")) for place in range(places.count(",") + 1)]
-    if len(texts) != len(tones):
+    rest = body[lists[-1].end() : export.start()]
+    texts = [("0", first), *filled.findall(rest)]
+    if re.search(rf"\b{name}\b", filled.sub("", rest) + body[export.end() :]):
+        return None  # the list is changed in a way this rule does not follow
+    if sorted(int(place) for place, _ in texts) != list(range(places.count(",") + 1)):
         return None
+    tones = [_TONE.search(text) for _, text in sorted(texts, key=lambda text: int(text[0]))]
     return [{"value": t[1], "label": t[2]} for t in tones if t] if all(tones) else None
 
 
@@ -75,15 +89,8 @@ def _lowest(body: str) -> int | None:
 
 def _left_out(body: str) -> dict[str, list[str]] | None:
     """Doorbell prefix -> the chime products its list leaves out."""
-    found: dict[str, list[str]] = {}
-    for prefix, listed in _LEFT_OUT.findall(body):
-        try:
-            found[prefix] = json.loads(listed)
-        except ValueError:
-            return None
-        if not found[prefix]:
-            return None
-    return found or None
+    found = _LEFT_OUT.search(" ".join(body.split()))
+    return {found[2]: json.loads(found[3])} if found and _CODES.fullmatch(found[3]) else None
 
 
 def rules_doc(found: Mapping[str, Any], ranges: Mapping[str, Any], version: str) -> dict[str, Any]:
