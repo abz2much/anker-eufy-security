@@ -336,7 +336,9 @@ def _check_setting(ident: str, s: dict[str, Any], settings: dict[str, Any]) -> N
             assert member.get("as") == "flag" or isinstance(member["member"], str), ident
         if "no_default" in read:
             assert read["no_default"] is True
-            assert s["access"] == "ro"  # a status only the device reports
+            # A status only the device reports, or a value set by a cloud request, which the
+            # library doesn't send.
+            assert s["access"] == "ro" or "http" in s["write"], ident
         if "fallback" in read:
             assert read["fallback"] in s["values"]
         assert isinstance(read["param"], int)

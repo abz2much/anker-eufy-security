@@ -839,18 +839,6 @@
    "role": "diagnostic",
    "section": "network"
   },
-  "device_loitering_detection_response": {
-   "access": "ro",
-   "kind": "string",
-   "note": "handler transforms the value",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 2715
-   },
-   "role": "setting",
-   "section": "detection"
-  },
   "device_model": {
    "access": "ro",
    "default": "0",
@@ -867,7 +855,7 @@
     "5": "Human Recognition",
     "6": "All Other Motions"
    },
-   "note": "handler rejects the probed values",
+   "note": "handler ignores the value",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -908,7 +896,7 @@
     "1": "Human Detection",
     "4": "All Other Motions"
    },
-   "note": "handler rejects the probed values",
+   "note": "handler ignores the value",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -3371,8 +3359,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "1f7593df-3503-4e9a-a794-b77304b59c5e_T85M0Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 192
+  "handler": "c800693c-35d0-4da8-9d76-66e7e7bd04c2_T85M0Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 193
  }
 }

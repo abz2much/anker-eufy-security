@@ -129,7 +129,7 @@
     "zoneHeight": "720",
     "zoneWidth": "1280"
    },
-   "note": "no handler write path",
+   "note": "handler rejects the probed values",
    "page": "ThingDeveloperScreen",
    "read": null,
    "role": "setting",
@@ -1293,6 +1293,96 @@
   },
   "device_storage_type": {
    "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Local"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0
+   ],
+   "variants": [
+    {
+     "id": "device_storage_type__v1",
+     "key": "device_storage_type__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T8030|T9000|T8025|T8010|T8001).*$"
+       },
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "(?i)^(?!(JP|OM)).*$"
+       }
+      ],
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T8416).*$"
+       },
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "(?i)^(?!(JP|OM)).*$"
+       }
+      ]
+     ]
+    },
+    {
+     "id": "device_storage_type__v2",
+     "key": "device_storage_type__v2",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T8030|T9000|T8025|T8010|T8001).*$"
+       },
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "(?i)^(JP|OM)"
+       }
+      ],
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T8416).*$"
+       },
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "(?i)^(JP|OM)"
+       }
+      ],
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T8N00|T7000).*$"
+       },
+       {
+        "qualifier": ">=",
+        "type": "parent_version",
+        "value": "4.4.2.1"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "device_storage_type__v1": {
+   "access": "ro",
+   "default": 0,
    "kind": "enum",
    "labels": {
     "0": "Local",
@@ -1308,23 +1398,9 @@
     1,
     2
    ],
-   "variants": [
-    {
-     "id": "device_storage_type__v1",
-     "key": "device_storage_type__v1",
-     "read_conditions": [
-      [
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "^(?i)(JP).*$"
-       }
-      ]
-     ]
-    }
-   ]
+   "variant_of": "device_storage_type"
   },
-  "device_storage_type__v1": {
+  "device_storage_type__v2": {
    "access": "ro",
    "default": 0,
    "kind": "enum",
@@ -3629,8 +3705,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "0d48b6e0-fd0c-41e2-a4b8-a3234dfbac6b_T8416Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 213
+  "handler": "7cd1ea66-a548-40b6-a6c3-480750d250e7_T8416Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 217
  }
 }

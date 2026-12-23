@@ -115,6 +115,34 @@
     }
    }
   },
+  "aic_activityzone_config": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "normalized": "1",
+    "panNum": "1",
+    "polyNum": "2",
+    "positionNum": "4",
+    "sideNum": "6",
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
+   },
+   "note": "handler rejects the probed values",
+   "page": "ThingDeveloperScreen",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "shown": "page",
+   "values": [
+    "sideNum",
+    "normalized",
+    "polyNum",
+    "panNum",
+    "positionNum",
+    "zoneWidth",
+    "zoneHeight"
+   ]
+  },
   "arming_cust_mode_config": {
    "access": "ro",
    "kind": "string",
@@ -3625,8 +3653,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "80fd6d9e-f8b0-4477-b737-2e91bcad8b58_T8417Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 131
+  "handler": "3d4a9931-9407-4002-af3c-a52115db8d00_T8417Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 135
  }
 }

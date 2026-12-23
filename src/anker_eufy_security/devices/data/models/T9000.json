@@ -265,11 +265,7 @@
    "access": "ro",
    "kind": "string",
    "name": "Home mode",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 61300
-   },
+   "read": null,
    "role": "diagnostic",
    "section": "modes",
    "shown": "page",
@@ -1151,6 +1147,14 @@
    "role": "diagnostic",
    "section": "detection"
   },
+  "is_support_file_channel": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
   "is_support_professional_alarm": {
    "access": "ro",
    "default": true,
@@ -1426,6 +1430,13 @@
    "section": "network",
    "shown": "page"
   },
+  "support_audio_codec": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
   "support_multiple_live_stream": {
    "access": "ro",
    "default": true,
@@ -1433,6 +1444,14 @@
    "read": null,
    "role": "diagnostic",
    "section": "network"
+  },
+  "support_video_codec": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "recording",
+   "shown": "card"
   },
   "switching_notification": {
    "access": "rw",
@@ -1582,8 +1601,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "37f95596-7ffc-4d39-b37e-5ce67605481a_T9000Handle.mix.js",
-  "handler_date": "2026-10-13",
-  "td_version": 288
+  "handler": "816d5dbd-84b3-4779-aed6-558901367c6a_T9000Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 293
  }
 }

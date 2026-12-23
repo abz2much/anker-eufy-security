@@ -65,6 +65,15 @@
     "zoneHeight"
    ]
   },
+  "add_device_model_config": {
+   "access": "ro",
+   "default": "{ \t\"routeConfigForDeviceSetup\": { \t\t\"steps\": [ { \t\t\t\"props\": {}, \t\t\t\"route\": \"SettingPresentPosition\" \t\t}, { \t\t\t\"props\": {}, \t\t\t\"route\": \"UpdateFireware\" \t\t}] \t} }",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "structured": true
+  },
   "ai_empower": {
    "access": "ro",
    "default": "0",
@@ -1555,6 +1564,11 @@
         "qualifier": ">=",
         "type": "parent_version",
         "value": "4.3.0.4"
+       },
+       {
+        "qualifier": ">=",
+        "type": "device_version",
+        "value": "1.0.0.1"
        }
       ]
      ]
@@ -3157,8 +3171,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "acacac27-c9af-49ba-a1ad-f01c7e60a315_T8426Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 115
+  "handler": "69d0c7f4-6a5c-4cbe-b8d5-ea479820ec24_T8426Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 117
  }
 }

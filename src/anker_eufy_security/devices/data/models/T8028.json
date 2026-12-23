@@ -220,17 +220,62 @@
    "shown": "page"
   },
   "device_name": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/update_devs_info",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "device_name": "$v"
+        },
+        "update": {
+         "needUpdate": true,
+         "deviceField": "device_name",
+         "cmd": 1217,
+         "paramValue": "$v"
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "text",
    "kind": "string",
-   "note": "no handler write path",
    "read": {
     "map": null,
     "no_default": true,
     "param": 1217
    },
-   "role": "diagnostic",
+   "role": "setting",
    "section": "system",
-   "shown": "card"
+   "shown": "card",
+   "write": {
+    "http": {
+     "path": "v3/app/update_devs_info",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "device_name": "$v"
+     },
+     "update": {
+      "needUpdate": true,
+      "deviceField": "device_name",
+      "cmd": 1217,
+      "paramValue": "$v"
+     }
+    }
+   }
   },
   "device_not_disturb_config": {
    "access": "ro",
@@ -372,7 +417,7 @@
   },
   "is_support_silent_ota_switch": {
    "access": "ro",
-   "default": false,
+   "default": true,
    "kind": "bool",
    "read": null,
    "role": "diagnostic",
@@ -502,8 +547,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "25e26545-789b-400e-96df-2ddd4b70c714_T8028Handle.mix.js",
-  "handler_date": "2026-10-13",
-  "td_version": 19
+  "handler": "b0d57ed6-96b1-49f8-b0c1-fa5cad624e49_T8028Handle.mix.js",
+  "handler_date": "2026-12-10",
+  "td_version": 24
  }
 }

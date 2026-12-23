@@ -451,11 +451,7 @@
    "access": "ro",
    "kind": "other",
    "page": "PowerManager",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1198
-   },
+   "read": null,
    "role": "status",
    "section": "power",
    "shown": "page"
@@ -1759,7 +1755,7 @@
        {
         "qualifier": ">=",
         "type": "device_version",
-        "value": "1.0.3.1"
+        "value": "1.0.2.8"
        }
       ]
      ]
@@ -2814,7 +2810,7 @@
        {
         "qualifier": ">=",
         "type": "device_version",
-        "value": "1.0.4.7"
+        "value": "1.0.5.6"
        },
        {
         "qualifier": "RE",
@@ -3359,8 +3355,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "3bd7629c-c98d-4a0d-8f70-8e2551840c59_T8173Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 105
+  "handler": "db10f6f2-40da-445a-b37f-5028ffd9a155_T8173Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 108
  }
 }

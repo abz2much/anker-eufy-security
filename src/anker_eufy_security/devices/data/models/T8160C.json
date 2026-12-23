@@ -360,11 +360,7 @@
    "access": "ro",
    "kind": "other",
    "page": "PowerManager",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1198
-   },
+   "read": null,
    "role": "status",
    "section": "power",
    "shown": "page"
@@ -2364,8 +2360,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "0895ae3c-b2f9-4976-9a34-977e2edd6d94_T8160CHandle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 100
+  "handler": "c67fa4e3-60d4-4876-902b-b2f6cf354614_T8160CHandle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 101
  }
 }

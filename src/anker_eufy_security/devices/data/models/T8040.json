@@ -134,6 +134,62 @@
     "zoneHeight"
    ]
   },
+  "aic_agent_auto_response_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_child_protection": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_device_surveillance_area": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_doorbell_orientation": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_doorbell_sensor_relation": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_dsk_camera_relation": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_family_arrival_reminder": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
   "aic_invasion_prevention": {
    "access": "ro",
    "kind": "string",
@@ -143,6 +199,77 @@
    "role": "setting",
    "section": "detection",
    "shown": "page"
+  },
+  "aic_night_mode_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_package_protection": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_scene_mode": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_stranger_prevention": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_travel_mode_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_vehicle_protection": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_vehicle_protection_image_list": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "detection"
+  },
+  "aic_visitor_reminder": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_yard_boundary_activity_zone": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
   },
   "alarm_tones_mode": {
    "access": "rw",
@@ -324,6 +451,45 @@
    "shown": "page",
    "structured": true
   },
+  "arming_get_alarm_custom1_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61307
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_custom2_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61308
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_custom3_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61309
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
   "arming_get_alarm_disarm_mode": {
    "access": "ro",
    "kind": "string",
@@ -342,11 +508,7 @@
    "access": "ro",
    "kind": "string",
    "name": "Home mode",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1157
-   },
+   "read": null,
    "role": "diagnostic",
    "section": "modes",
    "shown": "page",
@@ -579,6 +741,34 @@
    "read": null,
    "role": "setting",
    "section": "detection"
+  },
+  "device_automatic_connect_third_party_devices_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 3703
+   },
+   "role": "setting",
+   "section": "network",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 3703,
+    "params": {
+     "enable": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 3703,
+     "paramValue": "$v:str"
+    }
+   }
   },
   "device_continuous_recording_time": {
    "access": "ro",
@@ -1139,6 +1329,14 @@
    "section": "system",
    "shown": "card"
   },
+  "is_support_ble": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "network"
+  },
   "is_support_dynamic_setup_payload": {
    "access": "ro",
    "default": true,
@@ -1155,6 +1353,14 @@
    "role": "diagnostic",
    "section": "detection"
   },
+  "is_support_file_channel": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
   "is_support_matter": {
    "access": "ro",
    "default": true,
@@ -1164,6 +1370,14 @@
    "role": "status",
    "section": "system",
    "shown": "page"
+  },
+  "is_support_record_net_migrate": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
   },
   "is_support_silent_ota_switch": {
    "access": "ro",
@@ -1364,7 +1578,7 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"config\":{\"useCloudDeviceImage\":true,\"hb_migration_supported_list\":{\"T8010\":{\"T8113\":\"0.0.0.0\",\"T8113T7\":\"3.0.6.4\",\"T8114\":\"0.0.0.0\",\"T8140\":\"0.0.0.0\",\"T8140P7\":\"3.0.7.2\",\"T8142\":\"0.0.0.0\",\"T8142T7\":\"3.0.5.7\",\"T8144\":\"1.0.4.4\",\"T8162\":\"3.1.1.3\",\"T8170\":\"3.2.8.8\",\"T817052\":\"3.2.6.6\",\"T817053\":\"1.0.0.9\",\"T8170T2\":\"3.2.6.6\",\"T8172\":\"1.0.6.6\",\"T8210P00\":\"3.0.8.2\",\"T8210P10\":\"3.0.8.2\",\"T8210P33\":\"3.0.8.2\",\"T8210P34\":\"3.0.8.2\",\"T8210P64\":\"3.0.8.2\",\"T8210P74\":\"3.0.8.2\",\"T8210P8\":\"3.0.8.2\",\"T8213\":\"0.1.9.2\",\"T8214\":\"3.2.1.2\",\"T821452\":\"1.0.0.7\",\"T8220P0\":\"1.3.3\",\"T8220P6\":\"3.6.8\",\"T8221P0\":\"1.3.3\",\"T8221P6\":\"3.6.8\",\"T8222P0\":\"1.3.3\",\"T8222P6\":\"3.6.8\",\"T8222P7\":\"4.2.8\",\"T8223\":\"3.3.4.8\",\"T8224\":\"3.4.4.8\",\"T8410\":\"2.3.2.2\",\"T8410P5\":\"3.3.1.8\",\"T8416\":\"1.5.2.5\",\"T86P2\":\"1.2.4.2\"},\"T8030\":{\"T8113\":\"0.0.0.0\",\"T8113T7\":\"3.0.6.4\",\"T8114\":\"0.0.0.0\",\"T813452\":\"3.3.2.2\",\"T8134P2\":\"3.3.2.2\",\"T8140\":\"0.0.0.0\",\"T8140P7\":\"3.0.7.2\",\"T8142\":\"0.0.0.0\",\"T8142T7\":\"3.0.5.7\",\"T8144\":\"1.0.4.4\",\"T8160P0\":\"3.4.2.8\",\"T8160P1\":\"3.4.2.8\",\"T8160P2\":\"3.4.2.8\",\"T8160T2\":\"3.4.2.8\",\"T8161\":\"3.4.2.8\",\"T8162\":\"3.1.1.3\",\"T8170\":\"3.2.8.8\",\"T817052\":\"3.2.6.6\",\"T817053\":\"1.0.0.9\",\"T8170T2\":\"3.2.6.6\",\"T8171\":\"1.1.6.2\",\"T8172\":\"1.0.6.6\",\"T8173\":\"1.0.3.1\",\"T817L\":\"2.0.9.1\",\"T8210P00\":\"3.0.8.2\",\"T8210P10\":\"3.0.8.2\",\"T8210P33\":\"3.0.8.2\",\"T8210P34\":\"3.0.8.2\",\"T8210P64\":\"3.0.8.2\",\"T8210P74\":\"3.0.8.2\",\"T8210P8\":\"3.0.8.2\",\"T8213\":\"0.1.9.2\",\"T8214\":\"3.2.1.2\",\"T821452\":\"1.0.0.7\",\"T8220P0\":\"1.3.3\",\"T8220P6\":\"3.6.8\",\"T8221P0\":\"1.3.3\",\"T8221P6\":\"3.6.8\",\"T8222P0\":\"1.3.3\",\"T8222P6\":\"3.6.8\",\"T8222P7\":\"4.2.8\",\"T8223\":\"3.3.4.8\",\"T8224\":\"3.4.4.8\",\"T8400\":\"2.3.2.2\",\"T8401\":\"2.3.2.2\",\"T8410\":\"2.3.2.2\",\"T8410P5\":\"3.3.1.8\",\"T8411\":\"2.3.2.2\",\"T8416\":\"1.5.2.5\",\"T8417\":\"1.2.0.6\",\"T8425\":\"1.6.0.6\",\"T8426\":\"1.1.9.2\",\"T8531\":\"0.1.5.1\",\"T85V0\":\"1.1.5.5\",\"T8600\":\"1.0.5.0\",\"T86P2\":\"1.2.4.2\",\"T8B00511\":\"3.3.2.2\"}},\"currentHbMinVersion\":\"4.3.1.7\",\"isNeedCurrentHbMinVersion\":true}}",
+   "default": "{\"config\":{\"useCloudDeviceImage\":true,\"migration_entry_version\":\"V2\",\"hb_device_tab_list\":[\"camera\",\"sensor\",\"anker_connect\",\"matter\"],\"hb_migration_supported_list\":{\"T8010\":{\"T8113\":\"0.0.0.0\",\"T8113T7\":\"3.0.6.4\",\"T8114\":\"0.0.0.0\",\"T8140\":\"0.0.0.0\",\"T8140P7\":\"3.0.7.2\",\"T8142\":\"0.0.0.0\",\"T8142T7\":\"3.0.5.7\",\"T8144\":\"1.0.4.4\",\"T8162\":\"3.1.1.3\",\"T8170\":\"3.2.8.8\",\"T817052\":\"3.2.6.6\",\"T817053\":\"1.0.0.9\",\"T8170T2\":\"3.2.6.6\",\"T8172\":\"1.0.6.6\",\"T8210P00\":\"3.0.8.2\",\"T8210P10\":\"3.0.8.2\",\"T8210P33\":\"3.0.8.2\",\"T8210P34\":\"3.0.8.2\",\"T8210P64\":\"3.0.8.2\",\"T8210P74\":\"3.0.8.2\",\"T8210P8\":\"3.0.8.2\",\"T8213\":\"0.1.9.2\",\"T8214\":\"3.2.1.2\",\"T821452\":\"1.0.0.7\",\"T8220P0\":\"1.3.3\",\"T8220P6\":\"3.6.8\",\"T8221P0\":\"1.3.3\",\"T8221P6\":\"3.6.8\",\"T8222P0\":\"1.3.3\",\"T8222P6\":\"3.6.8\",\"T8222P7\":\"4.2.8\",\"T8223\":\"3.3.4.8\",\"T8224\":\"3.4.4.8\",\"T8410\":\"2.3.2.2\",\"T8410P5\":\"3.3.1.8\",\"T8416\":\"1.5.2.5\",\"T86P2\":\"1.2.4.2\"},\"T8030\":{\"T8110\":\"1.1.6.3\",\"T8113\":\"0.0.0.0\",\"T8113T7\":\"3.0.6.4\",\"T8114\":\"0.0.0.0\",\"T813452\":\"3.3.2.2\",\"T8134P2\":\"3.3.2.2\",\"T8140\":\"0.0.0.0\",\"T8140P7\":\"3.0.7.2\",\"T8142\":\"0.0.0.0\",\"T8142T7\":\"3.0.5.7\",\"T8144\":\"1.0.4.4\",\"T8160P0\":\"3.4.2.8\",\"T8160P1\":\"3.4.2.8\",\"T8160P2\":\"3.4.2.8\",\"T8160T2\":\"3.4.2.8\",\"T8160T3\":\"1.5.9.2\",\"T8160P3\":\"1.5.9.2\",\"T8161\":\"3.4.2.8\",\"T8162\":\"3.1.1.3\",\"T8170\":\"3.2.8.8\",\"T817052\":\"3.2.6.6\",\"T817053\":\"1.0.0.9\",\"T8170T2\":\"3.2.6.6\",\"T8171\":\"1.1.6.2\",\"T8172\":\"1.0.6.6\",\"T8173\":\"1.0.3.1\",\"T817L\":\"2.0.9.1\",\"T8210P00\":\"3.0.8.2\",\"T8210P10\":\"3.0.8.2\",\"T8210P33\":\"3.0.8.2\",\"T8210P34\":\"3.0.8.2\",\"T8210P64\":\"3.0.8.2\",\"T8210P74\":\"3.0.8.2\",\"T8210P8\":\"3.0.8.2\",\"T8213\":\"0.1.9.2\",\"T8214\":\"3.2.1.2\",\"T821452\":\"1.0.0.7\",\"T8220P0\":\"1.3.3\",\"T8220P6\":\"3.6.8\",\"T8221P0\":\"1.3.3\",\"T8221P6\":\"3.6.8\",\"T8222P0\":\"1.3.3\",\"T8222P6\":\"3.6.8\",\"T8222P7\":\"4.2.8\",\"T8223\":\"3.3.4.8\",\"T8224\":\"3.4.4.8\",\"T8400\":\"2.3.2.2\",\"T8401\":\"2.3.2.2\",\"T8410\":\"2.3.2.2\",\"T8410P5\":\"3.3.1.8\",\"T8411\":\"2.3.2.2\",\"T8416\":\"1.5.2.5\",\"T8417\":\"1.2.0.6\",\"T8425\":\"1.6.0.6\",\"T8426\":\"1.1.9.2\",\"T8531\":\"0.1.5.1\",\"T85M0\":\"1.0.7.4\",\"T8L60\":\"0.1.1.0\",\"T85V0\":\"1.1.5.5\",\"T8600\":\"1.0.5.0\",\"T86P2\":\"1.2.4.2\",\"T8B00511\":\"3.3.2.2\",\"T8119\":\"1.0.3.8\",\"T8180\":\"0.0.0.0\",\"T8174\":\"0.0.0.0\",\"T814XT1\":\"1.0.9.0\",\"T8404\":\"0.0.0.0\",\"T8W11T3\":\"2.2.1.7\",\"T8W11T4\":\"2.2.1.7\",\"T8419T1\":\"2.2.1.7\",\"T8215\":\"0.0.0.0\",\"T8124P40\":\"0.0.0.0\",\"T86C1\":\"1.1.2.1\"}},\"currentHbMinVersion\":\"4.3.1.7\",\"isNeedCurrentHbMinVersion\":true}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -1617,8 +1831,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T8040Handle.mix.js",
-  "handler_date": "2026-09-07",
-  "td_version": 42
+  "handler": "ee700843-8673-4aa2-a4f9-b161a7c686d2_T8040Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 67
  }
 }

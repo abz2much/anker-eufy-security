@@ -1,4 +1,9 @@
 {
+ "battery": [
+  {
+   "param": 1101
+  }
+ ],
  "product_code": "T8202",
  "schema_version": 3,
  "sd_status_groups": {
@@ -26,6 +31,7 @@
    "3": 8,
    "30": 0,
    "31": 2,
+   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -172,6 +178,36 @@
    "role": "diagnostic",
    "section": "modes"
   },
+  "audio_recording_on_off": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "page": "SettingsHome",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 2042
+   },
+   "role": "setting",
+   "section": "recording",
+   "shown": "page",
+   "write": {
+    "cmd": 1700,
+    "subCmd": 1029,
+    "params": {
+     "status": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 2042,
+     "paramValue": "$v:str"
+    }
+   }
+  },
   "audio_settings_chimes_alert_switch": {
    "access": "rw",
    "control": "switch",
@@ -200,6 +236,15 @@
      "paramValue": "$v:str"
     }
    }
+  },
+  "battery_value": {
+   "access": "ro",
+   "default": "100",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "power",
+   "shown": "card"
   },
   "camera_on_off": {
    "access": "rw",
@@ -233,6 +278,15 @@
      }
     }
    }
+  },
+  "change_wifi_is_support": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "status",
+   "section": "network",
+   "shown": "page"
   },
   "charging_status": {
    "access": "ro",
@@ -435,6 +489,34 @@
    "section": "recording",
    "shown": "card",
    "structured": true
+  },
+  "device_indoor_chime_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 1703
+   },
+   "role": "setting",
+   "section": "doorbell",
+   "shown": "page",
+   "write": {
+    "cmd": 1703,
+    "params": {
+     "value": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1703,
+     "paramValue": "$v:str"
+    }
+   }
   },
   "device_is_online": {
    "access": "ro",
@@ -968,8 +1050,10 @@
    "control": "switch",
    "default": true,
    "kind": "bool",
-   "note": "round trip does not return the written value",
-   "read": null,
+   "read": {
+    "map": null,
+    "param": 2002
+   },
    "role": "setting",
    "section": "picture",
    "shown": "page",
@@ -985,6 +1069,26 @@
      "paramValue": "$v:str"
     }
    }
+  },
+  "notification_ai_doorbell_pressed_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
+  "notification_ai_motion_switch": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
   },
   "notification_jump_to": {
    "access": "rw",
@@ -1339,6 +1443,51 @@
     "zoneHeight"
    ]
   },
+  "setting_model_config": {
+   "access": "ro",
+   "default": "{\"config\":{\"hidden_local_storage_faq\":true}}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "structured": true
+  },
+  "speaker_volume": {
+   "access": "rw",
+   "control": "slider",
+   "default": 80,
+   "kind": "range",
+   "max": 100,
+   "min": 1,
+   "read": {
+    "map": null,
+    "param": 2003
+   },
+   "role": "setting",
+   "section": "audio",
+   "step": 1,
+   "write": {
+    "cmd": 1230,
+    "params": {
+     "volume": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 2003,
+     "paramValue": "$v:str"
+    },
+    "extUpdates": [
+     {
+      "cmd": 1230,
+      "paramValue": "$v:str"
+     },
+     {
+      "cmd": 2003,
+      "paramValue": "$v:str"
+     }
+    ]
+   }
+  },
   "support_audio_record_type": {
    "access": "ro",
    "default": "1",
@@ -1610,8 +1759,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T8202Handle.mix.js",
-  "handler_date": "2026-04-21",
-  "td_version": 77
+  "handler": "68d71f77-d89b-4239-9077-6c0a04d08b3c_T8202Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 88
  }
 }

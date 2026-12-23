@@ -141,14 +141,62 @@
    "shown": "page",
    "structured": true
   },
-  "arming_get_alarm_home_mode": {
+  "arming_get_alarm_away_mode": {
    "access": "ro",
    "kind": "string",
    "read": {
     "map": null,
     "no_default": true,
-    "param": 1157
+    "param": 61301
    },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_custom1_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61307
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_custom2_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61308
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_custom3_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 61309
+   },
+   "role": "diagnostic",
+   "section": "modes",
+   "shown": "page",
+   "structured": true
+  },
+  "arming_get_alarm_home_mode": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
    "role": "diagnostic",
    "section": "modes",
    "shown": "page",
@@ -331,7 +379,7 @@
   "device_cross_cam_assistance_switch": {
    "access": "rw",
    "control": "switch",
-   "default": true,
+   "default": false,
    "kind": "bool",
    "read": {
     "map": null,
@@ -756,11 +804,6 @@
         "qualifier": ">=",
         "type": "device_version",
         "value": "4.2.0.0"
-       },
-       {
-        "qualifier": "RE",
-        "type": "sdk_version",
-        "value": "^(?!.*beta).*[a-zA-Z].*$"
        }
       ]
      ]
@@ -798,7 +841,7 @@
        {
         "qualifier": "<=",
         "type": "device_version",
-        "value": "4.1.9.999"
+        "value": "3.9.0.7"
        }
       ]
      ]
@@ -811,17 +854,12 @@
        {
         "qualifier": ">=",
         "type": "device_version",
-        "value": "3.8.2.9"
+        "value": "3.9.0.8"
        },
        {
         "qualifier": "<=",
         "type": "device_version",
         "value": "4.1.9.999"
-       },
-       {
-        "qualifier": "RE",
-        "type": "sdk_version",
-        "value": "^(?!.*beta).*[a-zA-Z].*$"
        }
       ]
      ]
@@ -840,7 +878,7 @@
   },
   "is_connect_webrtc_sub_device_list__v2": {
    "access": "ro",
-   "default": "[\"T8223\",\"T8224\",\"T8215\",\"T8170\",\"T8172\",\"T8L60\",\"T8180\",\"T8174\",\"T8217\",\"T85M1\",\"T8532\",\"T8404\"]",
+   "default": "[\"T8223\",\"T8224\",\"T8215\",\"T8L60\",\"T8180\",\"T8174\",\"T8217\",\"T85M1\",\"T8532\",\"T8404\",\"T8602\"]",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -871,6 +909,22 @@
    "read": null,
    "role": "diagnostic",
    "section": "detection"
+  },
+  "is_support_file_channel": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
+  "is_support_record_net_migrate": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
   },
   "is_support_silent_ota_switch": {
    "access": "ro",
@@ -1162,8 +1216,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "1ae8def9-1584-4ede-b5c4-952740bc05df_T8030Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 176
+  "handler": "cfa5dfdd-c2e0-4cf7-9347-149ac82669fb_T8030Handle.mix.js",
+  "handler_date": "2026-12-08",
+  "td_version": 190
  }
 }

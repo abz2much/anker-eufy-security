@@ -26,6 +26,7 @@
    "3": 8,
    "30": 0,
    "31": 2,
+   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -207,7 +208,7 @@
   },
   "automation_config": {
    "access": "ro",
-   "default": "{\"trigger\":[12],\"action\":[3,5]}",
+   "default": "{\"trigger\":[12],\"action\":[4,5]}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -775,7 +776,115 @@
    "shown": "card",
    "values": [
     0
+   ],
+   "variants": [
+    {
+     "id": "device_storage_type__v1",
+     "key": "device_storage_type__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "(T8N00|T7000).*$"
+       },
+       {
+        "qualifier": ">=",
+        "type": "parent_version",
+        "value": "4.4.2.1"
+       }
+      ]
+     ]
+    },
+    {
+     "id": "device_storage_type__v2",
+     "key": "device_storage_type__v2",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "(T9000).*$"
+       },
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "(?i)^(?!(JP|OM)).*$"
+       }
+      ]
+     ]
+    },
+    {
+     "id": "device_storage_type__v3",
+     "key": "device_storage_type__v3",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "(T9000).*$"
+       },
+       {
+        "qualifier": "RE",
+        "type": "user_country",
+        "value": "(?i)^(JP|OM)"
+       }
+      ]
+     ]
+    }
    ]
+  },
+  "device_storage_type__v1": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Local",
+    "2": "NAS"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0,
+    2
+   ],
+   "variant_of": "device_storage_type"
+  },
+  "device_storage_type__v2": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Local",
+    "1": "Cloud"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0,
+    1
+   ],
+   "variant_of": "device_storage_type"
+  },
+  "device_storage_type__v3": {
+   "access": "ro",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Local"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
+    0
+   ],
+   "variant_of": "device_storage_type"
   },
   "device_support_max_resolution": {
    "access": "ro",
@@ -857,6 +966,15 @@
      "gesture_control_swipe_control_switch": "$v"
     }
    }
+  },
+  "hb_connect_is_connected": {
+   "access": "ro",
+   "default": "{parentSn:\"\",connected:false}",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "page"
   },
   "home_card_show_video_playback": {
    "access": "ro",
@@ -951,6 +1069,15 @@
      "paramValue": "$v:b64json"
     }
    }
+  },
+  "light_setting_schedule_list": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler rejects the probed values",
+   "read": null,
+   "role": "setting",
+   "section": "picture",
+   "shown": "page"
   },
   "live_ai_box_toolbar_list": {
    "access": "ro",
@@ -1319,6 +1446,82 @@
    "read": null,
    "role": "setting",
    "section": "ptz"
+  },
+  "nas_select_video_type": {
+   "access": "rw",
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Event",
+    "1": "Continue recording"
+   },
+   "read": {
+    "map": null,
+    "param": 6050
+   },
+   "role": "setting",
+   "section": "storage",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1700,
+    "subCmd": 6050,
+    "params": {
+     "value": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6050,
+     "paramValue": "$v:str"
+    },
+    "multipleRequest": [
+     {
+      "cmd": 1700,
+      "subCmd": 6010,
+      "params": {
+       "enable": "$v",
+       "index": 0,
+       "status": 0,
+       "type": 0,
+       "value": 0,
+       "voiceID": 0,
+       "zonecount": 0
+      }
+     }
+    ]
+   }
+  },
+  "nas_stream_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 1145
+   },
+   "role": "setting",
+   "section": "storage",
+   "shown": "page",
+   "write": {
+    "cmd": 1145,
+    "params": {
+     "value": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1145,
+     "paramValue": "$v:str"
+    }
+   }
   },
   "nightvision_type": {
    "access": "rw",
@@ -1694,7 +1897,7 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"style\":{\"notification_type\":\"v1\"},\"config\":{\"streamConfig\":{\"2\":{\"fps\":[15],\"defaultFps\":15},\"4\":{\"fps\":[15],\"defaultFps\":15},\"5\":{\"fps\":[15],\"defaultFps\":15}},\"bitrate\":false,\"disable_preset_positions_calibrate\":true,\"useCloudDeviceImage\":true}}",
+   "default": "{\"style\":{\"notification_type\":\"v1\"},\"config\":{\"streamConfig\":{\"2\":{\"fps\":[15],\"defaultFps\":15},\"4\":{\"fps\":[15],\"defaultFps\":15},\"5\":{\"fps\":[15],\"defaultFps\":15}},\"bitrate\":false,\"disable_preset_positions_calibrate\":true,\"useCloudDeviceImage\":true,\"light_setting_config\": {\"if_show_always_on\":true}}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -2157,8 +2360,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T7100Handle.mix.js",
-  "handler_date": "2026-07-13",
-  "td_version": 43
+  "handler": "6ebef325-3c42-44b4-95cd-6c94b0fedf27_T7100Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 60
  }
 }

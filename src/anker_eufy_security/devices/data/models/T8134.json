@@ -1362,7 +1362,7 @@
        {
         "qualifier": ">=",
         "type": "device_version",
-        "value": "3.3.2.9"
+        "value": "3.3.4.6"
        }
       ]
      ]
@@ -2228,19 +2228,6 @@
    ],
    "variants": [
     {
-     "id": "record_resolution__v1",
-     "key": "record_resolution__v1",
-     "read_conditions": [
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(?!T8134).*$"
-       }
-      ]
-     ]
-    },
-    {
      "id": "record_resolution__v2",
      "key": "record_resolution__v2",
      "read_conditions": [
@@ -2254,6 +2241,19 @@
         "qualifier": ">=",
         "type": "device_version",
         "value": "3.3.7.6"
+       }
+      ]
+     ]
+    },
+    {
+     "id": "record_resolution__v1",
+     "key": "record_resolution__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(?!T8134).*$"
        }
       ]
      ]
@@ -2810,8 +2810,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "1086d129-37de-4439-8f41-14ef87e17a19_T8134Handle.mix.js",
-  "handler_date": "2026-10-22",
-  "td_version": 134
+  "handler": "697dc9dc-04aa-4c3e-923d-37ae1a3d6c55_T8134Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 140
  }
 }

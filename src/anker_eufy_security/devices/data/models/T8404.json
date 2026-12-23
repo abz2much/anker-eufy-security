@@ -2421,7 +2421,7 @@
   },
   "player_model_config": {
    "access": "ro",
-   "default": "{\"position\": {\"Live\": [\"event_device_setting#C#1\", \"set_alarm_type#C#2\", \"live_stream_mute#E#1\", \"media_record#F#1\", \"media_screenshot#F#2\", \"live_streaming_resolution#F#3\", \"time_lapse#F#4\", \"event_device_intercom#G#1\"]}, \"style\": {\"device_name\": \"v2\", \"ptz_action_control\": \"v2\", \"live_streaming_resolution\": \"v2\", \"nightvision_type\": \"v3\"}, \"config\": {\"switchLandscape\": \"sdk_start_player\", \"GoAnywhere\": 0, \"SwipePanTilt\": 0, \"DoubleResolution\": \"2688:3040\", \"defalutViewModel\": 1, \"pictureInPicture\": {\"x1\": 0.69, \"y1\": 0.69, \"x2\": 0.94, \"y2\": 0.94},\"time_lapse_durations\":[600,1200,1800,3600,7200,14400,21600,28800,36000,43200]}}",
+   "default": "{\"position\": {\"Live\": [\"event_device_setting#C#1\", \"set_alarm_type#C#2\", \"live_stream_mute#E#1\", \"media_record#F#1\", \"media_screenshot#F#2\", \"live_streaming_resolution#F#3\", \"time_lapse#F#4\", \"event_device_intercom#G#1\"]}, \"style\": {\"device_name\": \"v2\", \"ptz_action_control\": \"v2\", \"live_streaming_resolution\": \"v2\", \"nightvision_type\": \"v3\"}, \"config\": {\"switchLandscape\": \"sdk_start_player\", \"GoAnywhere\": 0, \"SwipePanTilt\": 0, \"DoubleResolution\": \"2688:3040\", \"defalutViewModel\": 1, \"pictureInPicture\": {\"x1\": 0.69, \"y1\": 0.69, \"x2\": 0.94, \"y2\": 0.94},\"time_lapse_durations\":[600,1200,1800,3600,7200,14400,21600,28800,36000,43200],\"showCallToast\":true}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -3123,8 +3123,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "ea281e8d-3653-4f78-ba41-23882aeabad4_T8404Handle.mix.js",
-  "handler_date": "2026-11-24",
-  "td_version": 81
+  "handler": "cd629940-8299-4a9b-b470-ca691e5d58b5_T8404Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 89
  }
 }

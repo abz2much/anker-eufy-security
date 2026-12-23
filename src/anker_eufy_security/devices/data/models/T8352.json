@@ -31,6 +31,7 @@
    "3": 8,
    "30": 0,
    "31": 2,
+   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -998,7 +999,6 @@
    "kind": "enum",
    "labels": {
     "0": "Local",
-    "1": "Cloud",
     "2": "NAS"
    },
    "read": null,
@@ -1007,7 +1007,6 @@
    "shown": "card",
    "values": [
     0,
-    1,
     2
    ],
    "variants": [
@@ -2486,6 +2485,15 @@
     }
    }
   },
+  "sdk_model_config": {
+   "access": "ro",
+   "default": "{\"ble\":{\"uuid\":{\"write\":\"8c850002-0302-41c5-b46e-cf057c562025\",\"read\":\"\",\"service\":\"8c850001-0302-41c5-b46e-cf057c562025\",\"notify\":\"8c850003-0302-41c5-b46e-cf057c562025\"}}}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "structured": true
+  },
   "set_privacy_zone": {
    "access": "ro",
    "group": "H",
@@ -3038,8 +3046,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T8352Handle.mix.js",
-  "handler_date": "2026-05-28",
-  "td_version": 24
+  "handler": "7d90671c-3651-4705-b7bd-123dea0a2a45_T8352Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 30
  }
 }

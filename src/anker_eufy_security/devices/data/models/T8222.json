@@ -31,6 +31,7 @@
    "3": 8,
    "30": 0,
    "31": 2,
+   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -48,7 +49,7 @@
    "labels": {
     "normalized": "1",
     "panNum": "0",
-    "polyNum": "2",
+    "polyNum": "3",
     "positionNum": "0",
     "sideNum": "4",
     "zoneHeight": "768",
@@ -82,6 +83,19 @@
    "role": "setting",
    "section": "detection",
    "shown": "card",
+   "structured": true
+  },
+  "arming_schedule_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1254
+   },
+   "role": "setting",
+   "section": "modes",
    "structured": true
   },
   "audio_recording_on_off": {
@@ -719,6 +733,34 @@
     }
    }
   },
+  "device_indoor_chime_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 1703
+   },
+   "role": "setting",
+   "section": "doorbell",
+   "shown": "page",
+   "write": {
+    "cmd": 1703,
+    "params": {
+     "value": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1703,
+     "paramValue": "$v:str"
+    }
+   }
+  },
   "device_is_battery_device": {
    "access": "ro",
    "default": true,
@@ -1341,6 +1383,26 @@
     }
    }
   },
+  "notification_ai_doorbell_pressed_switch": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
+  "notification_ai_motion_switch": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "notifications",
+   "shown": "page"
+  },
   "notification_jump_to": {
    "access": "rw",
    "contexts": [
@@ -1653,9 +1715,9 @@
     "panNum": "0",
     "polyNum": "2",
     "positionNum": "0",
-    "sideNum": "6",
-    "zoneHeight": "720",
-    "zoneWidth": "1280"
+    "sideNum": "4",
+    "zoneHeight": "768",
+    "zoneWidth": "1024"
    },
    "note": "handler rejects the probed values",
    "read": null,
@@ -1671,6 +1733,15 @@
     "zoneWidth",
     "zoneHeight"
    ]
+  },
+  "setting_model_config": {
+   "access": "ro",
+   "default": "{\"config\":{\"hidden_local_storage_faq\":true}}",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system",
+   "structured": true
   },
   "speaker_volume": {
    "access": "rw",
@@ -1895,8 +1966,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T8222Handle.mix.js",
-  "handler_date": "2026-04-23",
-  "td_version": 82
+  "handler": "1d19f3b4-a796-449c-bfc6-bae97be26d7f_T8222Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 99
  }
 }

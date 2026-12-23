@@ -2158,14 +2158,55 @@
    "shown": "page"
   },
   "notification_jump_to": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/upload_devs_params",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "params": [
+          {
+           "param_type": 2038,
+           "param_value": {
+            "$map": {
+             "0": "1",
+             "1": "2"
+            }
+           }
+          }
+         ]
+        },
+        "update": {
+         "needUpdate": true,
+         "cmd": 2038,
+         "paramValue": {
+          "$map": {
+           "0": "1",
+           "1": "2"
+          }
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "default": 0,
    "kind": "enum",
    "labels": {
     "0": "History event",
     "1": "Live view"
    },
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "notifications",
@@ -2173,7 +2214,39 @@
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "http": {
+     "path": "v3/app/upload_devs_params",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "params": [
+       {
+        "param_type": 2038,
+        "param_value": {
+         "$map": {
+          "0": "1",
+          "1": "2"
+         }
+        }
+       }
+      ]
+     },
+     "update": {
+      "needUpdate": true,
+      "cmd": 2038,
+      "paramValue": {
+       "$map": {
+        "0": "1",
+        "1": "2"
+       }
+      }
+     }
+    }
+   }
   },
   "notification_motion_alert": {
    "access": "ro",
@@ -2922,8 +2995,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "5ccd396e-388e-4998-a108-a20695b3319d_T8224Handle.mix.js",
-  "handler_date": "2026-11-06",
-  "td_version": 159
+  "handler": "ca693bdf-60c4-4e5e-bebe-9291b5718f69_T8224Handle.mix.js",
+  "handler_date": "2026-12-03",
+  "td_version": 160
  }
 }

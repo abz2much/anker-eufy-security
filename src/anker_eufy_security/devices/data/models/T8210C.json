@@ -610,20 +610,93 @@
    }
   },
   "device_chime_type": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/upload_devs_params",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "params": [
+          {
+           "param_type": 100000,
+           "param_value": {
+            "$map": {
+             "0": "1",
+             "1": "2"
+            }
+           }
+          }
+         ]
+        },
+        "update": {
+         "needUpdate": true,
+         "cmd": 100000,
+         "paramValue": {
+          "$map": {
+           "0": "1",
+           "1": "2"
+          }
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "kind": "enum",
    "labels": {
     "0": "Mechanical",
     "1": "Digital"
    },
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "doorbell",
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "http": {
+     "path": "v3/app/upload_devs_params",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "params": [
+       {
+        "param_type": 100000,
+        "param_value": {
+         "$map": {
+          "0": "1",
+          "1": "2"
+         }
+        }
+       }
+      ]
+     },
+     "update": {
+      "needUpdate": true,
+      "cmd": 100000,
+      "paramValue": {
+       "$map": {
+        "0": "1",
+        "1": "2"
+       }
+      }
+     }
+    }
+   }
   },
   "device_existing_chime_time": {
    "access": "rw",
@@ -731,7 +804,7 @@
   },
   "device_power_supply_mode": {
    "access": "ro",
-   "default": "4",
+   "default": "1",
    "kind": "other",
    "note": "handler transforms the value",
    "read": null,
@@ -1370,13 +1443,54 @@
    "shown": "page"
   },
   "notification_jump_to": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/upload_devs_params",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "params": [
+          {
+           "param_type": 2038,
+           "param_value": {
+            "$map": {
+             "0": "1",
+             "1": "2"
+            }
+           }
+          }
+         ]
+        },
+        "update": {
+         "needUpdate": true,
+         "cmd": 2038,
+         "paramValue": {
+          "$map": {
+           "0": "1",
+           "1": "2"
+          }
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "kind": "enum",
    "labels": {
     "0": "History event",
     "1": "Live view"
    },
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "notifications",
@@ -1384,7 +1498,39 @@
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "http": {
+     "path": "v3/app/upload_devs_params",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "params": [
+       {
+        "param_type": 2038,
+        "param_value": {
+         "$map": {
+          "0": "1",
+          "1": "2"
+         }
+        }
+       }
+      ]
+     },
+     "update": {
+      "needUpdate": true,
+      "cmd": 2038,
+      "paramValue": {
+       "$map": {
+        "0": "1",
+        "1": "2"
+       }
+      }
+     }
+    }
+   }
   },
   "notification_motion_alert": {
    "access": "ro",
@@ -1990,8 +2136,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "6d4d50c3-b63a-4267-9adc-0b1472b27f2d_T8210CHandle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 113
+  "handler": "a8a6dd93-d12a-4a14-aad2-f9fb34fc68d0_T8210CHandle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 115
  }
 }

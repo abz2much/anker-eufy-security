@@ -1709,11 +1709,7 @@
    "access": "ro",
    "default": "1",
    "kind": "other",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 6206
-   },
+   "read": null,
    "role": "diagnostic",
    "section": "network",
    "shown": "card"
@@ -2095,8 +2091,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "704a568e-cb89-46b2-94b6-a5a762591658_T8151Handle.mix.js",
-  "handler_date": "2026-11-11",
-  "td_version": 45
+  "handler": "bec6183a-15a7-4cb3-9529-e7f0314a9ef8_T8151Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 47
  }
 }
