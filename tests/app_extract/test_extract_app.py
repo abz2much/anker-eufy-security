@@ -274,3 +274,10 @@ def test_a_thing_description_of_another_shape_is_a_cause(
     err = capsys.readouterr().err
     assert "T8170" in err
     assert "T0001" in err
+
+
+def test_a_product_code_without_a_cache_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as err:
+        extract_app.main(["--product-code", "T8170"])
+    assert err.value.code == 2
+    assert "--cache" in capsys.readouterr().err

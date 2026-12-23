@@ -43,6 +43,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--tool", type=Path, default=WORK / "bin" / "hermes-decomp" / "hermes-decomp"
     )
     args = parser.parse_args(argv)
+    if args.product_code and args.cache is None:
+        parser.error("--product-code needs --cache")
     screens = None
     if args.cache is not None:
         screens = write.Screens(args.cache, args.product_code, args.tool, WORK / "bundle")
