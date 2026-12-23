@@ -641,6 +641,8 @@ class Setting:
             return bool(mask & self.bit) if self.bit is not None else mask
         if self._read_map is not None:
             mapped = self._read_map.get(raw)
+            if mapped is None and self.key in TRANSACTION_READS:
+                mapped = _object_read(self._read_map, raw)
             if mapped is None or (self.kind is SettingKind.ENUM and not self._in_values(mapped)):
                 return None
             return mapped
@@ -2105,6 +2107,49 @@ def _without_blank_choice(entry: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _with_stored_bools(entry: dict[str, Any]) -> dict[str, Any]:
+    """``entry`` whose read map knows only ``"true"``/``"false"`` (and ``""``) also
+    reading ``"1"``/``"0"`` as those: a live E340 (T8214) stores its package switches so,
+    while the generator keys the map by the eufy app's write echo. Until a regeneration
+    keys it by the stored form, the loader adds it. Other entries come back as they
+    are."""
+    read = entry.get("read")
+    if not isinstance(read, Mapping):
+        return entry
+    raw_map = read.get("map")
+    if not isinstance(raw_map, Mapping) or set(raw_map) - {""} != {"false", "true"}:
+        return entry
+    decode = {**raw_map, "1": raw_map["true"], "0": raw_map["false"]}
+    return dict(entry, read=dict(read, map=decode))
+
+
+TRANSACTION_READS: Final = frozenset({"device_delivered_guard_switch"})
+"""The object reads :func:`_object_read` matches: only the delivery guard was seen storing
+a ``"transaction"`` member (a live E340, T8214)."""
+
+
+def _object_read(read_map: Mapping[str, Value], raw: str) -> Value | None:
+    """The value of the JSON object text in ``read_map`` that is stored object ``raw``,
+    whatever its spacing or member order, without the top-level ``"transaction"`` a live
+    E340 (T8214) adds to its delivery guard after a change in the eufy app (the generator
+    keys the map by the app's write echo, which has none). None for a value that is no
+    object or one no key is."""
+    try:
+        stored = parse_json(raw)
+    except ValueError:
+        return None
+    if not isinstance(stored, dict):
+        return None
+    stored.pop("transaction", None)
+    wanted = json.dumps(stored, sort_keys=True)
+    for key, value in read_map.items():
+        with contextlib.suppress(ValueError):
+            known = parse_json(key)
+            if isinstance(known, dict) and json.dumps(known, sort_keys=True) == wanted:
+                return value
+    return None
+
+
 def _bundled_file(code: str) -> Any:
     """The parsed bundled settings file of ``code`` (raises :class:`ModelDataError`)."""
     name = f"{code}.json"
@@ -2266,7 +2311,11 @@ def _entries(code: str, data: Any) -> dict[str, dict[str, Any]]:
         raise TypeError("settings is not an object")
     if not all(isinstance(e, dict) for e in entries.values()):
         raise TypeError("a setting is not an object")
-    return {k: _without_blank_choice(e) for k, e in entries.items() if IDENTIFIER.fullmatch(k)}
+    return {
+        k: _with_stored_bools(_without_blank_choice(e))
+        for k, e in entries.items()
+        if IDENTIFIER.fullmatch(k)
+    }
 
 
 def _context_names(entries: Mapping[str, Mapping[str, Any]]) -> set[str]:
