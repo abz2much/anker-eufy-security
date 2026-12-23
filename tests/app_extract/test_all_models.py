@@ -95,6 +95,39 @@ def _rule(rule: str, *kinds: str) -> Iterator[tuple[str, dict[str, Any], Any]]:
             yield f"{code} {versioned}", entry, FACTS.rules[rule][ident]
 
 
+def test_the_carried_conditions_are_the_shipped_ones() -> None:
+    # The radar zone's own settings get theirs from its rule.
+    zone = "detection_radar_sensitivity_"
+    shipped = {
+        (code, ident, *map(str, entry["applies_when"]), entry.get("page"))
+        for code, ident, entry in _shipped()
+        if "applies_when" in entry and not ident.startswith(zone)
+    }
+    assert {
+        (code, ident, on, value, gate["page"])
+        for code, model in FACTS.models.items()
+        for gate in model["gates"]
+        for on, value in gate["when"].items()
+        for ident in gate["shows"]
+    } == shipped
+
+
+def test_every_carried_choice_is_in_the_shipped_order() -> None:
+    wrong = []
+    for where, entry, rule in _rule("domains", "enum"):
+        code = where.split()[0]
+        labels = rule.get("settings_ui", {}).get(FACTS.models[code]["ui"], rule)["labels"]
+        if entry["labels"] == labels and [str(v) for v in entry["values"]] != list(labels):
+            wrong.append(where)
+    assert wrong == []
+
+
+def test_every_carried_default_is_the_shipped_one() -> None:
+    found = [row for row in _rule("defaults", "enum") if row[0].split()[0] in row[2]["models"]]
+    assert found
+    assert [w for w, entry, rule in found if entry["default"] != rule["value"]] == []
+
+
 def test_every_carried_screen_switch_is_a_shipped_switch() -> None:
     found = list(_rule("switch_writes", "bool", "other"))
     assert found

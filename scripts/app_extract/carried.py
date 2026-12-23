@@ -35,6 +35,7 @@ _RULES: dict[str, str | None] = {
     "switch_writes": "type",
     "read_only": "source",
     "read_empty": "source",
+    "defaults": "source",
     "advanced": "note",
     "meanings": "source",
     "flag_meanings": "source",
@@ -159,7 +160,8 @@ def _malformed(section: str, key: str, value: Any) -> str | None:
         fits = _texts(value)
     elif section in _RULES:
         fits = isinstance(value, dict) and _text(value.get(_RULES[section]))
-        fits = fits and (section != "read_empty" or "value" in value)
+        fits = fits and (section not in ("read_empty", "defaults") or "value" in value)
+        fits = fits and (section != "defaults" or _texts(value.get("models")))
     elif section == "pages":
         fits = value is None or _text(value)
     elif section == "labels":

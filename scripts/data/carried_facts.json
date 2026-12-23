@@ -1313,7 +1313,19 @@
   "T8213": {
    "value": {
     "ui": "native",
-    "gates": [],
+    "gates": [
+     {
+      "when": {
+       "power_manager_mode": "3"
+      },
+      "shows": [
+       "motion_stop_end_early",
+       "trigger_interval_time",
+       "video_clip_length"
+      ],
+      "page": "CustomizeRecording"
+     }
+    ],
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
@@ -3456,6 +3468,14 @@
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
    "app_version": "6.1.40"
+  },
+  "device_response_timeout_delay_time": {
+   "value": {
+    "unit": "s",
+    "page": null
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8214.json",
+   "app_version": "6.1.40"
   }
  },
  "excluded": {
@@ -3598,9 +3618,9 @@
     "kind": "enum",
     "labels": {
      "0": "0s",
+     "5": "5s",
      "10": "10s",
-     "15": "15s",
-     "5": "5s"
+     "15": "15s"
     },
     "td": "replace",
     "source": "the screen offers four choices"
@@ -3651,22 +3671,22 @@
    "value": {
     "kind": "enum",
     "labels": {
-     "12": "Enjoy Mode",
      "2": "PIP Mode, top left",
      "3": "PIP Mode, top right",
      "4": "PIP Mode, bottom left",
-     "5": "PIP Mode, bottom right"
+     "5": "PIP Mode, bottom right",
+     "12": "Enjoy Mode"
     },
     "td": "replace",
     "settings_ui": {
      "native": {
       "labels": {
-       "12": "Split-view mode",
-       "14": "Mirror Mode",
        "2": "Picture-in-picture, top left",
        "3": "Picture-in-picture, top right",
        "4": "Picture-in-picture, bottom left",
-       "5": "Picture-in-picture, bottom right"
+       "5": "Picture-in-picture, bottom right",
+       "12": "Split-view mode",
+       "14": "Mirror Mode"
       }
      }
     },
@@ -4395,6 +4415,22 @@
      "5": "5"
     },
     "source": "the radar screen writes the whole zone"
+   },
+   "source": "src/anker_eufy_security/devices/data/models/T8213.json",
+   "app_version": "6.1.40"
+  }
+ },
+ "defaults": {
+  "watch_view_mode": {
+   "value": {
+    "models": [
+     "T8213",
+     "T8214",
+     "T8214C",
+     "T8217"
+    ],
+    "value": 12,
+    "source": "the screen shows it while the device reports none"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
    "app_version": "6.1.40"

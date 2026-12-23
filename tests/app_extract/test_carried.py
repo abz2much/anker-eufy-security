@@ -133,6 +133,7 @@ def test_a_wrapper_without_its_fact_is_unproven(cmd: int) -> None:
         ("held_members", "switching_notification", []),
         ("held_members", "switching_notification", "7"),
         ("read_only", "hb_keypad_is_password_set", {}),
+        ("defaults", "watch_view_mode", {"source": "the screen shows it", "value": 12}),
         ("read_empty", "working_mode_value", {"source": "the screen shows Standard"}),
         ("advanced", "working_mode_value", {"kind": "enum"}),
     ],
