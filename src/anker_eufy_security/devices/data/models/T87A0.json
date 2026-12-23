@@ -38,13 +38,54 @@
    "shown": "card"
   },
   "device_name": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "url": "/app/devicemanage/update_device_info",
+        "methord": "post",
+        "domain": "security",
+        "body": {
+         "device_sn": "$device_sn",
+         "parent_sn": "$device_sn",
+         "device_name": "$v"
+        },
+        "update": {
+         "type": 1,
+         "device_name": "$v"
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "text",
    "kind": "string",
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "system",
-   "shown": "card"
+   "shown": "card",
+   "write": {
+    "http": {
+     "url": "/app/devicemanage/update_device_info",
+     "methord": "post",
+     "domain": "security",
+     "body": {
+      "device_sn": "$device_sn",
+      "parent_sn": "$station_sn",
+      "device_name": "$v"
+     },
+     "update": {
+      "type": 1,
+      "device_name": "$v"
+     }
+    }
+   }
   },
   "firmware_main_version": {
    "access": "ro",

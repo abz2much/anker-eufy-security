@@ -142,7 +142,10 @@ KEY_RULES: tuple[tuple[str, str], ...] = (
     (r"timer_for_lights|color_nightvision_switch|motion_actived_light_.*", "picture"),
     (r"ambient_light_.*", "picture"),
     (r"watermark_set|rotate_image_180_on_off|video_mirror_mode_set|video_setting_.*", "picture"),
-    (r"video_settings_led_activate_time|view_mode|(video_)?watch_view_mode", "picture"),
+    (
+        r"video_settings_led_activate_time|view_mode|(video_)?watch_view_mode|color_bottom_view_switch",
+        "picture",
+    ),
     (r"video_quality_(hdr|wdr|distortion_correction)_switch", "picture"),
     # Detection.
     (
@@ -207,6 +210,7 @@ KEY_RULES: tuple[tuple[str, str], ...] = (
         r"device_extender_info|device_sync_data_on_repetor|discover_third_party_device_switch",
         "network",
     ),
+    (r"device_automatic_connect_third_party_devices_switch", "network"),
     (r"device_linked_matter_list|is_support_homekey|smart_lock_connect_to_wifi_bridge", "network"),
     (
         r"live_support_multi_live_stream|is_support_multi_live_stream|support_multiple_live_stream",

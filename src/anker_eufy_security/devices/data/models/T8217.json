@@ -418,6 +418,34 @@
    "section": "power",
    "shown": "card"
   },
+  "color_bottom_view_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 6712
+   },
+   "role": "setting",
+   "section": "picture",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 6712,
+    "params": {
+     "value": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6712,
+     "paramValue": "$v:str"
+    }
+   }
+  },
   "detected_events": {
    "access": "ro",
    "default": 60,
@@ -999,7 +1027,7 @@
     "4": "All Other Motions",
     "5": "Human Recognition"
    },
-   "note": "handler rejects the probed values",
+   "note": "handler ignores the value",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -1884,6 +1912,34 @@
    "role": "status",
    "section": "system",
    "shown": "page"
+  },
+  "full_battery_notification_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 6288
+   },
+   "role": "setting",
+   "section": "notifications",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 6288,
+    "params": {
+     "enable": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6288,
+     "paramValue": "$v:int"
+    }
+   }
   },
   "get_storage_status": {
    "access": "ro",
@@ -2913,14 +2969,55 @@
    }
   },
   "notification_jump_to": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/upload_devs_params",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "params": [
+          {
+           "param_type": 2038,
+           "param_value": {
+            "$map": {
+             "0": "1",
+             "1": "2"
+            }
+           }
+          }
+         ]
+        },
+        "update": {
+         "needUpdate": true,
+         "cmd": 2038,
+         "paramValue": {
+          "$map": {
+           "0": "1",
+           "1": "2"
+          }
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "default": 0,
    "kind": "enum",
    "labels": {
     "0": "History event",
     "1": "Live view"
    },
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "notifications",
@@ -2928,7 +3025,39 @@
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "http": {
+     "path": "v3/app/upload_devs_params",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "params": [
+       {
+        "param_type": 2038,
+        "param_value": {
+         "$map": {
+          "0": "1",
+          "1": "2"
+         }
+        }
+       }
+      ]
+     },
+     "update": {
+      "needUpdate": true,
+      "cmd": 2038,
+      "paramValue": {
+       "$map": {
+        "0": "1",
+        "1": "2"
+       }
+      }
+     }
+    }
+   }
   },
   "notification_motion_alert": {
    "access": "ro",
@@ -3514,7 +3643,7 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"style\":{\"detection_sensitivity\":\"v1\",\"notification_type\":\"v4\",\"device_power_supply_mode\":\"v2\",\"detection_type_set\":\"v2\"},\"position\":{\"SettingsNotification\":[\"detection_notified#A#1\",\"doorbell_pressed#B#1\",\"notification_jump_view#C#1\",\"notification_type#D#1\",\"app_alert#E#1\",\"ring_alert#F#1\"],\"MotionDetection\":[\"detection_sensitivity#C#1\",\"detection_type_set#D#1\"],\"PowerManager\":[\"device_power_supply_mode#D#1\"]},\"config\":{\"nightVisionShowBrightness\":true,\"packagePreview\":1,\"max_chime_association_count\":7}}",
+   "default": "{\"style\":{\"detection_sensitivity\":\"v1\",\"notification_type\":\"v4\",\"device_power_supply_mode\":\"v2\",\"detection_type_set\":\"v2\"},\"position\":{\"SettingsNotification\":[\"detection_notified#A#1\",\"doorbell_pressed#B#1\",\"notification_jump_view#C#1\",\"notification_type#D#1\",\"app_alert#E#1\",\"ring_alert#F#1\"],\"MotionDetection\":[\"detection_sensitivity#C#1\",\"detection_type_set#D#1\"],\"PowerManager\":[\"device_power_supply_mode#D#1\"]},\"config\":{\"nightVisionShowBrightness\":true,\"packagePreview\":1,\"max_chime_association_count\":7,\"close_mechanical_chime_after_power_mode_set\":true,\"storage_faq_key\":\"K_doorbell_8217_sdcard\"}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -3961,7 +4090,11 @@
     "5": "Lower right"
    },
    "note": "handler ignores the value",
-   "read": null,
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 6243
+   },
    "role": "setting",
    "section": "picture",
    "shown": "card",
@@ -4084,8 +4217,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "095a16c6-e493-4edf-bcac-b903c6ac27c0_T8217Handle.mix.js",
-  "handler_date": "2026-10-23",
-  "td_version": 81
+  "handler": "140c2470-4def-4a60-9100-696c0f9ac2f0_T8217Handle.mix.js",
+  "handler_date": "2026-12-10",
+  "td_version": 92
  }
 }

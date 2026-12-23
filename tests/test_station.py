@@ -3768,7 +3768,7 @@ async def test_a_station_setting_reads_p2p_then_cloud_then_the_app_default(
     assert state.setting_source("alarm_volume_value") is ValueSource.P2P
     assert state.setting("device_cross_cam_tracking_swtich") is True
     assert state.setting_source("device_cross_cam_tracking_swtich") is ValueSource.CLOUD
-    assert state.setting("device_cross_cam_assistance_switch") is True  # the app's default
+    assert state.setting("device_cross_cam_assistance_switch") is False  # the app's default
     assert state.setting_source("device_cross_cam_assistance_switch") is ValueSource.APP_DEFAULT
     assert state.setting("time_format_set") is None  # no default: no value
     assert state.setting_source("time_format_set") is None

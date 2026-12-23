@@ -370,11 +370,7 @@
    "access": "ro",
    "kind": "other",
    "page": "PowerManager",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1198
-   },
+   "read": null,
    "role": "status",
    "section": "power",
    "shown": "page"
@@ -2274,14 +2270,55 @@
    "shown": "page"
   },
   "notification_jump_to": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/upload_devs_params",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "params": [
+          {
+           "param_type": 2038,
+           "param_value": {
+            "$map": {
+             "0": "1",
+             "1": "2"
+            }
+           }
+          }
+         ]
+        },
+        "update": {
+         "needUpdate": true,
+         "cmd": 2038,
+         "paramValue": {
+          "$map": {
+           "0": "1",
+           "1": "2"
+          }
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "default": 0,
    "kind": "enum",
    "labels": {
     "0": "History event",
     "1": "Live view"
    },
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "notifications",
@@ -2289,7 +2326,39 @@
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "http": {
+     "path": "v3/app/upload_devs_params",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "params": [
+       {
+        "param_type": 2038,
+        "param_value": {
+         "$map": {
+          "0": "1",
+          "1": "2"
+         }
+        }
+       }
+      ]
+     },
+     "update": {
+      "needUpdate": true,
+      "cmd": 2038,
+      "paramValue": {
+       "$map": {
+        "0": "1",
+        "1": "2"
+       }
+      }
+     }
+    }
+   }
   },
   "notification_motion_alert": {
    "access": "ro",
@@ -3062,8 +3131,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "5416b5f3-a732-4882-b6b8-8ff567a31e49_T8223Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 164
+  "handler": "d6e6be04-c3bb-458a-84e2-c532a56030ef_T8223Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 165
  }
 }

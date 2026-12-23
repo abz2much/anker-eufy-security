@@ -130,6 +130,7 @@
   "detection_loitering_detection_range",
   "detection_loitering_detection_switch",
   "detection_radar_mode",
+  "device_loitering_detection_response",
   "device_packages_live_check_swich"
  ],
  "T85M1": [

@@ -162,7 +162,7 @@ def test_a_malformed_grouping_names_the_file(data_root: Path, groups: object, ma
     ("code", "status", "params", "group"),
     [
         ("T8222", 30, None, 0),  # the table that groups 30 as normal
-        ("T8222", 33, None, 1),  # and leaves out 33
+        ("T8222", 33, None, 22),  # and 33, as eufy's newest handler does
         ("T8162", 33, None, 22),  # the table that groups 33
         ("T8160", 4, None, 2),  # read from its status property: its parse reads no status
         ("T8160", 30, None, 0),

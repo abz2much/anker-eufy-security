@@ -1343,7 +1343,7 @@
        {
         "qualifier": ">=",
         "type": "device_version",
-        "value": "1.1.0.0"
+        "value": "2.0.8.0"
        }
       ]
      ]
@@ -2738,8 +2738,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "c1fcf16e-cd11-4076-b256-8b3a6047cef7_T8441Handle.mix.js",
-  "handler_date": "2026-11-13",
-  "td_version": 125
+  "handler": "7291f6ea-d8a2-4350-8b4e-40ca7369eb39_T8441Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 126
  }
 }

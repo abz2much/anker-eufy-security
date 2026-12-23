@@ -1348,7 +1348,7 @@
        {
         "qualifier": ">=",
         "type": "device_version",
-        "value": "1.1.1.9"
+        "value": "1.0.9.9"
        }
       ]
      ]
@@ -2148,12 +2148,129 @@
     5,
     2
    ],
+   "variants": [
+    {
+     "id": "record_resolution__v1",
+     "key": "record_resolution__v1",
+     "read_conditions": [
+      [
+       {
+        "qualifier": ">=",
+        "type": "device_version",
+        "value": "1.1.6.4"
+       },
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(?!T85V0).*$"
+       }
+      ]
+     ]
+    }
+   ],
    "write": {
     "cmd": 1350,
     "subCmd": 2731,
     "params": {
      "quality": {
       "$map": {
+       "5": 3,
+       "2": 2
+      }
+     },
+     "mode": 0,
+     "primary_view": 0,
+     "channel": "$channel"
+    }
+   }
+  },
+  "record_resolution__v1": {
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "note": "round trip does not return the written value",
+      "read": null,
+      "write": {
+       "cmd": 1350,
+       "subCmd": 1286,
+       "params": {
+        "record_quality": {
+         "$map": {
+          "0": 2,
+          "5": 1,
+          "2": 2
+         }
+        }
+       },
+       "update": {
+        "needUpdate": true,
+        "cmd": 1286,
+        "paramValue": {
+         "$map": {
+          "0": "2",
+          "5": "1",
+          "2": "2"
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "HB1",
+      "HB2",
+      "HB3",
+      "HB4",
+      "M8020",
+      "M8021",
+      "M8022",
+      "M8023",
+      "M8024",
+      "M8025",
+      "NVR",
+      "T7000",
+      "T9000"
+     ]
+    }
+   ],
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Auto",
+    "2": "Full HD(1080P)",
+    "5": "2K HD"
+   },
+   "read": {
+    "map": {
+     "": 2
+    },
+    "param": 2731,
+    "view": {
+     "by": "cur_mode",
+     "map": {
+      "0": 0,
+      "2": 2,
+      "3": 5
+     }
+    }
+   },
+   "role": "setting",
+   "section": "recording",
+   "shown": "page",
+   "values": [
+    0,
+    5,
+    2
+   ],
+   "variant_of": "record_resolution",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 2731,
+    "params": {
+     "quality": {
+      "$map": {
+       "0": 0,
        "5": 3,
        "2": 2
       }
@@ -2708,8 +2825,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "186801fb-53ec-4e35-860d-819c74129e0b_T85V0Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 93
+  "handler": "05287648-9284-4b0d-8437-8be16e58bfaf_T85V0Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 95
  }
 }

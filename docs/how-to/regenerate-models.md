@@ -403,7 +403,9 @@ A carried option title wins over the thing description's. When eufy gives a mode
 its bundled file doesn't have, check the title in that model's `labels` line, and give the
 model its own title if the common one is wrong.
 
-**Don't ship files generated from these inputs yet**: check the writes on a real device first.
+**Don't ship a file whose existing write changes or disappears** until it is checked on a real
+device of that model. The models held back for this are listed in
+[CHANGES-FROM-UPSTREAM.md](../../CHANGES-FROM-UPSTREAM.md).
 
 Compare a regeneration with the shipped files before using it:
 

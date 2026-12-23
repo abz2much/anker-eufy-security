@@ -140,8 +140,8 @@ def test_a_card_status_the_library_already_reports_is_a_diagnostic(code: str, ke
 @pytest.mark.parametrize(
     ("code", "key"),
     [
-        ("T9000", "arming_get_alarm_home_mode"),  # base64 JSON the handler decodes
-        ("T8030", "arming_get_alarm_home_mode"),
+        ("T9000", "arming_get_alarm_away_mode"),  # base64 JSON the handler decodes
+        ("T8030", "arming_get_alarm_away_mode"),
         ("T9000", "device_simslot_info"),
     ],
 )
@@ -1252,8 +1252,8 @@ def test_keypad_passcode_set_is_a_readable_status() -> None:
     assert setting.decode("1") is True
 
 
-def test_tracking_assistance_defaults_to_on_as_in_the_app() -> None:
-    assert _setting("T8030", "device_cross_cam_assistance_switch").default is True
+def test_tracking_assistance_defaults_to_off_as_in_the_app() -> None:
+    assert _setting("T8030", "device_cross_cam_assistance_switch").default is False
 
 
 @pytest.mark.parametrize("code", bundled_codes())

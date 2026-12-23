@@ -26,6 +26,7 @@
    "3": 8,
    "30": 0,
    "31": 2,
+   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -234,11 +235,7 @@
    "access": "ro",
    "kind": "string",
    "name": "Home mode",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 61300
-   },
+   "read": null,
    "role": "diagnostic",
    "section": "modes",
    "shown": "page",
@@ -908,6 +905,31 @@
     }
    }
   },
+  "discover_third_party_device_switch": {
+   "access": "rw",
+   "control": "switch",
+   "default": false,
+   "kind": "bool",
+   "read": {
+    "map": null,
+    "param": 9306
+   },
+   "role": "setting",
+   "section": "network",
+   "shown": "page",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 9306,
+    "params": {
+     "enable": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 9306,
+     "paramValue": "$v:int"
+    }
+   }
+  },
   "firmware_main_version": {
    "access": "ro",
    "default": "0",
@@ -1060,6 +1082,14 @@
    "read": null,
    "role": "diagnostic",
    "section": "detection"
+  },
+  "is_support_file_channel": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
   },
   "is_support_professional_alarm": {
    "access": "ro",
@@ -1278,6 +1308,13 @@
    "section": "system",
    "structured": true
   },
+  "support_audio_codec": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
   "support_multiple_live_stream": {
    "access": "ro",
    "default": true,
@@ -1293,6 +1330,14 @@
    "read": null,
    "role": "diagnostic",
    "section": "detection"
+  },
+  "support_video_codec": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "status",
+   "section": "recording",
+   "shown": "card"
   },
   "switching_notification": {
    "access": "rw",
@@ -1495,8 +1540,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T7000Handle.mix.js",
-  "handler_date": "2026-05-14",
-  "td_version": 18
+  "handler": "e10f768c-0d24-4d54-93a6-4896afb2adee_T7000Handle.mix.js",
+  "handler_date": "2026-12-07",
+  "td_version": 28
  }
 }

@@ -391,11 +391,7 @@
    "access": "ro",
    "kind": "other",
    "page": "PowerManager",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1198
-   },
+   "read": null,
    "role": "status",
    "section": "power",
    "shown": "page"
@@ -1878,8 +1874,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "f6fb133c-9d94-43b2-9c38-ab7ea9763acd_T8114Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 117
+  "handler": "37fa8e4d-ab08-4ed4-b73f-b85b482742f3_T8114Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 118
  }
 }

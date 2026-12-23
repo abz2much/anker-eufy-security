@@ -484,7 +484,7 @@ def test_cross_camera_reads_the_settings_and_the_lists() -> None:
     )
     cross = config.cross_camera
     assert cross is not None
-    assert (cross.enabled, cross.assistance) == (True, True)
+    assert (cross.enabled, cross.assistance) == (True, False)
     assert cross.cameras == (SYNTHETIC.camera_sn,)
     assert cross.groups == ((other,),)
     assert config.sources["cross_camera.enabled"] is ValueSource.CLOUD

@@ -71,6 +71,17 @@ def test_the_tables_name_catalogue_sections_and_compile() -> None:
         re.compile(pattern)
 
 
+def test_the_new_view_and_third_party_switches_have_a_section() -> None:
+    found = {
+        key: next(s for pattern, s in sections.KEY_RULES if re.fullmatch(pattern, key))
+        for key in (
+            "color_bottom_view_switch",
+            "device_automatic_connect_third_party_devices_switch",
+        )
+    }
+    assert list(found.values()) == ["picture", "network"]
+
+
 def _entry(**fields: Any) -> dict[str, Any]:
     return {"kind": "bool", "access": "rw", **fields}
 

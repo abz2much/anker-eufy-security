@@ -91,7 +91,47 @@
    "role": "diagnostic",
    "section": "detection"
   },
+  "aic_agent_auto_response_config": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
   "aic_child_protection": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_device_surveillance_area": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_doorbell_orientation": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_doorbell_sensor_relation": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_dsk_camera_relation": {
    "access": "ro",
    "kind": "string",
    "note": "handler transforms the value",
@@ -173,6 +213,14 @@
    "section": "detection"
   },
   "aic_visitor_reminder": {
+   "access": "ro",
+   "kind": "string",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "detection"
+  },
+  "aic_yard_boundary_activity_zone": {
    "access": "ro",
    "kind": "string",
    "note": "handler transforms the value",
@@ -324,11 +372,7 @@
    "access": "ro",
    "kind": "string",
    "name": "Home mode",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 61300
-   },
+   "read": null,
    "role": "diagnostic",
    "section": "modes",
    "shown": "page",
@@ -1073,6 +1117,13 @@
    "section": "detection",
    "shown": "card"
   },
+  "hb_bound_tag_list": {
+   "access": "ro",
+   "kind": "string",
+   "read": null,
+   "role": "diagnostic",
+   "section": "other"
+  },
   "hb_connect_storage_type": {
    "access": "rw",
    "control": "select",
@@ -1184,6 +1235,14 @@
    "read": null,
    "role": "diagnostic",
    "section": "detection"
+  },
+  "is_support_file_channel": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
   },
   "is_support_professional_alarm": {
    "access": "ro",
@@ -1588,6 +1647,28 @@
     }
    }
   },
+  "vehicle_detection_switch": {
+   "access": "rw",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "param": 61681
+   },
+   "role": "setting",
+   "section": "detection",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 61681,
+    "params": {
+     "enable": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 61681,
+     "paramValue": "$v"
+    }
+   }
+  },
   "working_mode_value": {
    "access": "rw",
    "advanced": true,
@@ -1640,8 +1721,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "91528a9a-8c4f-4fdf-afc3-a5ccc3c4e5e2_T8N00Handle.mix.js",
-  "handler_date": "2026-10-13",
-  "td_version": 251
+  "handler": "059e8654-80d3-4efc-9edf-f64a1d28aa9a_T8N00Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 261
  }
 }

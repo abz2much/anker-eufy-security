@@ -988,7 +988,7 @@
     "5": "Human Recognition",
     "6": "All Other Motions"
    },
-   "note": "handler rejects the probed values",
+   "note": "handler ignores the value",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -1096,20 +1096,52 @@
    "variant_of": "device_motion_detection"
   },
   "device_motion_detection__v2": {
-   "access": "ro",
+   "access": "rw",
+   "control": "select",
    "kind": "enum",
    "labels": {
     "5": "Human Recognition"
    },
-   "note": "handler rejects the probed values",
-   "read": null,
+   "read": {
+    "map": {
+     "0": 5
+    },
+    "param": 1298
+   },
    "role": "setting",
    "section": "detection",
    "shown": "card",
    "values": [
     5
    ],
-   "variant_of": "device_motion_detection"
+   "variant_of": "device_motion_detection",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1298,
+    "params": {
+     "ai_detect_type": 0,
+     "push_detect_type": 0,
+     "ai_notification": 0,
+     "channel": "$channel"
+    },
+    "extUpdates": [
+     {
+      "cmd": 1298,
+      "paramValue": "0",
+      "needUpdate": true
+     },
+     {
+      "cmd": 6028,
+      "paramValue": "0",
+      "needUpdate": true
+     },
+     {
+      "cmd": 6027,
+      "paramValue": "0",
+      "needUpdate": true
+     }
+    ]
+   }
   },
   "device_motion_detection__v3": {
    "access": "ro",
@@ -3040,14 +3072,55 @@
    }
   },
   "notification_jump_to": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/upload_devs_params",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "params": [
+          {
+           "param_type": 2038,
+           "param_value": {
+            "$map": {
+             "0": "1",
+             "1": "2"
+            }
+           }
+          }
+         ]
+        },
+        "update": {
+         "needUpdate": true,
+         "cmd": 2038,
+         "paramValue": {
+          "$map": {
+           "0": "1",
+           "1": "2"
+          }
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "default": 0,
    "kind": "enum",
    "labels": {
     "0": "History event",
     "1": "Live view"
    },
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "notifications",
@@ -3055,7 +3128,39 @@
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "http": {
+     "path": "v3/app/upload_devs_params",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "params": [
+       {
+        "param_type": 2038,
+        "param_value": {
+         "$map": {
+          "0": "1",
+          "1": "2"
+         }
+        }
+       }
+      ]
+     },
+     "update": {
+      "needUpdate": true,
+      "cmd": 2038,
+      "paramValue": {
+       "$map": {
+        "0": "1",
+        "1": "2"
+       }
+      }
+     }
+    }
+   }
   },
   "notification_motion_alert": {
    "access": "ro",
@@ -4457,8 +4562,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "a49a9921-9e10-4387-a11f-fe5fabcfdb4a_T8215Handle.mix.js",
-  "handler_date": "2026-10-26",
-  "td_version": 259
+  "handler": "412c83d9-babc-454b-9947-1b7de32c4094_T8215Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 261
  }
 }

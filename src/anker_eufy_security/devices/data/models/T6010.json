@@ -194,13 +194,56 @@
    "shown": "page"
   },
   "device_name": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "http": {
+        "path": "v3/app/update_devs_info",
+        "method": "post",
+        "domain": "eufy_security",
+        "body": {
+         "device_sn": "$device_sn",
+         "station_sn": "$device_sn",
+         "device_name": "$v"
+        },
+        "update": {
+         "cmd": 1217,
+         "paramValue": "$v",
+         "deviceField": "device_name"
+        }
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "text",
    "kind": "string",
-   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "system",
-   "shown": "card"
+   "shown": "card",
+   "write": {
+    "http": {
+     "path": "v3/app/update_devs_info",
+     "method": "post",
+     "domain": "eufy_security",
+     "body": {
+      "device_sn": "$device_sn",
+      "station_sn": "$station_sn",
+      "device_name": "$v"
+     },
+     "update": {
+      "cmd": 1217,
+      "paramValue": "$v",
+      "deviceField": "device_name"
+     }
+    }
+   }
   },
   "device_notification_switch": {
    "access": "ro",
