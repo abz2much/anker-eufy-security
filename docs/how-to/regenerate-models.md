@@ -415,7 +415,9 @@ uv run python scripts/compare_models.py .work/regen
 
 The last command lists each difference on one line and exits 1 when there is any. A new
 thing description or handler is marked `changed at eufy`. `--summary` counts instead: the
-models eufy left unchanged, which must all match, the ones it changed, and new ones.
+models eufy left unchanged, the ones it changed, and new ones. Every unchanged model must
+match, except `device_name` on T6010 and T87A0: the shipped files say the handler has no
+write for it, but it answers with a cloud request, which the generator now reads.
 
 ## The answer store
 

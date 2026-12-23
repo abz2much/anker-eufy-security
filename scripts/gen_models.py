@@ -1489,9 +1489,15 @@ def structured_values(
 
 
 def p2p(reply: Any) -> dict[str, Any] | None:
-    """The recipe of a handler reply: ``data.p2p`` when it is a dict without ``error``."""
+    """The recipe of a handler reply: ``data.p2p`` when it is a dict without ``error``. A
+    cloud request that a handler gives as ``data.http`` reads as ``{"http": …}``, the form
+    of the ones that give it in ``data.p2p``."""
     data = reply.get("data") if isinstance(reply, dict) else None
-    recipe = data.get("p2p") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    recipe = data.get("p2p")
+    if recipe is None and isinstance(data.get("http"), dict) and data["http"]:
+        recipe = {"http": data["http"]}
     if isinstance(recipe, dict) and recipe and not recipe.get("error"):
         return recipe
     return None
@@ -2695,10 +2701,17 @@ def build_context(  # noqa: C901
             _count(counts, f"rw:{result.form}")
         else:
             _count(counts, f"ro:{result.note}")
-    # A setting without a write reads as the handler fills it from the device's parameters.
+    # A setting without a write reads as the handler fills it from the device's parameters,
+    # and so does one written by a cloud request, which the library doesn't send.
     unwritten = {p["identifier"]: p for p in props if settings[p["identifier"]]["access"] == "ro"}
+    cloud = {
+        p["identifier"]: p
+        for p in props
+        if "http" in (settings[p["identifier"]].get("write") or {})
+        and settings[p["identifier"]]["read"] is None
+    }
     found = located_reads(
-        product_code, handler, context, unwritten, located, counts=counts, wire=wire
+        product_code, handler, context, unwritten | cloud, located, counts=counts, wire=wire
     )
     for ident, read in found.items():
         settings[ident]["read"] = read
