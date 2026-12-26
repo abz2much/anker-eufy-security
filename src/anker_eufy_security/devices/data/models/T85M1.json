@@ -304,7 +304,7 @@
   },
   "automation_config": {
    "access": "ro",
-   "default": "{\"trigger\":[0,1,2,12],\"action\":[3]}",
+   "default": "{\"trigger\":[0,1,2,12],\"action\":[0,3,5]}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -505,6 +505,52 @@
    "role": "diagnostic",
    "section": "recording",
    "step": 1
+  },
+  "detection_loitering_detection_length": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "0": "15 s",
+    "1": "20 s",
+    "2": "25 s",
+    "3": "30 s",
+    "4": "45 s",
+    "5": "60 s"
+   },
+   "note": "handler rejects the probed values",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "detection_loitering_detection_range": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "0": "2 ft",
+    "1": "4 ft",
+    "2": "6 ft",
+    "3": "8 ft",
+    "4": "10 ft"
+   },
+   "note": "handler rejects the probed values",
+   "read": null,
+   "role": "setting",
+   "section": "detection",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
   },
   "detection_radar_sensitivity_standard": {
    "access": "ro",
@@ -840,8 +886,30 @@
   },
   "device_loitering_detection_response": {
    "access": "ro",
+   "contexts": [
+    {
+     "entry": {
+      "note": "handler transforms the value"
+     },
+     "names": [
+      "HB1",
+      "HB2",
+      "HB3",
+      "HB4",
+      "M8020",
+      "M8021",
+      "M8022",
+      "M8023",
+      "M8024",
+      "M8025",
+      "NVR",
+      "T7000",
+      "T9000"
+     ]
+    }
+   ],
    "kind": "string",
-   "note": "handler transforms the value",
+   "note": "no handler write path",
    "read": {
     "map": null,
     "no_default": true,
@@ -866,7 +934,7 @@
     "1": "Human Recognition",
     "4": "All Other Motions"
    },
-   "note": "handler rejects the probed values",
+   "note": "handler ignores the value",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -907,7 +975,7 @@
     "1": "Human Detection",
     "4": "All Other Motions"
    },
-   "note": "handler rejects the probed values",
+   "note": "handler ignores the value",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -1550,6 +1618,14 @@
    "section": "system",
    "shown": "card"
   },
+  "is_support_after_unlocking_set_cus_model": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "system"
+  },
   "is_support_check_door_status": {
    "access": "ro",
    "default": true,
@@ -1557,6 +1633,14 @@
    "read": null,
    "role": "diagnostic",
    "section": "system"
+  },
+  "is_support_cloud_storage": {
+   "access": "ro",
+   "default": true,
+   "kind": "bool",
+   "read": null,
+   "role": "diagnostic",
+   "section": "storage"
   },
   "is_support_homekey": {
    "access": "ro",
@@ -1908,31 +1992,6 @@
    "shown": "page",
    "structured": true
   },
-  "motion_detection_leaving_detection_reactions": {
-   "access": "ro",
-   "kind": "string",
-   "note": "handler transforms the value",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 2727
-   },
-   "role": "setting",
-   "section": "detection"
-  },
-  "motion_detection_leaving_detection_switch": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "note": "handler rejects the probed values",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 2726
-   },
-   "role": "setting",
-   "section": "detection"
-  },
   "motion_detection_status": {
    "access": "rw",
    "contexts": [
@@ -2078,37 +2137,6 @@
    "section": "detection",
    "shown": "page"
   },
-  "nightvision_type": {
-   "access": "rw",
-   "control": "switch",
-   "default": true,
-   "kind": "bool",
-   "page": "VideoSettings",
-   "read": {
-    "map": {
-     "": true,
-     "0": false,
-     "1": true
-    },
-    "param": 1277
-   },
-   "role": "setting",
-   "section": "picture",
-   "shown": "page",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 1277,
-    "params": {
-     "night_sion": "$v:int",
-     "channel": "$channel"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1277,
-     "paramValue": "$v:str"
-    }
-   }
-  },
   "nightvision_type_new": {
    "access": "rw",
    "control": "select",
@@ -2118,6 +2146,7 @@
     "100": "Off",
     "102": "Infrared"
    },
+   "name": "Night vision",
    "read": {
     "map": {
      "": 100,
@@ -2701,12 +2730,35 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"config\":{\"ota_time\":18,\"skip_press_sync_change_wifi\":true,\"useCloudDeviceImage\":true},\"style\":{\"detection_sensitivity\":\"v3\",\"notification_type\":\"v4\",\"detection_type_set\":\"v2\",\"nightvision_type\":\"v3\"},\"position\":{\"SettingsNotification\":[\"detection_notified##\",\"doorbell_pressed##\",\"notification_jump_view##\",\"notification_type##\",\"app_alert##\",\"ring_alert##\"],\"MotionDetection\":[\"detection_sensitivity##\",\"detection_type_set##\"],\"VideoSettings\":[\"nightvision_type##\"]}}",
+   "default": "{\"config\":{\"ota_time\":18,\"skip_press_sync_change_wifi\":true,\"useCloudDeviceImage\":true,\"night_vision_entry_type\":\"lock_page\"},\"style\":{\"detection_sensitivity\":\"v3\",\"notification_type\":\"v4\",\"detection_type_set\":\"v2\",\"nightvision_type\":\"v3\"},\"position\":{\"SettingsNotification\":[\"detection_notified##\",\"doorbell_pressed##\",\"notification_jump_view##\",\"notification_type##\",\"app_alert##\",\"ring_alert##\"],\"MotionDetection\":[\"detection_sensitivity##\",\"detection_type_set##\"],\"VideoSettings\":[\"nightvision_type##\"]}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
    "section": "system",
    "structured": true
+  },
+  "smart_lock_after_unlocking_set_cus_model": {
+   "access": "rw",
+   "default": "1",
+   "kind": "other",
+   "read": {
+    "map": null,
+    "param": 1973
+   },
+   "role": "setting",
+   "section": "system",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1973,
+    "params": {
+     "custom_map_id": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1973,
+     "paramValue": "$v:int"
+    }
+   }
   },
   "smart_lock_auto_lock_faq_link": {
    "access": "ro",
@@ -2882,28 +2934,63 @@
   },
   "smart_lock_model_config": {
    "access": "ro",
+   "default": "{\"protocol\":{\"bleProtocolType\":\"AnkerCompany\",\"isBlePriority\":true},\"config\":{\"isSupportDeleteEvent\":true,\"isUseNewPushAndEventText\":true,\"tempPwWithUser\":true,\"nightVisionLiveAspectRatio\":\"9:16\",\"oneTouchLockTipsKey\":\"lock_onetouchlocking_tips\"}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
-   "section": "system"
+   "section": "system",
+   "structured": true
   },
   "smart_lock_night_vision_open_direction": {
-   "access": "ro",
+   "access": "rw",
    "default": "1",
    "kind": "other",
-   "note": "no handler write path",
-   "read": null,
+   "read": {
+    "map": null,
+    "param": 6245
+   },
    "role": "setting",
-   "section": "picture"
+   "section": "picture",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 6245,
+    "params": {
+     "lockOpenDirection": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6245,
+     "paramValue": "$v:str"
+    }
+   }
   },
   "smart_lock_night_vision_optimization": {
-   "access": "ro",
+   "access": "rw",
+   "control": "switch",
    "default": false,
    "kind": "bool",
-   "note": "no handler write path",
-   "read": null,
+   "read": {
+    "map": {
+     "": false,
+     "0": false,
+     "1": true
+    },
+    "param": 6244
+   },
    "role": "setting",
-   "section": "picture"
+   "section": "picture",
+   "write": {
+    "cmd": 1350,
+    "subCmd": 6244,
+    "params": {
+     "nightVisionEnhance": "$v:int"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6244,
+     "paramValue": "$v:str"
+    }
+   }
   },
   "smart_lock_no_recording_while_unlocked": {
    "access": "ro",
@@ -3075,15 +3162,6 @@
    "role": "status",
    "section": "system",
    "shown": "card"
-  },
-  "smart_lock_rain_mode_switch": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "note": "no handler write path",
-   "read": null,
-   "role": "setting",
-   "section": "detection"
   },
   "smart_lock_scramble_password_type": {
    "access": "ro",
@@ -3434,8 +3512,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "b2c5eafb-7ab7-4e35-a26d-e32787f9c493_T85M1Handle.mix.js",
-  "handler_date": "2026-11-03",
-  "td_version": 66
+  "handler": "93a20c4e-626b-4532-819e-29cec77d9d9f_T85M1Handle.mix.js",
+  "handler_date": "2026-12-17",
+  "td_version": 89
  }
 }

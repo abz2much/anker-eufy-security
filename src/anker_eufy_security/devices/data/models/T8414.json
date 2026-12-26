@@ -2721,7 +2721,14 @@
         "2": 2,
         "3": 5
        },
-       "param": 2731
+       "param": 2731,
+       "view": {
+        "by": null,
+        "map": {
+         "2": 2,
+         "3": 5
+        }
+       }
       },
       "write": {
        "cmd": 1350,
@@ -3226,8 +3233,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "0e5a5cfe-ef39-4cc5-822a-53e4c891538d_T8414Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 143
+  "handler": "00d6b1e8-a65c-44db-a021-57e5fb685e76_T8414Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 144
  }
 }

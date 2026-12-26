@@ -2095,8 +2095,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T280BHandle.mix.js",
-  "handler_date": "2026-06-12",
-  "td_version": 23
+  "handler": "905c1284-1eb2-4e10-b206-33d04633822a_T280BHandle.mix.js",
+  "handler_date": "2026-11-10",
+  "td_version": 29
  }
 }

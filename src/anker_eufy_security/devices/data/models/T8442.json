@@ -1760,7 +1760,7 @@
      "0": false,
      "1": true
     },
-    "param": 2002
+    "param": 1013
    },
    "role": "setting",
    "section": "picture",
@@ -1768,11 +1768,12 @@
    "write": {
     "cmd": 1013,
     "params": {
-     "value": "$v:int"
+     "value": "$v:int",
+     "channel": "$channel"
     },
     "update": {
      "needUpdate": true,
-     "cmd": 2002,
+     "cmd": 1013,
      "paramValue": "$v:str"
     }
    }
@@ -2656,8 +2657,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "6bd0df1f-bee8-49e2-baa0-f1633434b470_T8442Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 99
+  "handler": "a2b13dce-840d-4ebc-9a95-db7a57e56d38_T8442Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 100
  }
 }

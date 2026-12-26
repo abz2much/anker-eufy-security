@@ -31,6 +31,7 @@
    "3": 8,
    "30": 0,
    "31": 2,
+   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -1034,8 +1035,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "T8790Handle.mix.js",
-  "handler_date": "2026-05-12",
-  "td_version": 46
+  "handler": "1fa3170b-cd95-4755-9c5b-23aeb8fe222d_T8790Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 52
  }
 }

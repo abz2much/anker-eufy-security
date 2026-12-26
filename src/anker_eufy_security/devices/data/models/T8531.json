@@ -2048,8 +2048,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "8618bf20-e718-44ef-a0f1-8d1c8d6d4202_T8531Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 120
+  "handler": "49d9f679-6dad-4cce-9766-71c25f1aaa6c_T8531Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 124
  }
 }
