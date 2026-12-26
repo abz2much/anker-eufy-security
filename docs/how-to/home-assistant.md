@@ -1987,35 +1987,44 @@ with open and close where `motor_bound`. Each change emits
 `GarageDoorChanged(station_sn, device_sn, door, state, source)`: `source` `p2p`, `notify`,
 `cloud` (the door-state parameter or the camera's door notify) or `command`.
 
-`await station.async_open_garage_door(device_sn, door)` and `async_close_garage_door`
-send the app's door command and **confirm by the door's report**: the door reads
+`await station.async_open_garage_door(device_sn, door)` and `async_close_garage_door` send
+the app's door command and **confirm by the door's report**: the door reads
 `opening`/`closing` until the camera's next door notify for it (the camera reports no
 movement; the app shows the same between its send and the report). That report ends the
-wait, as it ends the app's, and the door reads the reported state at once: the asked
-state returns, another one (the door stopped, reversed, or reads `unknown`) raises
-`DoorNotMovedError` (`err.state`, `err.door`). A report of the camera's other door is
-shown and the wait goes on. No report within `timeout` (default `GARAGE_CONFIRM_TIMEOUT`,
-300 s, the app's wait) raises `DeviceTimeoutError` and the door reads its last reported
-state again; run the call as a task and let the events drive the entity. A door already in
-the asked state returns at once. To reverse a moving door (a close while the open still
-waits), cancel the running task first: a second command while one waits raises
-`DeviceBusyError`. The cancelled call sends nothing; once the camera took its command, the
-door keeps reading `opening`/`closing` (state and `GarageDoorChanged`) until a report of
-that door or of a new state, at most `GARAGE_CONFIRM_TIMEOUT` (300 s) after the take (then
-it reads its last report again, with a `GarageDoorChanged`, as the app's wait ends), and
-meanwhile the next open or close of the door is sent even where its last report is the asked
-state (a close after a cancelled open of a door last reported closed). "Took" means the
-library has processed the camera's receipt: a call cancelled before that, or in the same
-instant as the receipt arrives, leaves the door at its last reported state. A reversing call
-can end on the cancelled command's own report (the door notify of the open, say): it then
-raises `DoorNotMovedError` with that state while the door may still reverse, so take the
-error as no final state and let the door's next report (`GarageDoorChanged`) set the entity.
-A door in an `unknown` state raises `DoorStateUnknownError` (an `UnsupportedError`), since
-open and close cannot be told apart: pass `operate=True` for the app's operate command,
-which runs the motor whichever way it moves the door (offer it as a separate button or
-confirm it, never as a plain open). A door without a bound motor raises `UnsupportedError`,
-a second command while one waits on the camera `DeviceBusyError`, a refused command
-`CommandRejectedError`.
+wait, as it ends the app's, and the door reads the reported state at once: the asked state
+returns, another one (the door stopped, reversed, or reads `unknown`) raises
+`DoorNotMovedError` (`err.state`, `err.door`). A report of the camera's other door is shown
+and the wait goes on. No report within `timeout` (default `GARAGE_CONFIRM_TIMEOUT`, 300 s,
+the app's wait) raises `DeviceTimeoutError` and the door reads its last reported state
+again; run the call as a task and let the events drive the entity. Each call first reads
+the station's parameters, so the door's own state decides, not the cloud's copy or a report
+from before a lost notify: a door that reads the asked state returns without a command.
+When the read fails, no command is sent: `DoorStateReadError` (a `DeviceTimeoutError`) when
+the station does not answer it, cannot be reached or the link goes down meanwhile, any
+other connect failure (a `HandshakeError`, a cloud error of the key fetch) with its own
+error. A plain `DeviceTimeoutError` or `StationUnreachableError` can follow a command that
+went out, so catch `DoorStateReadError` first to tell the user that nothing was sent. An
+answer without the door's state keeps the last known one (the device list's copy only where
+it is dated after the camera's own last report). A door that a cancelled command still
+moves (below) is not read first, so it can always be reversed. To reverse a moving door (a
+close while the open still waits), cancel the running task first: a second command while
+one waits raises `DeviceBusyError`. The cancelled call sends nothing; once the camera took
+its command, the door keeps reading `opening`/`closing` (state and `GarageDoorChanged`)
+until a report of that door or of a new state, at most `GARAGE_CONFIRM_TIMEOUT` (300 s)
+after the take (then it reads its last report again, with a `GarageDoorChanged`, as the
+app's wait ends), and meanwhile the next open or close of the door is sent even where its
+last report is the asked state (a close after a cancelled open of a door last reported
+closed). "Took" means the library has processed the camera's receipt: a call cancelled
+before that, or in the same instant as the receipt arrives, leaves the door at its last
+reported state. A reversing call can end on the cancelled command's own report (the door
+notify of the open, say): it then raises `DoorNotMovedError` with that state while the door
+may still reverse, so take the error as no final state and let the door's next report
+(`GarageDoorChanged`) set the entity. A door in an `unknown` state raises
+`DoorStateUnknownError` (an `UnsupportedError`), since open and close cannot be told apart:
+pass `operate=True` for the app's operate command, which runs the motor whichever way it
+moves the door (offer it as a separate button or confirm it, never as a plain open). A door
+without a bound motor raises `UnsupportedError`, a second command while one waits on the
+camera `DeviceBusyError`, a refused command `CommandRejectedError`.
 
 ### MiniBase Chimes
 
@@ -2084,7 +2093,8 @@ record_id, recorded_at, preset, width, height, codec)`, with `is_jpeg` and `high
   fails on its own, so "the thumbnail at once, then HD" is two calls.
 - **On demand, without a detection:** `await station.async_camera_image(device_sn,
   source, days=7)`. `THUMBNAIL` and `TRIGGER_FRAME` come from the camera's newest
-  recorded event in the history (today, then back day by day), with the camera asleep:
+  recorded event in the history (today in the station's zone, then back day by day), with
+  the camera asleep:
   this gives an HD image at setup, after a restart, or from a "refresh image" button,
   without spending battery. `record_id` and `recorded_at` say which event it shows;
   `RecordNotFoundError` when there is none in the window (for example after a format).
@@ -2641,12 +2651,49 @@ that does not keeps the cut.
 #### The station's recordings
 
 - `await station.async_list_recordings(device_sn=None, *, days=2, since=None,
-  limit=None, before=None, until=None, timeout=None)`: the history rows with a
-  recording, newest first, of one camera or of every camera paired here; one history
-  query per day and page, the camera asleep. Pass `since` (the newest `started_at`
-  already stored) for an incremental sync. A standalone camera lists none.
+  limit=None, before=None, until=None, zone=None, timeout=None)`: the history rows with
+  a recording, newest first, of one camera or of every camera paired here; one history
+  query per day and page, the camera asleep. For an incremental sync pass `since` (the
+  newest `started_at` already stored) and the station's zone (*A sync asks by the
+  station's days*, below). A standalone camera lists none.
+- **Which day is today:** `zone` (a `tzinfo`) on both list calls sets it, and the day a
+  `datetime` in `since` or `until` falls on; None takes the host's zone. Each day asked is
+  the station's own day of that date, and no day after today is listed. Count `days` and
+  `until` in the same zone, and pass it for every page. A list view may pass Home
+  Assistant's (`dt_util.get_default_time_zone()`): in a container on UTC the host's day is
+  another one for the hours between the two midnights. A station ahead of `zone` then
+  shows the recordings of its new day only after midnight in `zone`.
+- **A sync asks by the station's days:** a sync that keeps a mark (a `since`, or the day it
+  lists from) passes the station's zone on every call, Home Assistant's only when that is
+  None:
+
+  ```python
+  zone = await station.async_device_zone() or dt_util.get_default_time_zone()
+  rows = await station.async_list_recordings(days=days, since=mark, zone=zone)
+  ```
+
+  `days` must reach back to the mark's day (the default is 2). A larger value costs
+  nothing: no day before `since` is asked.
+
+  By another zone's days it can lose recordings for good, also when the rows carry their
+  UTC offset. With the station ahead of `zone`, its new day is not asked before midnight in
+  `zone`, and a mark moved on meanwhile (to the time of the pass, say) passes those
+  recordings. With the station behind, `since` falls on a later day than the station's, so
+  the rest of the station's day is not asked. While the zone is None and the station is in
+  another zone than Home Assistant, that loss remains.
+  `days` counts back from today at each call: a pass that asks day by day with `until` and
+  runs past midnight finds its older days outside a `days` counted before it, and gets
+  empty lists. Count `days` again before each call (today in `zone` minus the day, plus 1),
+  and drop rows older than the mark by their `started_at`.
+- **The station's zone:** `await station.async_device_zone()` is the time zone the station's
+  clock follows (a `tzinfo`): the `timezone_set` it reported, else its cloud entry's
+  `time_zone`; None when it names none, or one the host does not know. A HomeBase reports
+  none, so its zone is the cloud entry's: it may be wrong, and a change shows up only with
+  the next cloud refresh. The call sends nothing and wakes nothing: ask for it at the start
+  of each pass instead of keeping it.
 - **A page for a list view:** `await station.async_list_recordings_page(device_sn=None,
-  *, limit, days=2, cursor=None, until=None, page_days=None, timeout=None)` returns a
+  *, limit, days=2, cursor=None, until=None, page_days=None, zone=None, timeout=None)`
+  (the same `zone` on every page) returns a
   `RecordingsPage(rows, next_cursor)`: up to `limit` rows (a tuple, newest first) and the
   cursor of the next page, None when the window holds no more. Only today and the days
   back to the page's last row are asked, at most `page_days` of them (None: the rest of
@@ -2665,7 +2712,7 @@ that does not keeps the cut.
   "invalid format". `async_list_recordings(limit=…, before=<record_id>)` still pages
   as before, but only by ids that carry a day; `before` is deprecated in favour of the
   page call.
-- **Go to a day:** `until=<date>` lists that day's rows and older ones (host-local days,
+- **Go to a day:** `until=<date>` lists that day's rows and older ones (days in `zone`,
   like the window), combinable with `limit`; the next page is the page's `next_cursor`
   as usual, and `cursor` (or `before`) wins when both are given. `days` still counts
   back from today: an `until` before the window lists nothing, a day after today lists
@@ -2912,7 +2959,9 @@ success; on a failure keep nothing.
   `<stamp>_<camera>_<kind>.mp4|.jpg`, served by a `media_source` platform, with the
   detection's still beside its video. Retention prunes by age.
 - **Recordings sync:** on each detection, and on a slow periodic catch-up (missed
-  pushes, a restart), `async_list_recordings(since=<newest stored>)`, then download each
+  pushes, a restart), `async_list_recordings(since=<newest stored>, days=<back to its
+  day>, zone=<the station's zone>)` (*A sync asks by the station's days*, above), then
+  download each
   settled row not yet stored, idempotent by `record_id`. A clip that is not `complete`
   is retried on the next pass.
 - **A `record` entity service** on the camera: `duration` in seconds (a "Recording
@@ -3898,6 +3947,7 @@ The library raises typed errors; translate them at the coordinator / setup bound
 | `ManagedAlarmEndedError` (`reason`) | the managed alarm ended before its first start was taken: `stopped` (a stop of the device, its stop sent), `duration` (the duration ran out during that start) or `closed` (the station closed); none runs and no `ManagedAlarmChanged` came. Leave the entity off; not an error for the user who pressed stop |
 | `CaptureStoppedError` | a live capture's `stop` was set before its first keyframe: nothing was recorded, nothing to store. Not an error for the user who pressed stop |
 | `ConfigChangedError` (`config`, `expected`) | a write's `expect_revision` is stale: the station's configuration changed elsewhere and nothing was sent. Show `err.config` and let the user redo the edit; not an outage |
+| `DoorStateReadError` (a `DeviceTimeoutError`) | the read of a garage door's state before an open or close failed (no answer, station unreachable, link lost); no command was sent. `raise HomeAssistantError` saying so; the door keeps its last reported state. Catch it before `DeviceTimeoutError`, which can follow a sent command |
 | `DoorStateUnknownError` (an `UnsupportedError`) | a garage door's state is unknown, so open and close were refused; nothing was sent. `raise HomeAssistantError` and offer the operate action (`operate=True`) separately |
 | `DoorNotMovedError` (a `CommandNotAppliedError`; `door`, `state`) | the camera took a garage-door command, but the door's report says `state` (closed after an open, open after a close, or unknown): blocked or reversed. The door's entity already shows `state`; `raise HomeAssistantError` naming it, never retry on its own. Catch it before `CommandNotAppliedError` |
 | `ChimeLimitError` (an `UnsupportedError`; `limit`) | `async_set_chime_enabled`: the doorbell already has `limit` chimes switched on, as the eufy app blocks it; nothing was written (the list was only read). `raise ServiceValidationError` ("the doorbell takes at most `limit` chimes switched on") and leave the switch off |

@@ -1531,6 +1531,15 @@ class Station:
         """Close garage door ``door`` (1 or 2) of ``device_sn`` and wait until the door
         reports closed.
 
+        First reads the station's parameters, so the door's own state decides what is sent,
+        not the cloud's copy or a report from before a lost notify. No command is sent when
+        the read fails: an unanswered read, an unreachable station or a link lost meanwhile
+        raises ``DoorStateReadError`` (a ``DeviceTimeoutError``), any other connect failure
+        (a ``HandshakeError``, a cloud error of the key fetch) its own error. A camera whose
+        answer lacks the door state keeps the last known one (the device list's copy only
+        where it is dated after the camera's own last report), and a door a cancelled command
+        still moves (below) is not read.
+
         Sends the eufy app's door command (the model's ``garage`` command: a body with the
         door's ``type`` and the account's nickname) on the device's channel. It confirms
         by a state report, as the app does (the app ends its wait on any door report of
@@ -1542,15 +1551,15 @@ class Station:
         unknown) raises ``DoorNotMovedError`` naming it. Another report of the asked state
         (a parameter dump or notify) also returns, and a report of the device's other door
         is shown while the wait goes on. No report within ``timeout`` seconds (default
-        :data:`~.garage.GARAGE_CONFIRM_TIMEOUT`, the app's wait) raises
-        ``DeviceTimeoutError``. A door already in the asked state returns at once; nothing
-        is sent, unless a cancelled command still moves it (below).
+        :data:`~.garage.GARAGE_CONFIRM_TIMEOUT`, the app's wait) raises a plain
+        ``DeviceTimeoutError``, and so does a command the device did not answer. A door that reads the asked state returns it and no command
+        is sent, unless a cancelled command still moves the door (below).
 
         A door whose state is unknown raises ``DoorStateUnknownError`` unless ``operate``
         is set: then the app's operate command is sent, which runs the motor whichever way
         it moves the door, and the call returns the next known state the door reports.
 
-        Raises before anything is sent: ``UnsupportedError`` for a device without garage
+        Raises before the read: ``UnsupportedError`` for a device without garage
         doors or a door without a bound motor, ``ValueError`` for another door number,
         ``DeviceBusyError`` while another door command of this client waits on the device
         (to reverse a moving door, cancel the waiting call first). Cancelling sends nothing:
@@ -3857,8 +3866,9 @@ class Station:
         """An image of a paired camera on demand, without waiting for a detection.
 
         ``THUMBNAIL`` and ``TRIGGER_FRAME`` come from the camera's newest recorded event
-        in the station's history (today, then day by day back over ``days`` days); the
-        camera stays asleep. ``LIVE`` is a live keyframe now and wakes a battery camera.
+        in the station's history (today in the station's time zone, the host's where it is
+        not known, then day by day back over ``days`` days); the camera stays asleep.
+        ``LIVE`` is a live keyframe now and wakes a battery camera.
         The image's ``record_id`` and ``recorded_at`` say which event it shows.
         ``keyframe_number`` selects the 1-based recording keyframe for
         ``TRIGGER_FRAME`` only; the default is the original first keyframe. Values
@@ -3938,7 +3948,7 @@ class Station:
             raise RecordNotFoundError(
                 f"{redact_serial(device_sn)} has no dated event still", device_sn=device_sn
             )
-        zone = await self._device_zone()
+        zone = await self.async_device_zone()
         taken = datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S").replace(tzinfo=zone)
         offset = taken.timestamp() - event.event_time_ms / 1000
         early, late = STANDALONE_STILL_WINDOW
@@ -3954,11 +3964,19 @@ class Station:
             raise RecordNotFoundError("a later event's still replaced the event's")
         return await self.async_fetch_still(path, timeout=timeout)
 
-    async def _device_zone(self) -> tzinfo | None:
-        """The zone the device's clock follows (a standalone device's still names, the
-        history rows written without an offset): its ``timezone_set`` (a standalone
-        device's own block, a hub's station block), else its cloud entry's
-        ``time_zone``, else the host's (None)."""
+    async def async_device_zone(self) -> tzinfo | None:
+        """The time zone this station's clock follows; None when the station names none, or
+        one this host does not know.
+
+        It is the ``timezone_set`` the station reported (a standalone device's own block, a
+        hub's station block), else its cloud entry's ``time_zone``. A HomeBase reports none,
+        so its zone is the cloud entry's: it may be wrong, and a change shows up only with
+        the next cloud refresh. Nothing is sent and nothing is woken.
+
+        A station lists its history by the days of this zone, so a sync of its recordings
+        passes it as ``zone`` (:meth:`async_list_recordings`). A standalone device's still
+        names and the times of a history row without an offset are local to it.
+        """
         state = self.state
         zone_id: object = None
         if state is not None:
@@ -4014,7 +4032,7 @@ class Station:
             scan = _HistoryScan(device_sn, "thumb_path", STILL_SUFFIX)
         else:
             scan = _HistoryScan(device_sn, "storage_path", RECORDING_SUFFIX)
-        today = datetime.now().astimezone().date()  # the host's day; stations keep local time
+        today = datetime.now(await self.async_device_zone()).date()  # the station's own day
         for back in range(days):
             day = (today - timedelta(days=back)).strftime("%Y%m%d")
             rows = await self.async_list_history(day, keep=scan.usable, count=1)
@@ -4795,16 +4813,22 @@ class Station:
         limit: int | None = None,
         before: int | None = None,
         until: date | None = None,
+        zone: tzinfo | None = None,
         timeout: float | None = None,
     ) -> list[HistoryRecord]:
         """The recordings on the station's disk, newest first: the history rows with a
         valid :attr:`~..events.HistoryRecord.video_path`, of ``device_sn`` (None: every
         camera paired here).
 
-        Covers today and ``days - 1`` days back (the host's days; stations keep local
-        time), one history query per day and page; with ``since``, only rows that
-        started at or after it, and days before its day are not asked. The camera is not
-        woken. A standalone device lists no recordings: an empty list.
+        Covers today and ``days - 1`` days back, one history query per day and page;
+        with ``since``, only rows that started at or after it, and days before its day
+        are not asked. ``zone`` (None: the host's) says which day is today and which day
+        a ``datetime`` given as ``since`` or ``until`` falls on; each day asked is the
+        station's local day of that date. A sync of a station's recordings passes
+        :meth:`async_device_zone` on every call, so it lists by the station's own days; by
+        another zone's days it can lose recordings for good. A list view may pass the
+        consumer's zone where the host's can differ, as in a container on UTC.
+        The camera is not woken. A standalone device lists no recordings: an empty list.
 
         Pages (for a list view, prefer :meth:`async_list_recordings_page`, whose cursor
         works on every station): ``limit`` stops the walk as soon as that many rows are
@@ -4813,7 +4837,7 @@ class Station:
         cursor) starts below that row, in its day. A page shorter than ``limit`` means
         the window holds no more; a full page may be followed by an empty one. ``until``
         starts the walk at that day: its rows and older ones (a later day counts as
-        today; a ``datetime`` as its host-local day). ``days`` still counts back from
+        today; a ``datetime`` as its day in ``zone``). ``days`` still counts back from
         today, so an ``until`` before the window lists nothing. ``before`` wins over
         ``until``. Raises :class:`ValueError`, before anything is sent, for ``days`` or
         ``limit`` below 1 and a ``before`` that carries no day
@@ -4833,6 +4857,7 @@ class Station:
             limit=limit,
             before=before,
             until=until,
+            zone=zone,
             timeout=timeout,
         )
 
@@ -4845,6 +4870,7 @@ class Station:
         cursor: str | None = None,
         until: date | None = None,
         page_days: int | None = None,
+        zone: tzinfo | None = None,
         timeout: float | None = None,
     ) -> RecordingsPage:
         """One page of :meth:`async_list_recordings` (the same rows, window and
@@ -4857,6 +4883,8 @@ class Station:
         day it names when the last page ended on a day boundary; ``cursor`` wins over
         ``until`` (the day the first page starts at, as in :meth:`async_list_recordings`).
         ``page_days`` bounds the days one page asks (None: the rest of the window).
+        ``zone`` is read as in :meth:`async_list_recordings`: pass the same one for every
+        page, since the window counts back from its today.
 
         ``next_cursor`` is None when the window holds no more: a full page names its
         last row (the next page may be empty), or its last row with a ``record_id``
@@ -4879,6 +4907,7 @@ class Station:
             cursor=cursor,
             until=until,
             page_days=page_days,
+            zone=zone,
             timeout=timeout,
         )
 
@@ -4973,7 +5002,7 @@ class Station:
             give_up=RECORDING_MATCH_GIVE_UP,
             fresh=min(RECORDING_MATCH_FRESH, RECORDING_MATCH_RETRY / 2, quiet / 2),
             quiet=quiet,
-            zone=await self._device_zone(),
+            zone=await self.async_device_zone(),
             timeout=timeout,
         )
         # a NOT_LISTED answer naming the nearest row also gives that row's end ("?": none)
