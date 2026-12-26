@@ -3,7 +3,7 @@
   "all": {
    "value": "ECB_VALUE_FIELDS",
    "source": "src/anker_eufy_security/p2p/messages.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "request_cases": {
@@ -13,7 +13,7 @@
     "reader": "string"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1254": {
    "value": {
@@ -21,7 +21,7 @@
     "reader": "json"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8424.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1271": {
    "value": {
@@ -29,7 +29,7 @@
     "reader": "json+account"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1350": {
    "value": {
@@ -37,7 +37,7 @@
     "reader": "payload"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1700": {
    "value": {
@@ -45,14 +45,14 @@
     "reader": "model"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1404": {
    "value": {
     "sent": false
    },
    "source": "src/anker_eufy_security/devices/data/models/T8110.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "screen_senders": {
@@ -63,7 +63,7 @@
     }
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8423.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1408": {
    "value": [
@@ -72,7 +72,7 @@
     }
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8423.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1409": {
    "value": [
@@ -81,7 +81,7 @@
     }
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8423.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1412": {
    "value": [
@@ -90,7 +90,7 @@
     }
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8423.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1413": {
    "value": [
@@ -99,7 +99,7 @@
     }
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8423.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "screen_forms": {
@@ -140,7 +140,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1414": {
    "value": {
@@ -158,7 +158,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "1507": {
    "value": {
@@ -171,29 +171,29 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "remote_config": {
   "template_version": {
    "value": 1154,
    "source": "src/anker_eufy_security/devices/_station_config_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "hb3_support_cross_tracking": {
    "value": "3.3.6.2",
    "source": "src/anker_eufy_security/devices/_station_config_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "esl_support_hkdf_8502_version": {
    "value": "2.2.0.0",
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "esl_support_hkdf_8502_wifi_version": {
    "value": "0.3.0.0",
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "models": {
@@ -204,7 +204,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T2801.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T280B": {
    "value": {
@@ -213,7 +213,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T280B.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T2880": {
    "value": {
@@ -222,7 +222,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T2880.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T2880B": {
    "value": {
@@ -231,7 +231,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T2880B.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T6010": {
    "value": {
@@ -240,7 +240,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T6010.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T6310": {
    "value": {
@@ -249,7 +249,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7000": {
    "value": {
@@ -258,7 +258,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7100": {
    "value": {
@@ -267,7 +267,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7400": {
    "value": {
@@ -287,7 +287,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T7400.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7401": {
    "value": {
@@ -307,7 +307,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T7401.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8001": {
    "value": {
@@ -316,7 +316,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8001.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8002": {
    "value": {
@@ -325,7 +325,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8002.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8010": {
    "value": {
@@ -334,7 +334,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8010.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8020": {
    "value": {
@@ -343,7 +343,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8020.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8021": {
    "value": {
@@ -352,7 +352,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8021.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8023": {
    "value": {
@@ -361,7 +361,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8023.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8024": {
    "value": {
@@ -370,7 +370,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8024.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8025": {
    "value": {
@@ -379,7 +379,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8025.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8026": {
    "value": {
@@ -388,7 +388,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8026.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8028": {
    "value": {
@@ -397,7 +397,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8028.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8030": {
    "value": {
@@ -406,7 +406,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8030.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8040": {
    "value": {
@@ -415,7 +415,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8040.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8110": {
    "value": {
@@ -436,7 +436,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8110.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8110E": {
    "value": {
@@ -457,7 +457,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8110E.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8111": {
    "value": {
@@ -478,7 +478,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8111.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8112": {
    "value": {
@@ -499,7 +499,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8112.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8113": {
    "value": {
@@ -520,7 +520,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8113.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8114": {
    "value": {
@@ -541,7 +541,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8114.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8115": {
    "value": {
@@ -567,7 +567,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8115.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8119": {
    "value": {
@@ -588,7 +588,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8119.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8122": {
    "value": {
@@ -609,7 +609,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8122.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8123": {
    "value": {
@@ -630,7 +630,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8123.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8124": {
    "value": {
@@ -651,7 +651,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8124.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8124R": {
    "value": {
@@ -672,7 +672,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8124R.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8130": {
    "value": {
@@ -693,7 +693,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8130.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8131": {
    "value": {
@@ -714,7 +714,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8131.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8134": {
    "value": {
@@ -735,7 +735,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8134.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8140": {
    "value": {
@@ -756,7 +756,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8140.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8142": {
    "value": {
@@ -777,7 +777,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8142.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8144": {
    "value": {
@@ -798,7 +798,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8144.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T814X": {
    "value": {
@@ -823,7 +823,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T814X.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T814XS": {
    "value": {
@@ -848,7 +848,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T814XS.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8150": {
    "value": {
@@ -873,7 +873,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8150.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8151": {
    "value": {
@@ -898,7 +898,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8151.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8152": {
    "value": {
@@ -923,7 +923,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8152.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8160": {
    "value": {
@@ -944,7 +944,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8160.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8160C": {
    "value": {
@@ -965,7 +965,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8160C.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8161": {
    "value": {
@@ -986,7 +986,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8161.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8162": {
    "value": {
@@ -1007,7 +1007,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8162.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8170": {
    "value": {
@@ -1028,7 +1028,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8170E": {
    "value": {
@@ -1049,7 +1049,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170E.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8171": {
    "value": {
@@ -1070,7 +1070,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8171.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8172": {
    "value": {
@@ -1091,7 +1091,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8172.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8172E": {
    "value": {
@@ -1112,7 +1112,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8172E.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8173": {
    "value": {
@@ -1133,7 +1133,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8173.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8174": {
    "value": {
@@ -1154,7 +1154,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8174.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T817L": {
    "value": {
@@ -1163,7 +1163,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T817L.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8180": {
    "value": {
@@ -1184,7 +1184,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8180.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T81A0": {
    "value": {
@@ -1212,7 +1212,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T81A0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8200": {
    "value": {
@@ -1221,7 +1221,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8200.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8200X": {
    "value": {
@@ -1230,7 +1230,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8200X.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8201": {
    "value": {
@@ -1239,7 +1239,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8201.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8201X": {
    "value": {
@@ -1248,7 +1248,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8201X.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8202": {
    "value": {
@@ -1257,7 +1257,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8202.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8203": {
    "value": {
@@ -1266,7 +1266,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8203.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8210": {
    "value": {
@@ -1287,7 +1287,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8210.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8210C": {
    "value": {
@@ -1308,7 +1308,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8210C.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8213": {
    "value": {
@@ -1329,7 +1329,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8214": {
    "value": {
@@ -1350,7 +1350,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8214.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8214C": {
    "value": {
@@ -1371,7 +1371,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8214C.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8215": {
    "value": {
@@ -1402,7 +1402,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8215.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8217": {
    "value": {
@@ -1423,7 +1423,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8217.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8220": {
    "value": {
@@ -1444,7 +1444,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8220.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8221": {
    "value": {
@@ -1465,7 +1465,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8221.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8222": {
    "value": {
@@ -1486,7 +1486,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8222.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8223": {
    "value": {
@@ -1507,7 +1507,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8223.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8224": {
    "value": {
@@ -1528,7 +1528,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8224.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8352": {
    "value": {
@@ -1537,7 +1537,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8352.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8354": {
    "value": {
@@ -1546,7 +1546,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8354.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8400": {
    "value": {
@@ -1555,7 +1555,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8400.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8401": {
    "value": {
@@ -1564,7 +1564,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8401.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8404": {
    "value": {
@@ -1573,7 +1573,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8404.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8410": {
    "value": {
@@ -1582,7 +1582,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8410.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8410C": {
    "value": {
@@ -1591,7 +1591,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8410C.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8411": {
    "value": {
@@ -1600,7 +1600,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8411.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8414": {
    "value": {
@@ -1609,7 +1609,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8414.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8416": {
    "value": {
@@ -1618,7 +1618,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8416.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8417": {
    "value": {
@@ -1627,7 +1627,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8417.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8419": {
    "value": {
@@ -1636,7 +1636,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8419.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8420": {
    "value": {
@@ -1659,7 +1659,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8420X": {
    "value": {
@@ -1672,7 +1672,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420X.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8422": {
    "value": {
@@ -1692,7 +1692,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8422.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8423": {
    "value": {
@@ -1709,7 +1709,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8423.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8424": {
    "value": {
@@ -1732,7 +1732,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8424.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8425": {
    "value": {
@@ -1752,7 +1752,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8425.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8426": {
    "value": {
@@ -1772,7 +1772,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8426.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8440": {
    "value": {
@@ -1781,7 +1781,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8440.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8441": {
    "value": {
@@ -1794,7 +1794,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8441.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8442": {
    "value": {
@@ -1819,7 +1819,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8442.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8452": {
    "value": {
@@ -1828,7 +1828,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8452.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8453": {
    "value": {
@@ -1837,7 +1837,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8453.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T84A1": {
    "value": {
@@ -1850,7 +1850,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8500": {
    "value": {
@@ -1859,7 +1859,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8500.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8501": {
    "value": {
@@ -1868,7 +1868,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8501.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8502": {
    "value": {
@@ -1877,7 +1877,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8502.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8503": {
    "value": {
@@ -1886,7 +1886,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8503.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8504": {
    "value": {
@@ -1895,7 +1895,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8504.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8506": {
    "value": {
@@ -1904,7 +1904,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8506.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8510": {
    "value": {
@@ -1913,7 +1913,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8510.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8510P": {
    "value": {
@@ -1922,7 +1922,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8510P.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8520": {
    "value": {
@@ -1931,7 +1931,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8520.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8520P": {
    "value": {
@@ -1940,7 +1940,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8520P.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8530": {
    "value": {
@@ -1961,7 +1961,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8530.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8531": {
    "value": {
@@ -1982,7 +1982,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8531.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8532": {
    "value": {
@@ -2003,7 +2003,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8532.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85D0": {
    "value": {
@@ -2012,7 +2012,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85D0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85D2": {
    "value": {
@@ -2021,7 +2021,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85D2.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F0": {
    "value": {
@@ -2030,7 +2030,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85F0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F1": {
    "value": {
@@ -2039,7 +2039,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85F1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85L0": {
    "value": {
@@ -2048,7 +2048,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85L0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85L1": {
    "value": {
@@ -2057,7 +2057,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85L1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85M0": {
    "value": {
@@ -2078,7 +2078,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85M0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85M1": {
    "value": {
@@ -2099,7 +2099,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85M1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85P0": {
    "value": {
@@ -2108,7 +2108,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85P0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85P1": {
    "value": {
@@ -2117,7 +2117,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85P1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85V0": {
    "value": {
@@ -2138,7 +2138,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T85V0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8600": {
    "value": {
@@ -2159,7 +2159,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8600.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T86C1": {
    "value": {
@@ -2180,7 +2180,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T86C1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T86P2": {
    "value": {
@@ -2205,7 +2205,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T86P2.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T870G": {
    "value": {
@@ -2214,7 +2214,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T870G.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8790": {
    "value": {
@@ -2235,7 +2235,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8790.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87A0": {
    "value": {
@@ -2244,7 +2244,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T87A0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8900": {
    "value": {
@@ -2253,7 +2253,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8900.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8910": {
    "value": {
@@ -2262,7 +2262,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8910.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8920": {
    "value": {
@@ -2271,7 +2271,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8920.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8931": {
    "value": {
@@ -2280,7 +2280,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8931.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8960": {
    "value": {
@@ -2289,7 +2289,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8960.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8970": {
    "value": {
@@ -2298,7 +2298,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8970.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8B00": {
    "value": {
@@ -2319,7 +2319,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8B00.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8C00": {
    "value": {
@@ -2328,7 +2328,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8C00.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8E00": {
    "value": {
@@ -2337,7 +2337,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8E00.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8E00E": {
    "value": {
@@ -2346,7 +2346,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8E00E.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L00": {
    "value": {
@@ -2355,7 +2355,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L00.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L01": {
    "value": {
@@ -2364,7 +2364,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L01.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L02": {
    "value": {
@@ -2373,7 +2373,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L02.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L04": {
    "value": {
@@ -2382,7 +2382,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L04.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L10": {
    "value": {
@@ -2391,7 +2391,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L10.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L20": {
    "value": {
@@ -2400,7 +2400,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L20.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L30": {
    "value": {
@@ -2409,7 +2409,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L30.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L40": {
    "value": {
@@ -2418,7 +2418,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L40.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L60": {
    "value": {
@@ -2439,7 +2439,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8L60.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8N00": {
    "value": {
@@ -2448,7 +2448,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8N00.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8P00": {
    "value": {
@@ -2457,7 +2457,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8P00.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8P10": {
    "value": {
@@ -2466,7 +2466,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8P10.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8W11": {
    "value": {
@@ -2475,7 +2475,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8W11.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8W11C": {
    "value": {
@@ -2484,7 +2484,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8W11C.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8W11P": {
    "value": {
@@ -2493,7 +2493,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8W11P.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T9000": {
    "value": {
@@ -2502,7 +2502,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T9000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90C0": {
    "value": {
@@ -2511,7 +2511,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90C0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90E0": {
    "value": {
@@ -2520,7 +2520,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90F0": {
    "value": {
@@ -2529,7 +2529,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90F0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90G0": {
    "value": {
@@ -2538,7 +2538,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90G0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90K0": {
    "value": {
@@ -2547,7 +2547,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90K0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90M0": {
    "value": {
@@ -2556,7 +2556,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90M0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90P0": {
    "value": {
@@ -2565,7 +2565,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90P0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90R0": {
    "value": {
@@ -2574,7 +2574,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90R0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90R1": {
    "value": {
@@ -2583,7 +2583,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90R1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90S0": {
    "value": {
@@ -2592,7 +2592,7 @@
     "titles": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T90S0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "titles": {
@@ -2955,14 +2955,14 @@
     "kind": "enum"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "enable_floodlights_status": {
    "value": {
     "primary": "spotlight_status"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8422.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "structured": {
@@ -2971,21 +2971,21 @@
     "source": "its screen builds the object itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "arming_get_alarm_home_mode": {
    "value": {
     "source": "the mode settings, which their screen parses as JSON itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "spotlight_schedule_config": {
    "value": {
     "source": "the light schedule, which its screen builds and parses as JSON itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "cards": {
@@ -2994,462 +2994,462 @@
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "ai_empower": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "arming_selected_mode": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "arming_support_arming": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "backup_battery_value": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T85M0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "battery_temperature_value": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "battery_value": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "camera_on_off": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "camera_on_off_privacy_mode": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T817L.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "charging_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "detection_type_set": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_connect_type": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_continuous_recording_switch": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_continuous_recording_time": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_continuous_schedule_list": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_is_online": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_motion_detection": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_multiple_bridge_style": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8162.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_multiple_bridge_switch": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_name": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_power_supply_mode": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8144.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_radar_rain_level": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T85V0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_recording_stream_config": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_snooze_time": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_snooze_time_extra_type": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_storage_type": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_wifi_signal_strength_level": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_wildlife_watch_mode_switch": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8110.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "firmware_main_version": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "general_account_init_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "general_device_plugin_type": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "get_storage_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "hb_aic_feature_available": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "home_card_show_need_check_continuous_list": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8223.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "home_card_show_need_check_storage_type": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8600.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "home_card_show_video_playback": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "ignore_no_sd_card_alarm": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8024.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_acpower_lost": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8215.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_device_ready_upgrade": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_device_upgrade": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_support_multiple_bridge": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_wired_device": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8215.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "motion_detection_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "nvr_motion_detection": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "power_abnormal_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8217.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "power_charge_mode": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "power_source_mode": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_disassemble_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_door_bypass_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_door_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8900.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_grass_last_break_time": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T90G0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_is_low_power": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8900.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_motion_trigger_time": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8910.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_not_disturb_switch": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8920.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_siren_ring_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T90R0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_smoke_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8931.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_temperature_low_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8920.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_water_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8920.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "setting_current_connection_type": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "smart_lock_onoff_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7400.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "spotlight_switch": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "support_video_codec": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "tilt_status": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T870G.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "video_quality_streaming_smart_displays": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8210.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "video_watch_view_mode": {
    "value": [
     "device card"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "units": {
@@ -3459,7 +3459,7 @@
     "page": null
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "video_clip_length": {
    "value": {
@@ -3467,7 +3467,7 @@
     "page": null
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_response_timeout_delay_time": {
    "value": {
@@ -3475,7 +3475,7 @@
     "page": null
    },
    "source": "src/anker_eufy_security/devices/data/models/T8214.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "excluded": {
@@ -3484,7 +3484,7 @@
     "source": "an action, not a setting: no shipped model has it"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "switches": {
@@ -3495,7 +3495,7 @@
     "source": "an on/off switch; the device handler reads \"1\" as on"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_on_off": {
    "value": {
@@ -3504,7 +3504,7 @@
     "source": "an on/off switch; the device handler turns the text around"
    },
    "source": "src/anker_eufy_security/devices/data/models/T870G.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "screen_values": {
@@ -3521,7 +3521,7 @@
     "source": "the radar screen writes the mode as an object"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_continuous_recording_time": {
    "value": {
@@ -3532,7 +3532,7 @@
     "source": "the screen writes 0 for the default choice"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8414.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "timer_for_lights": {
    "value": {
@@ -3546,7 +3546,7 @@
     "source": "the screen writes seconds, not the number of the choice"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "watch_view_mode": {
    "value": {
@@ -3579,7 +3579,7 @@
     "source": "the watch view screen writes an object"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "domains": {
@@ -3594,7 +3594,7 @@
     "source": "the radar screen offers two modes"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_chime_hb_ring_volume": {
    "value": {
@@ -3606,7 +3606,7 @@
     "source": "the ringtone volume of two app screens"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8210.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_recording_type": {
    "value": {
@@ -3620,7 +3620,7 @@
     "source": "the screen offers two choices and shows Continuous for any other value"
    },
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_response_timeout_delay_time": {
    "value": {
@@ -3635,7 +3635,7 @@
     "source": "the screen offers four choices"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8214.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "hb_connect_nas_storage_type": {
    "value": {
@@ -3648,7 +3648,7 @@
     "source": "the screen offers two choices"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "hb_connect_storage_type": {
    "value": {
@@ -3661,7 +3661,7 @@
     "source": "the screen offers two choices"
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "time_format_set": {
    "value": {
@@ -3674,7 +3674,7 @@
     "source": "the time format screen offers two choices"
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "watch_view_mode": {
    "value": {
@@ -3702,7 +3702,7 @@
     "source": "the watch view screen; the native one also offers mirror"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8214.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "object_writes": {
@@ -3767,7 +3767,7 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "ambient_light_schedule_sunset_to_sunrise": {
    "value": {
@@ -3791,7 +3791,7 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T8420.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_chime_minibase_chime_setting": {
    "value": {
@@ -3839,7 +3839,7 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "light_ambient_lighting_setting": {
    "value": {
@@ -3868,7 +3868,7 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "motion_activated_light_setting": {
    "value": {
@@ -3905,7 +3905,7 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "pages": {
@@ -3979,52 +3979,52 @@
   "accessory_ota_status": {
    "value": [],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "bind_ai_card_info": {
    "value": [],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_back_screen_connect_status": {
    "value": [
     "settings page"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8532.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "hb_keypad_is_password_set": {
    "value": [
     "settings page"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8025.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "inserted_ai_card_info": {
    "value": [],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_support_main_auxiliary_camera": {
    "value": [
     "settings page"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "is_support_online_change_wifi": {
    "value": [
     "settings page"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T8170.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "timezone_set": {
    "value": [
     "settings page"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "labels": {
@@ -4069,7 +4069,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "live_streaming_resolution__v1": {
    "value": {
@@ -4083,7 +4083,7 @@
     "models": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8172.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "nightvision_type_new": {
    "value": {
@@ -4114,7 +4114,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T7100.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "nightvision_type_new__v1": {
    "value": {
@@ -4125,7 +4125,7 @@
     "models": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8410C.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "record_resolution": {
    "value": {
@@ -4174,7 +4174,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "record_resolution__v1": {
    "value": {
@@ -4205,7 +4205,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/data/models/T8123.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "record_resolution__v2": {
    "value": {
@@ -4219,7 +4219,7 @@
     "models": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8134.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "record_resolution__v3": {
    "value": {
@@ -4234,7 +4234,7 @@
     "models": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T8215.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "working_mode_value": {
    "value": {
@@ -4245,7 +4245,7 @@
     "models": {}
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "switch_writes": {
@@ -4259,7 +4259,7 @@
     ]
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "held_members": {
@@ -4268,7 +4268,7 @@
     "7"
    ],
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "read_only": {
@@ -4277,14 +4277,14 @@
     "source": "the app only reads it"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8025.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_back_screen_connect_status": {
    "value": {
     "source": "the app only reads it"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8532.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "read_empty": {
@@ -4294,7 +4294,7 @@
     "source": "the screen shows Standard"
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "advanced": {
@@ -4304,7 +4304,7 @@
     "note": "switching to Standard reduces the HomeBase's Wi-Fi range"
    },
    "source": "src/anker_eufy_security/devices/data/models/T7000.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "meanings": {
@@ -4314,7 +4314,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_indoor_temperatur_alarm_min_value": {
    "value": {
@@ -4322,7 +4322,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T6310.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "device_packages_uncollected_check_time": {
    "value": {
@@ -4330,7 +4330,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8203.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_door_status": {
    "value": {
@@ -4338,7 +4338,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8900.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_is_low_power": {
    "value": {
@@ -4346,7 +4346,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8900.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_motion_trigger_time": {
    "value": {
@@ -4354,7 +4354,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8910.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_temperature_low_status": {
    "value": {
@@ -4362,7 +4362,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8920.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_water_status": {
    "value": {
@@ -4370,7 +4370,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8920.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_disassemble_status": {
    "value": {
@@ -4378,7 +4378,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T90E0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_grass_last_break_time": {
    "value": {
@@ -4386,7 +4386,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T90G0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "sensor_siren_ring_status": {
    "value": {
@@ -4394,7 +4394,7 @@
     "source": "what the app shows the property as"
    },
    "source": "src/anker_eufy_security/devices/data/models/T90R0.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "flag_meanings": {
@@ -4413,7 +4413,7 @@
     "source": "the state the app's device card shows for each member; the test members by their names"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8931.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "radar_zones": {
@@ -4431,7 +4431,7 @@
     "source": "the radar screen writes the whole zone"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "defaults": {
@@ -4447,7 +4447,7 @@
     "source": "the screen shows it while the device reports none"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8213.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "bool_switches": {
@@ -4456,14 +4456,14 @@
     "source": "an on/off switch that writes the JSON bool itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "spotlight_switch": {
    "value": {
     "source": "an on/off switch that writes the JSON bool itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T84A1.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "param_values": {
@@ -4481,7 +4481,7 @@
     "source": "the sensor's screen writes these numbers itself"
    },
    "source": "src/anker_eufy_security/devices/data/models/T8910.json",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "chimes": {
@@ -4491,7 +4491,7 @@
     "repeater": false
    },
    "source": "src/anker_eufy_security/devices/_chime_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8024": {
    "value": {
@@ -4499,7 +4499,7 @@
     "repeater": false
    },
    "source": "src/anker_eufy_security/devices/_chime_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8026": {
    "value": {
@@ -4507,7 +4507,7 @@
     "repeater": true
    },
    "source": "src/anker_eufy_security/devices/_chime_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8028": {
    "value": {
@@ -4515,7 +4515,7 @@
     "repeater": true
    },
    "source": "src/anker_eufy_security/devices/_chime_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "locks": {
@@ -4530,7 +4530,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8501": {
    "value": {
@@ -4543,7 +4543,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8502": {
    "value": {
@@ -4561,7 +4561,7 @@
     }
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8503": {
    "value": {
@@ -4574,7 +4574,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8506": {
    "value": {
@@ -4587,7 +4587,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8506_8": {
    "value": {
@@ -4603,7 +4603,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8510": {
    "value": {
@@ -4616,7 +4616,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8520": {
    "value": {
@@ -4629,7 +4629,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8520_8": {
    "value": {
@@ -4645,7 +4645,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8520_9": {
    "value": {
@@ -4661,7 +4661,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8530": {
    "value": {
@@ -4674,7 +4674,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8531": {
    "value": {
@@ -4687,7 +4687,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8532": {
    "value": {
@@ -4700,7 +4700,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85D0": {
    "value": {
@@ -4713,7 +4713,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85D2": {
    "value": {
@@ -4726,7 +4726,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F0": {
    "value": {
@@ -4739,7 +4739,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F1": {
    "value": {
@@ -4752,7 +4752,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F2": {
    "value": {
@@ -4765,7 +4765,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F3": {
    "value": {
@@ -4778,7 +4778,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85L0": {
    "value": {
@@ -4791,7 +4791,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85L1": {
    "value": {
@@ -4804,7 +4804,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85M0": {
    "value": {
@@ -4817,7 +4817,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85M1": {
    "value": {
@@ -4830,7 +4830,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85P0": {
    "value": {
@@ -4843,7 +4843,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85P1": {
    "value": {
@@ -4856,7 +4856,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85V0": {
    "value": {
@@ -4869,7 +4869,7 @@
     "hkdf": null
    },
    "source": "src/anker_eufy_security/devices/_lock_routes_data.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  },
  "products": {
@@ -4881,7 +4881,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T6060": {
    "value": {
@@ -4891,7 +4891,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7000": {
    "value": {
@@ -4901,7 +4901,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7200": {
    "value": {
@@ -4911,7 +4911,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7203": {
    "value": {
@@ -4921,7 +4921,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7400": {
    "value": {
@@ -4931,7 +4931,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7401": {
    "value": {
@@ -4941,7 +4941,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7402": {
    "value": {
@@ -4951,7 +4951,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T7403": {
    "value": {
@@ -4961,7 +4961,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8001": {
    "value": {
@@ -4971,7 +4971,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8002": {
    "value": {
@@ -4981,7 +4981,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8010": {
    "value": {
@@ -4991,7 +4991,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8020": {
    "value": {
@@ -5001,7 +5001,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8021": {
    "value": {
@@ -5011,7 +5011,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8023": {
    "value": {
@@ -5021,7 +5021,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8024": {
    "value": {
@@ -5031,7 +5031,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8025": {
    "value": {
@@ -5041,7 +5041,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8026": {
    "value": {
@@ -5051,7 +5051,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8028": {
    "value": {
@@ -5061,7 +5061,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8030": {
    "value": {
@@ -5071,7 +5071,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8040": {
    "value": {
@@ -5081,7 +5081,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8101": {
    "value": {
@@ -5091,7 +5091,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8102": {
    "value": {
@@ -5101,7 +5101,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8110": {
    "value": {
@@ -5111,7 +5111,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8111": {
    "value": {
@@ -5121,7 +5121,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8112": {
    "value": {
@@ -5131,7 +5131,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8113": {
    "value": {
@@ -5141,7 +5141,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8114": {
    "value": {
@@ -5151,7 +5151,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8115": {
    "value": {
@@ -5161,7 +5161,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8119": {
    "value": {
@@ -5171,7 +5171,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8122": {
    "value": {
@@ -5181,7 +5181,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8123": {
    "value": {
@@ -5191,7 +5191,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8124": {
    "value": {
@@ -5201,7 +5201,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8130": {
    "value": {
@@ -5211,7 +5211,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8131": {
    "value": {
@@ -5221,7 +5221,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8134": {
    "value": {
@@ -5231,7 +5231,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8140": {
    "value": {
@@ -5241,7 +5241,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8142": {
    "value": {
@@ -5251,7 +5251,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8144": {
    "value": {
@@ -5261,7 +5261,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T814X": {
    "value": {
@@ -5271,7 +5271,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8150": {
    "value": {
@@ -5281,7 +5281,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8151": {
    "value": {
@@ -5291,7 +5291,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8152": {
    "value": {
@@ -5301,7 +5301,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8153": {
    "value": {
@@ -5311,7 +5311,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8160": {
    "value": {
@@ -5321,7 +5321,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8161": {
    "value": {
@@ -5331,7 +5331,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8162": {
    "value": {
@@ -5341,7 +5341,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8165": {
    "value": {
@@ -5351,7 +5351,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8170": {
    "value": {
@@ -5361,7 +5361,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8171": {
    "value": {
@@ -5371,7 +5371,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8172": {
    "value": {
@@ -5381,7 +5381,7 @@
     "no_view_mode": true
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8173": {
    "value": {
@@ -5391,7 +5391,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8174": {
    "value": {
@@ -5401,7 +5401,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T817L": {
    "value": {
@@ -5411,7 +5411,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8180": {
    "value": {
@@ -5421,7 +5421,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T81A0": {
    "value": {
@@ -5431,7 +5431,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8200": {
    "value": {
@@ -5441,7 +5441,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8201": {
    "value": {
@@ -5451,7 +5451,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8202": {
    "value": {
@@ -5461,7 +5461,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8203": {
    "value": {
@@ -5471,7 +5471,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8210": {
    "value": {
@@ -5481,7 +5481,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8212": {
    "value": {
@@ -5491,7 +5491,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8213": {
    "value": {
@@ -5501,7 +5501,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8214": {
    "value": {
@@ -5511,7 +5511,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8215": {
    "value": {
@@ -5521,7 +5521,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8217": {
    "value": {
@@ -5531,7 +5531,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8220": {
    "value": {
@@ -5541,7 +5541,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8221": {
    "value": {
@@ -5551,7 +5551,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8222": {
    "value": {
@@ -5561,7 +5561,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8223": {
    "value": {
@@ -5571,7 +5571,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8224": {
    "value": {
@@ -5581,7 +5581,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8340": {
    "value": {
@@ -5591,7 +5591,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8350": {
    "value": {
@@ -5601,7 +5601,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8351": {
    "value": {
@@ -5611,7 +5611,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8352": {
    "value": {
@@ -5621,7 +5621,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8353": {
    "value": {
@@ -5631,7 +5631,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8354": {
    "value": {
@@ -5641,7 +5641,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8360": {
    "value": {
@@ -5651,7 +5651,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8400": {
    "value": {
@@ -5661,7 +5661,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8401": {
    "value": {
@@ -5671,7 +5671,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8404": {
    "value": {
@@ -5681,7 +5681,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8410": {
    "value": {
@@ -5691,7 +5691,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8411": {
    "value": {
@@ -5701,7 +5701,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8414": {
    "value": {
@@ -5711,7 +5711,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8416": {
    "value": {
@@ -5721,7 +5721,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8417": {
    "value": {
@@ -5731,7 +5731,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8419": {
    "value": {
@@ -5741,7 +5741,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8420": {
    "value": {
@@ -5751,7 +5751,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8422": {
    "value": {
@@ -5761,7 +5761,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8423": {
    "value": {
@@ -5771,7 +5771,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8424": {
    "value": {
@@ -5781,7 +5781,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8425": {
    "value": {
@@ -5791,7 +5791,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8426": {
    "value": {
@@ -5801,7 +5801,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8440": {
    "value": {
@@ -5811,7 +5811,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8441": {
    "value": {
@@ -5821,7 +5821,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8442": {
    "value": {
@@ -5831,7 +5831,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8452": {
    "value": {
@@ -5841,7 +5841,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8453": {
    "value": {
@@ -5851,7 +5851,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T84A1": {
    "value": {
@@ -5861,7 +5861,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8500": {
    "value": {
@@ -5871,7 +5871,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8501": {
    "value": {
@@ -5881,7 +5881,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8502": {
    "value": {
@@ -5891,7 +5891,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8503": {
    "value": {
@@ -5901,7 +5901,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8504": {
    "value": {
@@ -5911,7 +5911,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8506": {
    "value": {
@@ -5921,7 +5921,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8510": {
    "value": {
@@ -5931,7 +5931,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8520": {
    "value": {
@@ -5941,7 +5941,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8530": {
    "value": {
@@ -5951,7 +5951,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8531": {
    "value": {
@@ -5961,7 +5961,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8592": {
    "value": {
@@ -5971,7 +5971,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85A3": {
    "value": {
@@ -5981,7 +5981,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85A4": {
    "value": {
@@ -5991,7 +5991,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85D0": {
    "value": {
@@ -6001,7 +6001,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85D2": {
    "value": {
@@ -6011,7 +6011,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F0": {
    "value": {
@@ -6021,7 +6021,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85F1": {
    "value": {
@@ -6031,7 +6031,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85L0": {
    "value": {
@@ -6041,7 +6041,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85P0": {
    "value": {
@@ -6051,7 +6051,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85P1": {
    "value": {
@@ -6061,7 +6061,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T85V0": {
    "value": {
@@ -6071,7 +6071,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8600": {
    "value": {
@@ -6081,7 +6081,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T86C1": {
    "value": {
@@ -6091,7 +6091,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T86P2": {
    "value": {
@@ -6101,7 +6101,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T870G": {
    "value": {
@@ -6111,7 +6111,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8740": {
    "value": {
@@ -6121,7 +6121,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8790": {
    "value": {
@@ -6131,7 +6131,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87B0": {
    "value": {
@@ -6141,7 +6141,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87B1": {
    "value": {
@@ -6151,7 +6151,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87B2": {
    "value": {
@@ -6161,7 +6161,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87B3": {
    "value": {
@@ -6171,7 +6171,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87B4": {
    "value": {
@@ -6181,7 +6181,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87B5": {
    "value": {
@@ -6191,7 +6191,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T87C0": {
    "value": {
@@ -6201,7 +6201,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8900": {
    "value": {
@@ -6211,7 +6211,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8910": {
    "value": {
@@ -6221,7 +6221,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8920": {
    "value": {
@@ -6231,7 +6231,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8931": {
    "value": {
@@ -6241,7 +6241,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8960": {
    "value": {
@@ -6251,7 +6251,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8970": {
    "value": {
@@ -6261,7 +6261,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8B00": {
    "value": {
@@ -6271,7 +6271,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8D00": {
    "value": {
@@ -6281,7 +6281,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8D02": {
    "value": {
@@ -6291,7 +6291,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8D03": {
    "value": {
@@ -6301,7 +6301,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8D04": {
    "value": {
@@ -6311,7 +6311,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8E00": {
    "value": {
@@ -6321,7 +6321,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L00": {
    "value": {
@@ -6331,7 +6331,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L01": {
    "value": {
@@ -6341,7 +6341,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L02": {
    "value": {
@@ -6351,7 +6351,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L04": {
    "value": {
@@ -6361,7 +6361,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L10": {
    "value": {
@@ -6371,7 +6371,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L20": {
    "value": {
@@ -6381,7 +6381,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L30": {
    "value": {
@@ -6391,7 +6391,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L40": {
    "value": {
@@ -6401,7 +6401,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8L60": {
    "value": {
@@ -6411,7 +6411,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8N00": {
    "value": {
@@ -6421,7 +6421,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8P00": {
    "value": {
@@ -6431,7 +6431,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8P10": {
    "value": {
@@ -6441,7 +6441,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T8W11": {
    "value": {
@@ -6451,7 +6451,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T9000": {
    "value": {
@@ -6461,7 +6461,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90C0": {
    "value": {
@@ -6471,7 +6471,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90E0": {
    "value": {
@@ -6481,7 +6481,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90F0": {
    "value": {
@@ -6491,7 +6491,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90G0": {
    "value": {
@@ -6501,7 +6501,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90H1": {
    "value": {
@@ -6511,7 +6511,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90K0": {
    "value": {
@@ -6521,7 +6521,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90M0": {
    "value": {
@@ -6531,7 +6531,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90P0": {
    "value": {
@@ -6541,7 +6541,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90R0": {
    "value": {
@@ -6551,7 +6551,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90R1": {
    "value": {
@@ -6561,7 +6561,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   },
   "T90S0": {
    "value": {
@@ -6571,7 +6571,7 @@
     "no_view_mode": false
    },
    "source": "src/anker_eufy_security/devices/app_models.py",
-   "app_version": "6.1.40"
+   "carried_from": "6.1.40"
   }
  }
 }

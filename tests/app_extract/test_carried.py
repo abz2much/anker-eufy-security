@@ -29,6 +29,12 @@ CALLER = messages.JSON_TEXT_CALLER_CHANNEL_CMDS
 LISTS = json.dumps({key: [] for key in json.loads(FACTS_FILE.read_text(encoding="utf-8"))})
 """A facts file whose sections are lists."""
 FACTS = carried.load(FACTS_FILE, "6.1.40")
+TITLE = next(iter(json.loads(FACTS_FILE.read_text(encoding="utf-8"))["titles"]))
+"""A setting title: a fact the extractor checks against the app."""
+
+
+def _carry(fact: dict[str, Any]) -> None:
+    fact["carried_from"] = fact.pop("app_version")
 
 
 def shipped_templates() -> Iterator[tuple[str, str, Any]]:
@@ -81,7 +87,7 @@ def test_a_command_without_a_general_fact_is_unproven() -> None:
     [
         (lambda e: e.pop("source"), "1215"),
         (lambda e: e.update(source="docs/no-such-file.md"), "no-such-file"),
-        (lambda e: e.update(app_version="6.0.0"), "6.0.0"),
+        (lambda e: e.update(app_version="6.1.40"), "1215"),
     ],
 )
 def test_a_fact_that_is_not_confirmed_is_refused(tmp_path: Path, edit: Any, cause: str) -> None:
@@ -89,16 +95,36 @@ def test_a_fact_that_is_not_confirmed_is_refused(tmp_path: Path, edit: Any, caus
         carried.load(edited(tmp_path, ("request_cases", "1215", edit)), "6.1.40")
 
 
+def test_a_checked_fact_of_another_app_version_is_refused(tmp_path: Path) -> None:
+    facts = edited(tmp_path, ("titles", TITLE, lambda e: e.update(app_version="6.0.0")))
+    with pytest.raises(ExtractError, match=f"titles {TITLE}: confirmed for app 6.0.0"):
+        carried.load(facts, "6.1.40")
+
+
+def test_a_fact_the_app_does_not_show_holds_for_a_new_app_version() -> None:
+    with pytest.raises(ExtractError) as err:
+        carried.load(FACTS_FILE, "6.1.61")
+    assert {cause.split()[1] for cause in err.value.causes} == {"titles", "pages"}
+
+
+@pytest.mark.parametrize(
+    ("section", "key"), [("titles", TITLE), ("pages", "ai_card_feature_switch")]
+)
+def test_a_fact_the_extractor_checks_is_not_carried(tmp_path: Path, section: str, key: str) -> None:
+    with pytest.raises(ExtractError, match=f"{section} {key}: the extractor checks it"):
+        carried.load(edited(tmp_path, (section, key, _carry)), "6.1.40")
+
+
 def test_every_unconfirmed_fact_is_listed(tmp_path: Path) -> None:
     facts = edited(
         tmp_path,
         ("request_cases", "1215", lambda e: e.pop("source")),
-        ("screen_senders", "1408", lambda e: e.update(app_version="6.0.0")),
+        ("titles", TITLE, lambda e: e.update(app_version="6.0.0")),
     )
     with pytest.raises(ExtractError) as err:
         carried.load(facts, "6.1.40")
     assert "1215" in str(err.value)
-    assert "1408" in str(err.value)
+    assert TITLE in str(err.value)
 
 
 @pytest.mark.parametrize("text", ["{", "[]", "{}", LISTS])
