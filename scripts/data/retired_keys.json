@@ -10,8 +10,6 @@
   "homekit_info"
  ],
  "T8119": [
-  "device_multiple_bridge_connect_fail_flag",
-  "device_multiple_bridge_switch",
   "device_set_time_lapse_photography",
   "is_support_multiple_bridge__v1",
   "is_support_multiple_bridge__v2",
@@ -40,6 +38,9 @@
  "T8170": [
   "nas_select_video_type"
  ],
+ "T8170E": [
+  "device_storage_type__v3"
+ ],
  "T8171": [
   "is_support_multiple_bridge__v4",
   "nas_select_video_type"
@@ -54,16 +55,34 @@
   "nas_select_video_type__v1"
  ],
  "T8174": [
-  "device_pre_recording_switch"
+  "device_pre_recording_switch",
+  "nas_select_video_type"
  ],
  "T817L": [
   "device_set_time_lapse_photography"
  ],
  "T8180": [
-  "daily_highlight_switch"
+  "hb_connect_nas_storage_type",
+  "nas_select_video_type"
  ],
  "T81A0": [
   "spotlight_status"
+ ],
+ "T8200": [
+  "led_on_off"
+ ],
+ "T8200X": [
+  "device_power_supply_mode"
+ ],
+ "T8201": [
+  "led_on_off"
+ ],
+ "T8201X": [
+  "device_power_supply_mode",
+  "led_on_off"
+ ],
+ "T8203": [
+  "device_packages_live_check_swich"
  ],
  "T8210": [
   "microphone_on_off",
@@ -134,12 +153,14 @@
   "device_packages_live_check_swich"
  ],
  "T85M1": [
-  "detection_loitering_detection_length",
-  "detection_loitering_detection_range",
   "detection_loitering_detection_switch",
   "detection_radar_mode",
   "detection_type_set",
-  "device_packages_live_check_swich"
+  "device_packages_live_check_swich",
+  "motion_detection_leaving_detection_reactions",
+  "motion_detection_leaving_detection_switch",
+  "nightvision_type",
+  "smart_lock_rain_mode_switch"
  ],
  "T86C1": [
   "device_set_time_lapse_photography",
@@ -149,7 +170,8 @@
   "battery_value"
  ],
  "T8L60": [
-  "device_set_time_lapse_photography"
+  "device_set_time_lapse_photography",
+  "nas_select_video_type"
  ],
  "T8W11C": [
   "device_silent_ota_switch",

@@ -248,6 +248,6 @@
   "app_version": "6.1.40",
   "handler": "T90P0Handle.mix.js",
   "handler_date": "2026-04-02",
-  "td_version": 79
+  "td_version": 81
  }
 }

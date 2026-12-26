@@ -2907,8 +2907,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "25c2ca36-2206-412c-b814-b36e52567643_T8110Handle.mix.js",
-  "handler_date": "2026-10-19",
-  "td_version": 256
+  "handler": "93a8a6eb-453d-4bed-a8d2-c6b11f4e549d_T8110Handle.mix.js",
+  "handler_date": "2026-12-10",
+  "td_version": 259
  }
 }

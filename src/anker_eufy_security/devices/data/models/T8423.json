@@ -1899,6 +1899,16 @@
     }
    }
   },
+  "motion_track_status": {
+   "access": "ro",
+   "default": false,
+   "kind": "bool",
+   "note": "no handler write path",
+   "read": null,
+   "role": "setting",
+   "section": "ptz",
+   "shown": "page"
+  },
   "nas_select_video_type": {
    "access": "rw",
    "kind": "other",
@@ -2107,7 +2117,14 @@
         "2": 2,
         "3": 5
        },
-       "param": 2731
+       "param": 2731,
+       "view": {
+        "by": null,
+        "map": {
+         "2": 2,
+         "3": 5
+        }
+       }
       },
       "write": {
        "cmd": 1350,
@@ -2597,8 +2614,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "52654dda-93c6-49ed-a4da-70e00ee23326_T8423Handle.mix.js",
-  "handler_date": "2026-11-04",
-  "td_version": 115
+  "handler": "fb33d38e-31a0-4fe7-914d-de363e55179a_T8423Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 117
  }
 }

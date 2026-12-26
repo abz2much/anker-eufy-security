@@ -3366,8 +3366,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "50eb4c79-c610-4337-9fcc-36670b85506e_T86C1Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 133
+  "handler": "20d38d42-d8d3-441f-8387-4fc90c5bf3bc_T86C1Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 135
  }
 }

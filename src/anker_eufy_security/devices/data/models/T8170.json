@@ -3530,8 +3530,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "6fb82a87-3d32-48c5-bf04-e026cd2dc7ef_T8170Handle.mix.js",
-  "handler_date": "2026-11-13",
-  "td_version": 308
+  "handler": "579182ee-011a-405b-8093-4cf4d0c0704f_T8170Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 312
  }
 }

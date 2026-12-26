@@ -1279,18 +1279,32 @@
       }
      }
     },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1205,
-     "paramValue": {
-      "$map": {
-       "0": "0",
-       "10": "3",
-       "9": "2",
-       "8": "1"
+    "extUpdates": [
+     {
+      "needUpdate": true,
+      "cmd": 1205,
+      "paramValue": {
+       "$map": {
+        "0": "0",
+        "10": "3",
+        "9": "2",
+        "8": "1"
+       }
+      }
+     },
+     {
+      "needUpdate": true,
+      "cmd": 1020,
+      "paramValue": {
+       "$map": {
+        "0": "0",
+        "10": "3",
+        "9": "2",
+        "8": "1"
+       }
       }
      }
-    }
+    ]
    }
   },
   "live_support_long_time_watch": {
@@ -2229,8 +2243,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "af724dc7-827a-487e-b8ee-5e53a1141e9d_T8131Handle.mix.js",
-  "handler_date": "2026-10-10",
-  "td_version": 102
+  "handler": "0ffb3dd9-0e4e-4245-952c-87decc1f6b6a_T8131Handle.mix.js",
+  "handler_date": "2026-12-04",
+  "td_version": 104
  }
 }
