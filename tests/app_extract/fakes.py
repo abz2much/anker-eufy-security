@@ -45,18 +45,24 @@ def _function(
     *,
     shape: bool,
     load: int,
+    pad: int = 0,
 ) -> tuple[list[int], bytes]:
-    """The instructions of one send function at ``at``, and its jump table."""
+    """The instructions of one send function at ``at``, and its jump table. ``pad`` puts
+    that many instructions between the first id and the rest of the switch: a decoy
+    ``adrp``/``add`` pair, then nops."""
     first, last = min(groups), max(groups)
-    anchor = at + 9 * 4  # after the switch: one return per group, group 0 the default
-    pages = (table >> 12) - ((at + 12) >> 12)
+    p = 4 * pad
+    anchor = at + 9 * 4 + p  # after the switch: one return per group, group 0 the default
+    pages = (table >> 12) - ((at + 12 + p) >> 12)
+    filler = [0x9000000C, 0x9100418C, *[_NOP] * (pad - 2)] if pad else []
     code = [
         0x51000000 | first << 10 | 1 << 5 | 8,  # sub w8, w1, #first
+        *filler,  # adrp x12, +0; add x12, x12, #0x10; nops
         0x7100001F | (last - first) << 10 | 8 << 5,  # cmp w8, #count - 1
-        0x54000008 | (anchor - (at + 8)) // 4 << 5,  # b.hi default
+        0x54000008 | (anchor - (at + 8 + p)) // 4 << 5,  # b.hi default
         0x90000000 | (pages & 3) << 29 | pages >> 2 << 5 | 9,  # adrp x9, table
         0x91000000 | (table & 0xFFF) << 10 | 9 << 5 | 9,  # add x9, x9, table
-        0x10000000 | (anchor - (at + 20)) // 4 << 5 | 10,  # adr x10, anchor
+        0x10000000 | (anchor - (at + 20 + p)) // 4 << 5 | 10,  # adr x10, anchor
         load | 9 << 5 | 11,  # ldrh w11, [x9, w8, uxtw #1]
         0x8B0B0800 | 10 << 5 | 10,  # add x10, x10, x11, lsl #2
         0xD61F0000 | 10 << 5 if shape else _NOP,  # br x10
@@ -79,19 +85,21 @@ def fake_library(
     names: tuple[str, str] = SENDERS,
     shape: bool = True,
     load: int = 0x78685800,
+    pad: int = 0,
 ) -> bytes:
     """A small AArch64 library with two send functions that switch on the command id.
 
     ``groups`` gives each command a group number, ``second`` the second function's groups
     when they differ; both compare the ``caller`` ids to one target. ``shape=False``
-    leaves out the jump, ``load`` is the instruction that reads a table entry.
+    leaves out the jump, ``load`` is the instruction that reads a table entry, ``pad`` moves
+    the first id further from the jump (see ``_function``).
     """
     image = bytearray(0x4000)
     strings = b"\0"
     symbols = bytes(24)
     for n, (name, own) in enumerate(zip(names, (groups, second or groups), strict=True)):
         at, table = _CODE + n * _STEP, _TABLE + n * _STEP
-        code, jumps = _function(at, table, own, caller, shape=shape, load=load)
+        code, jumps = _function(at, table, own, caller, shape=shape, load=load, pad=pad)
         struct.pack_into(f"<{len(code)}I", image, at, *code)
         image[table : table + len(jumps)] = jumps
         symbols += struct.pack("<IBBHQQ", len(strings), 0x12, 0, 1, at, 4 * len(code))

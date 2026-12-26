@@ -32,6 +32,18 @@ def test_two_probes_in_one_group_are_refused() -> None:
         frames.read(fake_library(merged, second=merged))
 
 
+def test_a_sender_with_more_parameters_is_found() -> None:
+    longer = (f"{SENDERS[0]}PKc", f"{SENDERS[1]}iS1_")  # app 6.1.61
+    found = frames.read(fake_library(numbered(FORMS), names=longer))
+    assert found.forms == {name: frozenset(ids) for name, ids in FORMS.items()}
+
+
+def test_a_switch_whose_first_id_is_set_further_from_its_jump_is_read() -> None:
+    found = frames.read(fake_library(numbered(FORMS), pad=7))  # 60 bytes, as in app 6.1.61
+    assert found.forms == {name: frozenset(ids) for name, ids in FORMS.items()}
+    assert found.caller_channel == {1204, 1271}
+
+
 def test_a_missing_function_is_named() -> None:
     with pytest.raises(ExtractError, match="sendRTCSessionCommand"):
         frames.read(fake_library(numbered(FORMS), names=(SENDERS[0], "other")))

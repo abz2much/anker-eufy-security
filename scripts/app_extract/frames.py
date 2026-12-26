@@ -28,7 +28,8 @@ SENDERS = (
     "_ZN16P2PSessionSender21sendP2PSessionCommandEPciiPvS1_S1_",
     "_ZN10RTCChannel21sendRTCSessionCommandEPKciiPvS2_S2_",
 )
-"""The two send functions, by exported name."""
+"""The two send functions, by the start of their exported name: app 6.1.61 adds parameters,
+which lengthen the name."""
 
 _LOAD = 1  # program header: a mapped segment
 _DYNSYM = 11  # section header: the exported names
@@ -50,13 +51,16 @@ def read(library: bytes) -> Frames:
         word, functions = _open(library)
     except (struct.error, ValueError, OverflowError) as err:
         raise ExtractError(f"native library: not readable ({err})") from err
-    missing = [name for name in SENDERS if name not in functions]
-    if missing:
-        raise ExtractError(*(f"native library: no function {name}" for name in missing))
+    named = {name: [f for f in functions if f.startswith(name)] for name in SENDERS}
+    wrong = [name for name, found in named.items() if len(found) != 1]
+    if wrong:
+        raise ExtractError(
+            *(f"native library: {len(named[name])} functions named {name}" for name in wrong)
+        )
     found, causes = [], []
     for name in SENDERS:
         try:
-            found.append(_frames(word, *functions[name]))
+            found.append(_frames(word, *functions[named[name][0]]))
         except ExtractError as err:
             causes += [f"native library: {name}: {cause}" for cause in err.causes]
     if causes:
@@ -160,7 +164,7 @@ def _groups(word: Word, start: int, size: int) -> dict[int, frozenset[int]]:
         raise ExtractError(f"{len(jumps)} jump tables, expected 1")
     first = last = page = table = anchor = None
     halves = scaled = False
-    for pc in range(max(start, jumps[0] - 52), jumps[0], 4):
+    for pc in range(max(start, jumps[0] - 80), jumps[0], 4):
         i = word(pc)
         imm12 = i >> 10 & 0xFFF
         imm21 = _signed((i >> 5 & 0x7FFFF) << 2 | i >> 29 & 3, 21)
@@ -169,7 +173,7 @@ def _groups(word: Word, start: int, size: int) -> dict[int, frozenset[int]]:
         elif i & 0xFFC0001F == 0x7100001F:  # cmp w, #ids - 1
             last = imm12
         elif i & 0x9F000000 == 0x90000000:  # adrp: the table's page
-            page = (pc & ~0xFFF) + (imm21 << 12)
+            page, table = (pc & ~0xFFF) + (imm21 << 12), None
         elif i & 0xFFC00000 == 0x91000000 and page is not None and table is None:
             table = page + imm12  # add: the table
         elif i & 0x9F000000 == 0x10000000:  # adr: what the entries count from
