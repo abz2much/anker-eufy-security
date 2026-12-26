@@ -4,6 +4,14 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.16](https://github.com/abz2much/anker-eufy-security/compare/v0.2.15...v0.2.16) (2026-12-26)
+
+
+### Features
+
+* **devices:** regenerate the model data from eufy's data of 26 December: settings added on 13 models, writable notification and recording settings on the T8200, T8200X, T8201 and T8201X doorbells, T8170E charge mode read-only, T8200 battery level ([fb2aeb0](https://github.com/abz2much/anker-eufy-security/commit/fb2aeb0d356cd72153f49003748d52ff009fe732))
+* **devices:** retire settings eufy's data no longer declares: T8170E device_storage_type__v3; T8174, T8180 and T8L60 nas_select_video_type; T8180 hb_connect_nas_storage_type; T8200, T8201 and T8201X led_on_off; T8200X and T8201X device_power_supply_mode; T8203 device_packages_live_check_swich (now device_packages_live_check_switch); T85M1 nightvision_type, smart_lock_rain_mode_switch, motion_detection_leaving_detection_reactions and motion_detection_leaving_detection_switch ([fb2aeb0](https://github.com/abz2much/anker-eufy-security/commit/fb2aeb0d356cd72153f49003748d52ff009fe732))
+
 ## [0.2.15](https://github.com/abz2much/anker-eufy-security/compare/v0.2.14...v0.2.15) (2026-12-26)
 
 

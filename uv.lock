@@ -178,7 +178,7 @@ wheels = [
 
 [[package]]
 name = "anker-eufy-security"
-version = "0.2.15"
+version = "0.2.16"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
