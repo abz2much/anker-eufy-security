@@ -1226,3 +1226,41 @@ async def test_a_failing_expiry_is_logged_with_the_siren_off(
         station._alarms._expire_siren(CHANNEL)
     assert station._alarms.sirens[CHANNEL] is False
     assert "siren expiry on channel 3 failed" in caplog.text
+
+
+@pytest.mark.parametrize("pn", ["T8214", "T8202", "T8220", "T8222"])
+async def test_a_doorbell_behind_a_homebase3_sounds_and_stops_as_its_handler_does(
+    fake: FakeStation, pn: str
+) -> None:
+    """eufy app 6.1.61 gives the T8202, T8220 and T8222 doorbells the T8214's alarm:
+    SET_DEVS_TONE_FILE on the channel behind a HomeBase 3, type 10, 30 s then 0."""
+    station = _station(fake, [_camera(pn)])
+    try:
+        assert station.device_alarms(CAMERA.device_sn)
+        assert await station.async_trigger_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+        assert await station.async_stop_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+    finally:
+        await station.async_close()
+    assert _sent(fake, 1202) == [_siren(30), _siren(0)]
+
+
+@pytest.mark.parametrize("pn", ["T8214", "T8202", "T8220", "T8222"])
+async def test_a_doorbell_on_its_own_sounds_and_stops_as_its_handler_does(
+    fake: FakeStation, pn: str
+) -> None:
+    """On its own the same doorbells send SET_TONE_FILE on channel 0, type 10, 30 s then 0."""
+    fake.tone_frames = True
+    alone = dataclasses.replace(
+        HB3, device_sn=CAMERA.device_sn, station_sn=CAMERA.device_sn, raw={"device_new_pn": pn}
+    )
+    station = _station(fake, [], base=alone)
+    try:
+        assert station.is_standalone
+        assert await station.async_trigger_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+        assert await station.async_stop_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+    finally:
+        await station.async_close()
+    assert [(o["mChannel"], o["payload"]) for o in _sent(fake, 1201)] == [
+        (0, {"channel": 0, "type": 10, "time_out": 30, "user_name": "user"}),
+        (0, {"channel": 0, "type": 10, "time_out": 0, "user_name": "user"}),
+    ]

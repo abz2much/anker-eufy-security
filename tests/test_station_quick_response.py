@@ -20,6 +20,7 @@ from anker_eufy_security.devices.quick_response import (
     QuickResponseActions,
     QuickResponseList,
     QuickResponsePlay,
+    quick_response_actions,
 )
 from anker_eufy_security.devices.support import Support
 from anker_eufy_security.exceptions import (
@@ -174,7 +175,14 @@ async def test_a_station_gated_doorbell_on_its_own_is_refused(fake: FakeStation)
     assert "on its own" in evidence.source
 
 
-async def test_a_doorbell_declaring_no_list_plays_but_lists_nothing(fake: FakeStation) -> None:
+async def test_a_doorbell_declaring_no_list_plays_but_lists_nothing(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No product in eufy app 6.1.61 declares play without the list: a T8221 without it."""
+    real = quick_response_actions("T8221")
+    assert real is not None
+    actions = dataclasses.replace(real, list=None)
+    monkeypatch.setattr(station_quick_response, "quick_response_actions", lambda code: actions)
     hub = _hub(fake, "T8221")
     device_sn = _serial("T8221")
     assert hub.quick_response_support(device_sn).support is Support.DECLARED

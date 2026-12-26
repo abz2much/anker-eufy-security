@@ -61,11 +61,13 @@ def test_a_product_declaring_only_the_list_has_no_play() -> None:
     assert actions.list is not None
 
 
-def test_a_doorbell_without_a_device_list_declares_only_play() -> None:
+def test_every_product_with_play_declares_the_list() -> None:
+    """Since eufy app 6.1.61 the T8221 declares the list too, offered everywhere."""
+    assert all(raw["list"] is not None for raw in QUICK_RESPONSE.values() if raw["play"])
     actions = quick_response_actions("T8221")
     assert actions is not None
-    assert actions.play is not None
-    assert actions.list is None
+    assert actions.list is not None
+    assert actions.list.available == ()
 
 
 def test_one_handler_passes_the_id_on_as_reported() -> None:
