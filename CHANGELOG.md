@@ -4,6 +4,17 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.3.0](https://github.com/abz2much/anker-eufy-security/compare/v0.2.16...v0.3.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **devices:** settings released in v0.2.16 for these models are retired again (scripts/data/retired_keys.json): T8174 hb_connect_nas_switch; T8180 daily_highlight_switch; T8200, T8201 and T8201X battery_value, change_wifi_is_support, device_indoor_chime_switch, setting_model_config, notification_ai_doorbell_pressed_switch, notification_ai_motion_switch, led_at_night_on_off, change_wifi_is_check_same_lan and change_wifi_is_press_sync; T8200X battery_value, change_wifi_is_support, device_indoor_chime_switch and setting_model_config; T8203 device_agree_face_recognition_switch, device_chime_type, device_existing_chime_time, device_indoor_chime_switch, device_packages_live_check_switch, device_ring_auto_response, led_on_off, nightvision_type, notification_ai_doorbell_pressed_switch, notification_ai_motion_switch and setting_model_config; T8213 player_model_config and set_ignore_object; T85M1 detection_loitering_detection_length, detection_loitering_detection_range, is_support_after_unlocking_set_cus_model, is_support_cloud_storage and smart_lock_after_unlocking_set_cus_model; T8L60 alexa_ods_switch, alexa_snapshot_switch, device_longrange_charging_port_status, device_storage_type__v2, device_storage_type__v3, hb_connect_nas_switch, home_card_show_video_playback, is_support_local_storage and is_support_nas_storage; T8W11C device_storage_type__v2, hb_connect_nas_storage_type, hb_connect_nas_switch and preset_positions_calibrate_time. Back as in v0.2.15: T8170E device_storage_type__v3; T8174 and T8L60 nas_select_video_type; T8180 hb_connect_nas_storage_type and nas_select_video_type; T8200 and T8201 led_on_off; T8200X device_power_supply_mode; T8201X device_power_supply_mode and led_on_off; T8203 device_packages_live_check_swich; T85M1 nightvision_type, smart_lock_rain_mode_switch, motion_detection_leaving_detection_reactions and motion_detection_leaving_detection_switch.
+
+### Bug Fixes
+
+* **devices:** hold back the models whose existing writes changed ([#89](https://github.com/abz2much/anker-eufy-security/issues/89)) ([f8c0491](https://github.com/abz2much/anker-eufy-security/commit/f8c04916889be29d94a4e2c719936109f5693d60))
+
 ## [0.2.16](https://github.com/abz2much/anker-eufy-security/compare/v0.2.15...v0.2.16) (2026-12-26)
 
 
