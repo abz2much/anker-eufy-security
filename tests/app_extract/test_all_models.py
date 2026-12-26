@@ -9,13 +9,13 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from .fakes import FACTS_FILE
+from .fakes import APP_VERSION, FACTS_FILE
 
 carried: Any = importlib.import_module("app_extract.carried")
 join: Any = importlib.import_module("gen_models_join")
 
 MODELS = Path(__file__).resolve().parents[2] / "src/anker_eufy_security/devices/data/models"
-FACTS = carried.load(FACTS_FILE, "6.1.40")
+FACTS = carried.load(FACTS_FILE, APP_VERSION)
 
 
 def _shipped() -> Iterator[tuple[str, str, dict[str, Any]]]:

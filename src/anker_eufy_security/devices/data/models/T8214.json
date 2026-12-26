@@ -1468,6 +1468,7 @@
    },
    "role": "setting",
    "section": "detection",
+   "shown": "page",
    "write": {
     "cmd": 1350,
     "subCmd": 2714,
@@ -4396,7 +4397,7 @@
   }
  },
  "source": {
-  "app_version": "6.1.40",
+  "app_version": "6.1.61",
   "handler": "f2ac617d-f1c7-4d75-98fe-9115f8b3ad28_T8214Handle.mix.js",
   "handler_date": "2026-12-04",
   "td_version": 216

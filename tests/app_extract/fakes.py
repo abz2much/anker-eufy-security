@@ -12,6 +12,12 @@ from typing import Any
 
 apk: Any = importlib.import_module("app_extract.apk")
 
+DATA = Path(__file__).resolve().parents[2] / "scripts" / "data"
+APP_VERSION: str = json.loads((DATA / "app_version.json").read_text(encoding="utf-8"))[
+    "app_version"
+]
+"""The app build every generator input comes from: the version the real facts need."""
+
 SENDERS = (
     "_ZN16P2PSessionSender21sendP2PSessionCommandEPciiPvS1_S1_",
     "_ZN10RTCChannel21sendRTCSessionCommandEPKciiPvS2_S2_",
@@ -155,7 +161,7 @@ def fake_apks(
     folder: Path,
     *,
     builds: Mapping[str, int] | None = None,
-    version: str = "6.1.40_33274",
+    version: str = f"{APP_VERSION}_33274",
     package: str = apk.PACKAGE,
     files: Mapping[str, bytes] | None = None,
 ) -> Path:

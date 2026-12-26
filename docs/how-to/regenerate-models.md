@@ -36,7 +36,9 @@ of each generated module, a model file's and the time-zone table's `source.app_v
 the evidence texts of the model list and the station configuration table). Set it when
 the inputs move to a new build, then regenerate everything;
 `tests/devices/test_app_version_stamps.py` fails while a generated file names another
-build or a generator spells out a build of its own.
+build or a generator spells out a build of its own. A file whose regeneration changes what
+it sends stays on its older build until a real-device check; the test lists those
+(`HELD`, `HELD_MODULES`).
 
 Node is needed for generating and for `--check`, and nowhere else: the handler runs in
 a `vm` sandbox (`scripts/gen_models_driver.js`), a fresh one per batch of requests. The

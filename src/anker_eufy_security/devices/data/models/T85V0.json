@@ -468,9 +468,11 @@
    "max": 60,
    "min": 15,
    "note": "handler rejects the probed values",
+   "page": "LoiteringDetection",
    "read": null,
    "role": "setting",
    "section": "detection",
+   "shown": "page",
    "step": 5
   },
   "detection_loitering_detection_range": {
@@ -480,9 +482,11 @@
    "max": 10,
    "min": 2,
    "note": "handler rejects the probed values",
+   "page": "LoiteringDetection",
    "read": null,
    "role": "setting",
    "section": "detection",
+   "shown": "page",
    "step": 2
   },
   "detection_loitering_detection_switch": {
@@ -496,7 +500,8 @@
     "param": 2706
    },
    "role": "setting",
-   "section": "detection"
+   "section": "detection",
+   "shown": "page"
   },
   "detection_radar_mode": {
    "access": "ro",
@@ -2824,7 +2829,7 @@
   }
  },
  "source": {
-  "app_version": "6.1.40",
+  "app_version": "6.1.61",
   "handler": "05287648-9284-4b0d-8437-8be16e58bfaf_T85V0Handle.mix.js",
   "handler_date": "2026-12-04",
   "td_version": 95

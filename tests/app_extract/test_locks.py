@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from .fakes import FACTS_FILE, edited
+from .fakes import APP_VERSION, FACTS_FILE, edited
 
 carried: Any = importlib.import_module("app_extract.carried")
 gen_lock_routes: Any = importlib.import_module("gen_lock_routes")
@@ -18,7 +18,7 @@ ExtractError: Any = importlib.import_module("app_extract").ExtractError
 
 
 def test_the_carried_locks_give_the_shipped_table(tmp_path: Path) -> None:
-    facts = carried.load(FACTS_FILE, "6.1.40")
+    facts = carried.load(FACTS_FILE, APP_VERSION)
     routes, remote = tmp_path / "lock_routes.json", tmp_path / "remote.json"
     routes.write_text(json.dumps({"models": facts.locks}), encoding="utf-8")
     remote.write_text(json.dumps(facts.remote_config), encoding="utf-8")
@@ -48,13 +48,13 @@ def test_a_lock_the_generator_cannot_take_is_refused(
 ) -> None:
     facts = edited(tmp_path, ("locks", key, lambda e: e["value"].update(change)))
     with pytest.raises(ExtractError, match=f"locks {key}"):
-        carried.load(facts, "6.1.40")
+        carried.load(facts, APP_VERSION)
 
 
 def test_a_lock_fact_without_a_member_is_refused(tmp_path: Path) -> None:
     facts = edited(tmp_path, ("locks", "T8500", lambda e: e["value"].pop("mqtt")))
     with pytest.raises(ExtractError, match="locks T8500"):
-        carried.load(facts, "6.1.40")
+        carried.load(facts, APP_VERSION)
 
 
 def test_a_serial_row_without_the_plain_one_is_refused(tmp_path: Path) -> None:
@@ -63,4 +63,4 @@ def test_a_serial_row_without_the_plain_one_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "facts.json"
     path.write_text(json.dumps(doc), encoding="utf-8")
     with pytest.raises(ExtractError, match="T8506"):
-        carried.load(path, "6.1.40")
+        carried.load(path, APP_VERSION)

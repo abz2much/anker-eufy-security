@@ -9,7 +9,15 @@ import pytest
 
 from anker_eufy_security.devices import _chime_data
 
-from .fakes import CHIME_RANGE, CHIME_SCREEN, CHIME_TONES, FACTS_FILE, chime_modules, fake_bundle
+from .fakes import (
+    APP_VERSION,
+    CHIME_RANGE,
+    CHIME_SCREEN,
+    CHIME_TONES,
+    FACTS_FILE,
+    chime_modules,
+    fake_bundle,
+)
 
 bundle: Any = importlib.import_module("app_extract.bundle")
 carried: Any = importlib.import_module("app_extract.carried")
@@ -122,7 +130,7 @@ def test_every_unreadable_rule_is_listed() -> None:
 
 
 def test_the_generator_takes_the_rules() -> None:
-    doc = chimes.rules_doc(_read(), RANGES, "6.1.40")
+    doc = chimes.rules_doc(_read(), RANGES, APP_VERSION)
     assert gen_chimes.rules(doc) == {
         "tones": [[0, "Default"], [1, "Silent"]],
         "volume_min": 1,
@@ -133,8 +141,8 @@ def test_the_generator_takes_the_rules() -> None:
 
 def test_an_excluded_chime_without_a_range_is_refused() -> None:
     with pytest.raises(ExtractError, match="T8028"):
-        chimes.rules_doc(_read(), {}, "6.1.40")
+        chimes.rules_doc(_read(), {}, APP_VERSION)
 
 
 def test_the_carried_ranges_are_the_shipped_ones() -> None:
-    assert carried.load(FACTS_FILE, "6.1.40").chimes == _chime_data.CHIMES
+    assert carried.load(FACTS_FILE, APP_VERSION).chimes == _chime_data.CHIMES

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from .fakes import FACTS_FILE, edited
+from .fakes import APP_VERSION, FACTS_FILE, edited
 
 carried: Any = importlib.import_module("app_extract.carried")
 layout: Any = importlib.import_module("app_extract.layout")
@@ -18,7 +18,7 @@ join: Any = importlib.import_module("gen_models_join")
 ExtractError: Any = importlib.import_module("app_extract").ExtractError
 
 MODELS = Path(__file__).resolve().parents[2] / "src/anker_eufy_security/devices/data/models"
-FACTS = carried.load(FACTS_FILE, "6.1.40")
+FACTS = carried.load(FACTS_FILE, APP_VERSION)
 
 
 def _gated(**edit: Any) -> dict[str, Any]:
@@ -58,7 +58,7 @@ def test_a_title_known_to_be_elsewhere_needs_no_text(tmp_path: Path) -> None:
         tmp_path,
         ("titles", "led_on_off", lambda e: e["value"].update(title="Elsewhere", in_bundle=False)),
     )
-    doc = carried.titles_doc(carried.load(facts, "6.1.40"), _english())
+    doc = carried.titles_doc(carried.load(facts, APP_VERSION), _english())
     assert doc["titles"]["led_on_off"] == {"title": "Elsewhere"}
 
 
@@ -93,7 +93,7 @@ def test_a_layout_fact_of_another_shape_is_refused(
 ) -> None:
     facts = edited(tmp_path, (section, key, lambda e: e.update(value=value)))
     with pytest.raises(ExtractError, match=key):
-        carried.load(facts, "6.1.40")
+        carried.load(facts, APP_VERSION)
 
 
 @pytest.mark.parametrize("code", sorted(FACTS.models))
