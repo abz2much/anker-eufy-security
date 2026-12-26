@@ -3,7 +3,9 @@
     model_writes.py [--models DIR]
 
 Writes ``scripts/data/model_writes.json``: ``{product_code: {setting: fingerprint}}`` for
-each setting writable in some context. Run it after regenerating; a recorded write that
+each setting writable in some context, from what shapes its write (the recipe or recipe
+table, accepted values, bit, flags, domain, and for a mask write the parameter it reads
+first) and the choice titles it shows. Run it after regenerating; a recorded write that
 changes or disappears fails ``tests/devices/test_model_writes.py`` until it is checked on a
 real device and recorded again.
 """
@@ -20,15 +22,29 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = ROOT / "src/anker_eufy_security/devices/data/models"
 RECORD = ROOT / "scripts/data/model_writes.json"
-FIELDS = ("access", "kind", "write", "values", "min", "max", "step", "bit", "domain")
+FIELDS = (
+    *("access", "kind", "write", "write_table", "values", "min", "max", "step"),
+    *("bit", "flags", "domain", "labels"),
+)
+
+
+def _fields(entry: dict[str, Any], masked: bool) -> dict[str, Any]:
+    """The write-shaping fields ``entry`` sets; for a bit or flags write, also the parameter
+    its current mask is read from, since the write sends that whole mask."""
+    out = {field: entry[field] for field in FIELDS if field in entry}
+    if (masked or "bit" in entry or entry.get("kind") == "flags") and "read" in entry:
+        out["read.param"] = (entry["read"] or {}).get("param")
+    return out
 
 
 def _print(entry: dict[str, Any]) -> str:
-    """A short fingerprint of the fields that shape a setting's write, in every context."""
+    """A short fingerprint of the fields that shape a setting's write or the choices it
+    shows, in every context."""
+    masked = "bit" in entry or entry.get("kind") == "flags"
     shape = [
-        {field: entry.get(field) for field in FIELDS},
+        _fields(entry, masked),
         [
-            [sorted(item["names"]), {f: item["entry"][f] for f in FIELDS if f in item["entry"]}]
+            [sorted(item["names"]), _fields(item["entry"], masked)]
             for item in entry.get("contexts", [])
         ],
     ]

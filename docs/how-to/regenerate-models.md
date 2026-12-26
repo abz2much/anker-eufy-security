@@ -407,11 +407,17 @@ model its own title if the common one is wrong.
 device of that model. The models held back for this are listed in
 [CHANGES-FROM-UPSTREAM.md](../../CHANGES-FROM-UPSTREAM.md).
 `tests/devices/test_model_writes.py` enforces this: `scripts/data/model_writes.json` holds a
-fingerprint of every write the bundled files make (access, kind, write, values, range, bit, domain, and
-the same in each context), and the test fails when a recorded one changes or disappears.
-Keep such a model's file as released. After copying a regeneration in, run
+fingerprint of every write the bundled files make (access, kind, write or write table,
+values, range, bit, flags, domain, labels, for a bit or flags write the parameter its mask is
+read from, and the same in each context), and the test fails when a recorded one changes or
+disappears. Keep such a model's file as released. After copying a regeneration in, run
 `uv run python scripts/model_writes.py` to record the new writes; update a changed one only
 after the real-device check.
+
+A changed label alone needs no device check when the comparison shows a reworded or added
+title, not a title moved to another value: record it, and name it in the release notes as
+breaking, because the option a user picks is named by its label. A moved title is checked on
+a real device like any other write change.
 
 Compare a regeneration with the shipped files before using it:
 
