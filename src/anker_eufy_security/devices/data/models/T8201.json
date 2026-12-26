@@ -1,9 +1,4 @@
 {
- "battery": [
-  {
-   "param": 1101
-  }
- ],
  "product_code": "T8201",
  "schema_version": 3,
  "sd_status_groups": {
@@ -31,7 +26,6 @@
    "3": 8,
    "30": 0,
    "31": 2,
-   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -49,13 +43,13 @@
    "labels": {
     "normalized": "1",
     "panNum": "0",
-    "polyNum": "1",
+    "polyNum": "2",
     "positionNum": "0",
     "sideNum": "6",
-    "zoneHeight": "1920",
-    "zoneWidth": "2560"
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
    },
-   "note": "handler rejects the probed values",
+   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -237,15 +231,6 @@
     }
    }
   },
-  "battery_value": {
-   "access": "ro",
-   "default": "100",
-   "kind": "string",
-   "read": null,
-   "role": "diagnostic",
-   "section": "power",
-   "shown": "card"
-  },
   "camera_on_off": {
    "access": "rw",
    "control": "switch",
@@ -278,34 +263,6 @@
      }
     }
    }
-  },
-  "change_wifi_is_check_same_lan": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "read": null,
-   "role": "status",
-   "section": "network",
-   "shown": "page"
-  },
-  "change_wifi_is_press_sync": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "page": "WiFiConnection",
-   "read": null,
-   "role": "status",
-   "section": "network",
-   "shown": "page"
-  },
-  "change_wifi_is_support": {
-   "access": "ro",
-   "default": true,
-   "kind": "bool",
-   "read": null,
-   "role": "status",
-   "section": "network",
-   "shown": "page"
   },
   "detection_sensitivity": {
    "access": "rw",
@@ -397,7 +354,7 @@
   "device_audio_ringtone_volume": {
    "access": "rw",
    "control": "slider",
-   "default": 104,
+   "default": 111,
    "kind": "range",
    "max": 130,
    "min": 0,
@@ -429,34 +386,6 @@
    "role": "diagnostic",
    "section": "doorbell"
   },
-  "device_indoor_chime_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 1703
-   },
-   "role": "setting",
-   "section": "doorbell",
-   "shown": "page",
-   "write": {
-    "cmd": 1703,
-    "params": {
-     "value": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1703,
-     "paramValue": "$v:str"
-    }
-   }
-  },
   "device_is_online": {
    "access": "ro",
    "default": true,
@@ -477,60 +406,25 @@
   },
   "device_name": {
    "access": "rw",
-   "contexts": [
-    {
-     "entry": {
-      "write": {
-       "http": {
-        "path": "v3/app/update_devs_info",
-        "method": "post",
-        "domain": "eufy_security",
-        "body": {
-         "device_sn": "$device_sn",
-         "station_sn": "$device_sn",
-         "device_name": "$v"
-        },
-        "update": {
-         "needUpdate": true,
-         "deviceField": "device_name",
-         "cmd": 1217,
-         "paramValue": "$v"
-        }
-       }
-      }
-     },
-     "names": [
-      "standalone"
-     ]
-    }
-   ],
    "control": "text",
    "kind": "string",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1217
-   },
+   "note": "round trip does not return the written value",
+   "read": null,
    "role": "setting",
    "section": "system",
    "shown": "card",
    "write": {
-    "http": {
-     "path": "v3/app/update_devs_info",
-     "method": "post",
-     "domain": "eufy_security",
-     "body": {
-      "device_sn": "$device_sn",
-      "station_sn": "$station_sn",
-      "device_name": "$v"
-     },
-     "update": {
-      "needUpdate": true,
-      "deviceField": "device_name",
-      "cmd": 1217,
-      "paramValue": "$v"
-     }
-    }
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
    }
   },
   "device_serial_number": {
@@ -772,7 +666,7 @@
    "role": "diagnostic",
    "section": "system"
   },
-  "led_at_night_on_off": {
+  "led_on_off": {
    "access": "rw",
    "control": "switch",
    "default": false,
@@ -783,10 +677,11 @@
      "0": false,
      "1": true
     },
-    "param": 2039
+    "param": 1026
    },
    "role": "setting",
    "section": "picture",
+   "shown": "page",
    "write": {
     "cmd": 1700,
     "subCmd": 1026,
@@ -795,7 +690,7 @@
     },
     "update": {
      "needUpdate": true,
-     "cmd": 2039,
+     "cmd": 1026,
      "paramValue": "$v:str"
     }
    }
@@ -1004,14 +899,8 @@
    "control": "switch",
    "default": true,
    "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 2002
-   },
+   "note": "round trip does not return the written value",
+   "read": null,
    "role": "setting",
    "section": "picture",
    "shown": "page",
@@ -1025,74 +914,6 @@
      "needUpdate": true,
      "cmd": 2002,
      "paramValue": "$v:str"
-    }
-   }
-  },
-  "notification_ai_doorbell_pressed_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 2036
-   },
-   "role": "setting",
-   "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": "$v:int"
-    }
-   }
-  },
-  "notification_ai_motion_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "2": true
-    },
-    "param": 2036
-   },
-   "role": "setting",
-   "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
     }
    }
   },
@@ -1218,44 +1039,15 @@
    ]
   },
   "notification_motion_onoff": {
-   "access": "rw",
-   "control": "switch",
+   "access": "ro",
    "default": true,
    "kind": "bool",
+   "note": "handler rejects the probed values",
    "page": "SettingsHome",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "2": true
-    },
-    "param": 2036
-   },
+   "read": null,
    "role": "setting",
    "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    }
-   }
+   "shown": "page"
   },
   "notification_ring_alert": {
    "access": "ro",
@@ -1290,34 +1082,15 @@
    ]
   },
   "notification_ring_onoff": {
-   "access": "rw",
-   "control": "switch",
+   "access": "ro",
    "default": true,
    "kind": "bool",
+   "note": "handler rejects the probed values",
    "page": "SettingsHome",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 2036
-   },
+   "read": null,
    "role": "setting",
    "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": "$v:int"
-    }
-   }
+   "shown": "page"
   },
   "notification_type": {
    "access": "rw",
@@ -1331,6 +1104,7 @@
    },
    "read": {
     "map": {
+     "": 2,
      "1": 0,
      "2": 2,
      "3": 1
@@ -1362,9 +1136,9 @@
      "cmd": 1030,
      "paramValue": {
       "$map": {
-       "0": "1",
-       "1": "3",
-       "2": "2"
+       "0": 1,
+       "1": 3,
+       "2": 2
       }
      }
     }
@@ -1431,19 +1205,10 @@
     "zoneHeight"
    ]
   },
-  "setting_model_config": {
-   "access": "ro",
-   "default": "{\"config\":{\"hidden_homebase_as_chime\":true,\"hidden_alexa_as_chime\":true,\"hidden_local_storage_faq\":true}}",
-   "kind": "string",
-   "read": null,
-   "role": "diagnostic",
-   "section": "system",
-   "structured": true
-  },
   "speaker_volume": {
    "access": "rw",
    "control": "slider",
-   "default": 135,
+   "default": 148,
    "kind": "range",
    "max": 169,
    "min": 0,
@@ -1631,7 +1396,7 @@
     "cmd": 1700,
     "subCmd": 1019,
     "params": {
-     "status": "$v:int"
+     "status": null
     },
     "update": {
      "needUpdate": true,
@@ -1641,43 +1406,14 @@
    }
   },
   "video_quality_ring_record_switch": {
-   "access": "rw",
-   "control": "switch",
+   "access": "ro",
    "default": true,
    "kind": "bool",
-   "read": {
-    "map": {
-     "": true,
-     "0": false,
-     "2": true
-    },
-    "param": 2040
-   },
+   "note": "handler ignores the value",
+   "read": null,
    "role": "setting",
    "section": "recording",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1027,
-    "params": {
-     "status": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2040,
-     "paramValue": {
-      "$map": {
-       "false": "0",
-       "true": "2"
-      }
-     }
-    }
-   }
+   "shown": "page"
   },
   "video_quality_when_recoding_clips": {
    "access": "rw",
@@ -1689,10 +1425,7 @@
     "1": "Streaming quality"
    },
    "read": {
-    "map": {
-     "1": 0,
-     "2": 1
-    },
+    "map": null,
     "param": 2040
    },
    "role": "setting",
@@ -1706,22 +1439,12 @@
     "cmd": 1700,
     "subCmd": 1027,
     "params": {
-     "status": {
-      "$map": {
-       "0": 1,
-       "1": 2
-      }
-     }
+     "status": "$v"
     },
     "update": {
      "needUpdate": true,
      "cmd": 2040,
-     "paramValue": {
-      "$map": {
-       "0": "1",
-       "1": "2"
-      }
-     }
+     "paramValue": "$v:str"
     }
    }
   },
@@ -1732,9 +1455,8 @@
    "kind": "bool",
    "read": {
     "map": {
-     "": true,
-     "0": false,
-     "1": true
+     "1": false,
+     "2": true
     },
     "param": 1214
    },
@@ -1744,20 +1466,30 @@
    "write": {
     "cmd": 1214,
     "params": {
-     "value": "$v:int"
+     "value": {
+      "$map": {
+       "false": 1,
+       "true": 2
+      }
+     }
     },
     "update": {
      "needUpdate": true,
      "cmd": 1214,
-     "paramValue": "$v:str"
+     "paramValue": {
+      "$map": {
+       "false": "1",
+       "true": "2"
+      }
+     }
     }
    }
   }
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "b204c71f-bd45-425d-9add-ce2c86bf9d68_T8201Handle.mix.js",
-  "handler_date": "2026-12-04",
-  "td_version": 93
+  "handler": "T8201Handle.mix.js",
+  "handler_date": "2026-04-21",
+  "td_version": 78
  }
 }

@@ -1882,7 +1882,7 @@ def test_has_battery_follows_the_models_thing_description() -> None:
     hub = _hub_with(CAMERA, floodlight, doorbell, sensor, unknown, siren)
     assert hub.has_battery(SYNTHETIC.camera_sn) is True
     assert hub.has_battery("T8425P2000000005") is False
-    assert hub.has_battery("T8200P2000000006") is True
+    assert hub.has_battery("T8200P2000000006") is False
     assert hub.has_battery(SENSOR_SN) is True
     assert hub.has_battery(_SIREN_SN) is False
     assert hub.has_battery("T9999P0000000002") is None

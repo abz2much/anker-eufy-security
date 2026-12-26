@@ -153,39 +153,6 @@
     }
    }
   },
-  "alexa_ods_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "{\"master_enable\":0}": false,
-     "{\"master_enable\":1}": true
-    },
-    "param": 1432
-   },
-   "role": "setting",
-   "section": "network",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 1432,
-    "params": {
-     "master_enable": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1432,
-     "paramValue": {
-      "$map": {
-       "false": "{\"master_enable\":0}",
-       "true": "{\"master_enable\":1}"
-      }
-     }
-    }
-   }
-  },
   "alexa_snapshot_sub_device_switch": {
    "access": "rw",
    "control": "switch",
@@ -214,39 +181,6 @@
       "$map": {
        "false": "{\"dev_enable\":0}",
        "true": "{\"dev_enable\":1}"
-      }
-     }
-    }
-   }
-  },
-  "alexa_snapshot_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "{\"master_enable\":0}": false,
-     "{\"master_enable\":1}": true
-    },
-    "param": 1431
-   },
-   "role": "setting",
-   "section": "network",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 1431,
-    "params": {
-     "master_enable": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1431,
-     "paramValue": {
-      "$map": {
-       "false": "{\"master_enable\":0}",
-       "true": "{\"master_enable\":1}"
       }
      }
     }
@@ -536,7 +470,7 @@
   },
   "automation_light_trigger_config": {
    "access": "ro",
-   "default": "{\"light\":[{\"id\":9,\"url\":\"https://d7p3a6aivdrwg.cloudfront.net/eufy_mega/public/pn/png/8L60_automation_img_light_TrackLight.png\",\"key\":\"T8L60_automation_light_TrackLight\"},{\"id\":10,\"url\":\"https://d7p3a6aivdrwg.cloudfront.net/eufy_mega/public/pn/png/8L60_automation_img_light_Welcome.png\",\"key\":\"T8L60_automation_light_Welcome\"},{\"id\":0,\"url\":\"https://d7p3a6aivdrwg.cloudfront.net/eufy_mega/public/pn/png/8L60_automation_img_light_Spotlight.png\",\"key\":\"T8L60_automation_light_Spotlight\"}],\"time\":[],\"tip\":1}",
+   "default": "{\"light\":[{\"id\":9,\"url\":\"https://d7p3a6aivdrwg.cloudfront.net/eufy_mega/public/pn/png/8L60_automation_img_light_TrackLight.png\",\"key\":\"T8L60_automation_light_TrackLight\"},{\"id\":10,\"url\":\"https://d7p3a6aivdrwg.cloudfront.net/eufy_mega/public/pn/png/8L60_automation_img_light_Welcome.png\",\"key\":\"T8L60_automation_light_Welcome\"},{\"id\":0,\"url\":\"https://d7p3a6aivdrwg.cloudfront.net/eufy_mega/public/pn/png/8L60_automation_img_light_Spotlight.png\",\"key\":\"T8L60_automation_light_Spotlight\"}],\"time\":[]}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -968,14 +902,6 @@
    "section": "ptz",
    "shown": "page"
   },
-  "device_longrange_charging_port_status": {
-   "access": "ro",
-   "default": "0",
-   "kind": "other",
-   "read": null,
-   "role": "diagnostic",
-   "section": "other"
-  },
   "device_model": {
    "access": "ro",
    "default": "0",
@@ -1405,7 +1331,6 @@
   },
   "device_storage_type": {
    "access": "ro",
-   "default": 0,
    "kind": "enum",
    "labels": {
     "0": "Local"
@@ -1426,109 +1351,7 @@
        {
         "qualifier": "RE",
         "type": "parent_sn",
-        "value": "^(T8030).*$"
-       },
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "(?i)^(?!(JP|OM)).*$"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "3.8.8.0"
-       }
-      ],
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(T8025).*$"
-       },
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "(?i)^(?!(JP|OM)).*$"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "4.0.9.0"
-       }
-      ]
-     ]
-    },
-    {
-     "id": "device_storage_type__v2",
-     "key": "device_storage_type__v2",
-     "read_conditions": [
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(T8030).*$"
-       },
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "(?i)^(JP|OM)"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "3.8.8.0"
-       }
-      ],
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(T8025).*$"
-       },
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "(?i)^(JP|OM)"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "4.0.9.0"
-       }
-      ],
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(T8N00|T7000).*$"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "4.2.4.2"
-       }
-      ]
-     ]
-    },
-    {
-     "id": "device_storage_type__v3",
-     "key": "device_storage_type__v3",
-     "read_conditions": [
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(T9000).*$"
-       },
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "(?i)^(?!(JP|OM)).*$"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "4.2.4.2"
+        "value": "T8030"
        }
       ]
      ]
@@ -1537,57 +1360,16 @@
   },
   "device_storage_type__v1": {
    "access": "ro",
-   "default": 0,
    "kind": "enum",
    "labels": {
-    "0": "Local",
-    "1": "Cloud",
-    "2": "NAS"
+    "0": "Local"
    },
    "read": null,
    "role": "status",
    "section": "storage",
    "shown": "card",
    "values": [
-    0,
-    1,
-    2
-   ],
-   "variant_of": "device_storage_type"
-  },
-  "device_storage_type__v2": {
-   "access": "ro",
-   "default": 0,
-   "kind": "enum",
-   "labels": {
-    "0": "Local",
-    "2": "NAS"
-   },
-   "read": null,
-   "role": "status",
-   "section": "storage",
-   "shown": "card",
-   "values": [
-    0,
-    2
-   ],
-   "variant_of": "device_storage_type"
-  },
-  "device_storage_type__v3": {
-   "access": "ro",
-   "default": 0,
-   "kind": "enum",
-   "labels": {
-    "0": "Local",
-    "1": "Cloud"
-   },
-   "read": null,
-   "role": "status",
-   "section": "storage",
-   "shown": "card",
-   "values": [
-    0,
-    1
+    0
    ],
    "variant_of": "device_storage_type"
   },
@@ -1756,32 +1538,6 @@
    "section": "storage",
    "shown": "page"
   },
-  "hb_connect_nas_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": null,
-    "param": 40003
-   },
-   "role": "setting",
-   "section": "storage",
-   "shown": "page",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 1310,
-    "params": {
-     "cmd": 40003,
-     "type": "$v:int"
-    },
-    "update": {
-     "cmd": 40003,
-     "needUpdate": true,
-     "paramValue": "$v:int"
-    }
-   }
-  },
   "hb_connect_support_version": {
    "access": "ro",
    "kind": "string",
@@ -1789,15 +1545,6 @@
    "role": "status",
    "section": "storage",
    "shown": "page"
-  },
-  "home_card_show_video_playback": {
-   "access": "ro",
-   "default": true,
-   "kind": "bool",
-   "read": null,
-   "role": "status",
-   "section": "system",
-   "shown": "card"
   },
   "homebase_connect_support": {
    "access": "ro",
@@ -1863,14 +1610,6 @@
    "section": "system",
    "shown": "card"
   },
-  "is_support_local_storage": {
-   "access": "ro",
-   "default": true,
-   "kind": "bool",
-   "read": null,
-   "role": "diagnostic",
-   "section": "storage"
-  },
   "is_support_multiple_bridge": {
    "access": "ro",
    "default": true,
@@ -1879,14 +1618,6 @@
    "role": "status",
    "section": "network",
    "shown": "card"
-  },
-  "is_support_nas_storage": {
-   "access": "ro",
-   "default": true,
-   "kind": "bool",
-   "read": null,
-   "role": "diagnostic",
-   "section": "storage"
   },
   "is_support_silent_ota_switch": {
    "access": "ro",
@@ -2355,6 +2086,54 @@
    "section": "detection",
    "shown": "page",
    "structured": true
+  },
+  "nas_select_video_type": {
+   "access": "rw",
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Event",
+    "1": "Continue recording"
+   },
+   "read": {
+    "map": null,
+    "param": 6050
+   },
+   "role": "setting",
+   "section": "storage",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1700,
+    "subCmd": 6050,
+    "params": {
+     "value": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6050,
+     "paramValue": "$v:str"
+    },
+    "multipleRequest": [
+     {
+      "cmd": 1700,
+      "subCmd": 6010,
+      "params": {
+       "enable": "$v",
+       "index": 0,
+       "status": 0,
+       "type": 0,
+       "value": 0,
+       "voiceID": 0,
+       "zonecount": 0
+      }
+     }
+    ]
+   }
   },
   "nas_stream_switch": {
    "access": "rw",
@@ -3201,7 +2980,7 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"style\":{\"notification_type\":\"v3\",\"detection_type_set\":\"v2\",\"detection_sensitivity\":\"v2\"},\"position\":{\"SettingsNotification\":[\"app_alert#C#1\",\"notification_type#A#1\",\"switching_notification#B#1\"],\"MotionDetection\":[\"detection_type_set#C#1\",\"detection_sensitivity#D#1\"]},\"detection_sensitivity_include_radar\":{\"1_1\":7,\"1_2\":7},\"config\":{\"disable_preset_positions_calibrate\":true,\"isDefaultZone\":true,\"useCloudDeviceImage\":true,\"protect_default_preset\":true,\"detection_range_config\":{\"test_mode_trail_max_radius\":12.5}}}",
+   "default": "{\"style\":{\"notification_type\":\"v3\",\"detection_type_set\":\"v2\",\"detection_sensitivity\":\"v2\"},\"position\":{\"SettingsNotification\":[\"app_alert#C#1\",\"notification_type#A#1\",\"switching_notification#B#1\"],\"MotionDetection\":[\"detection_type_set#C#1\",\"detection_sensitivity#D#1\"]},\"detection_sensitivity_include_radar\":{\"1_1\":7,\"1_2\":7},\"config\":{\"disable_preset_positions_calibrate\":true,\"useCloudDeviceImage\":true,\"protect_default_preset\":true,\"detection_range_config\":{\"test_mode_trail_max_radius\":14}}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -3821,8 +3600,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "34ff20a5-ea6b-4990-b6bd-a89575800017_T8L60Handle.mix.js",
-  "handler_date": "2026-12-22",
-  "td_version": 134
+  "handler": "62c04eae-0460-4c66-99c5-a5be8b2b1086_T8L60Handle.mix.js",
+  "handler_date": "2026-11-23",
+  "td_version": 117
  }
 }

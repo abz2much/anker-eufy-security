@@ -1038,14 +1038,32 @@
        {
         "qualifier": "RE",
         "type": "parent_sn",
-        "value": "(T8N00|T7000).*$"
+        "value": "^(T8N00).*$"
        },
        {
         "qualifier": ">=",
         "type": "parent_version",
-        "value": "4.4.2.1"
+        "value": "4.4.0.2"
        }
       ],
+      [
+       {
+        "qualifier": "RE",
+        "type": "parent_sn",
+        "value": "^(T7000).*$"
+       },
+       {
+        "qualifier": ">=",
+        "type": "parent_version",
+        "value": "4.4.0.2"
+       }
+      ]
+     ]
+    },
+    {
+     "id": "device_storage_type__v3",
+     "key": "device_storage_type__v3",
+     "read_conditions": [
       [
        {
         "qualifier": "RE",
@@ -1064,10 +1082,8 @@
   },
   "device_storage_type__v1": {
    "access": "ro",
-   "default": 0,
    "kind": "enum",
    "labels": {
-    "0": "Local",
     "1": "Cloud",
     "2": "NAS"
    },
@@ -1076,7 +1092,6 @@
    "section": "storage",
    "shown": "card",
    "values": [
-    0,
     1,
     2
    ],
@@ -1096,6 +1111,21 @@
    "shown": "card",
    "values": [
     0,
+    2
+   ],
+   "variant_of": "device_storage_type"
+  },
+  "device_storage_type__v3": {
+   "access": "ro",
+   "kind": "enum",
+   "labels": {
+    "2": "NAS"
+   },
+   "read": null,
+   "role": "status",
+   "section": "storage",
+   "shown": "card",
+   "values": [
     2
    ],
    "variant_of": "device_storage_type"
@@ -2104,22 +2134,62 @@
    "structured": true
   },
   "power_charge_mode": {
-   "access": "ro",
+   "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "write": {
+       "cmd": 1700,
+       "subCmd": 1293,
+       "params": {
+        "enable": "$v"
+       },
+       "update": {
+        "needUpdate": true,
+        "cmd": 1293,
+        "paramValue": "$v:str"
+       }
+      }
+     },
+     "names": [
+      "standalone"
+     ]
+    }
+   ],
+   "control": "select",
    "default": 0,
    "kind": "enum",
    "labels": {
     "0": "Battery",
     "1": "External Solar Panel"
    },
-   "note": "handler ignores the value",
-   "read": null,
+   "read": {
+    "map": {
+     "": 0,
+     "0": 0,
+     "1": 1
+    },
+    "param": 1293
+   },
    "role": "setting",
    "section": "power",
    "shown": "card",
    "values": [
     0,
     1
-   ]
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1293,
+    "params": {
+     "charge_mode": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1293,
+     "paramValue": "$v:str"
+    }
+   }
   },
   "power_manager_mode": {
    "access": "rw",
@@ -2800,8 +2870,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "32f64c9f-cad6-4719-8753-01657fa19b24_T8170EHandle.mix.js",
-  "handler_date": "2026-12-04",
-  "td_version": 40
+  "handler": "8bc0842f-a045-49e8-9c34-cda0f1e7742c_T8170EHandle.mix.js",
+  "handler_date": "2026-10-10",
+  "td_version": 32
  }
 }

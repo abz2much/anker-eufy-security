@@ -321,7 +321,11 @@
    "access": "ro",
    "kind": "other",
    "page": "PowerManager",
-   "read": null,
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 1198
+   },
    "role": "status",
    "section": "power",
    "shown": "page"
@@ -1356,32 +1360,18 @@
       }
      }
     },
-    "extUpdates": [
-     {
-      "needUpdate": true,
-      "cmd": 1205,
-      "paramValue": {
-       "$map": {
-        "0": "0",
-        "10": "3",
-        "9": "2",
-        "8": "1"
-       }
-      }
-     },
-     {
-      "needUpdate": true,
-      "cmd": 1020,
-      "paramValue": {
-       "$map": {
-        "0": "0",
-        "10": "3",
-        "9": "2",
-        "8": "1"
-       }
+    "update": {
+     "needUpdate": true,
+     "cmd": 1205,
+     "paramValue": {
+      "$map": {
+       "0": "0",
+       "10": "3",
+       "9": "2",
+       "8": "1"
       }
      }
-    ]
+    }
    }
   },
   "live_support_long_time_watch": {
@@ -2508,8 +2498,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "cc5b4ccc-9f43-4f02-8ab7-7f004be8f124_T8124RHandle.mix.js",
-  "handler_date": "2026-12-04",
-  "td_version": 82
+  "handler": "ceedfce0-afd7-4f2c-9522-dc7c150d4077_T8124RHandle.mix.js",
+  "handler_date": "2026-10-10",
+  "td_version": 78
  }
 }

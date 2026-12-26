@@ -31,7 +31,6 @@
    "3": 8,
    "30": 0,
    "31": 2,
-   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -47,13 +46,13 @@
    "access": "ro",
    "kind": "enum",
    "labels": {
-    "normalized": "0",
+    "normalized": "1",
     "panNum": "0",
     "polyNum": "2",
-    "positionNum": "4",
+    "positionNum": "0",
     "sideNum": "6",
-    "zoneHeight": "600",
-    "zoneWidth": "800"
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
    },
    "note": "handler rejects the probed values",
    "read": null,
@@ -392,17 +391,6 @@
    "role": "diagnostic",
    "section": "system"
   },
-  "device_agree_face_recognition_switch": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "note": "no handler write path",
-   "page": "FirstUseFamiliarFace",
-   "read": null,
-   "role": "setting",
-   "section": "detection",
-   "shown": "page"
-  },
   "device_audio_ringtone_volume": {
    "access": "rw",
    "control": "slider",
@@ -443,95 +431,6 @@
    "read": null,
    "role": "diagnostic",
    "section": "doorbell"
-  },
-  "device_chime_type": {
-   "access": "rw",
-   "contexts": [
-    {
-     "entry": {
-      "write": {
-       "http": {
-        "path": "v3/app/upload_devs_params",
-        "method": "post",
-        "domain": "eufy_security",
-        "body": {
-         "device_sn": "$device_sn",
-         "station_sn": "$device_sn",
-         "params": [
-          {
-           "param_type": 100000,
-           "param_value": {
-            "$map": {
-             "0": "1",
-             "1": "2"
-            }
-           }
-          }
-         ]
-        },
-        "update": {
-         "needUpdate": true,
-         "cmd": 100000,
-         "paramValue": {
-          "$map": {
-           "0": "1",
-           "1": "2"
-          }
-         }
-        }
-       }
-      }
-     },
-     "names": [
-      "standalone"
-     ]
-    }
-   ],
-   "control": "select",
-   "kind": "enum",
-   "labels": {
-    "0": "Mechanical",
-    "1": "Digital"
-   },
-   "read": null,
-   "role": "setting",
-   "section": "doorbell",
-   "values": [
-    0,
-    1
-   ],
-   "write": {
-    "http": {
-     "path": "v3/app/upload_devs_params",
-     "method": "post",
-     "domain": "eufy_security",
-     "body": {
-      "device_sn": "$device_sn",
-      "station_sn": "$station_sn",
-      "params": [
-       {
-        "param_type": 100000,
-        "param_value": {
-         "$map": {
-          "0": "1",
-          "1": "2"
-         }
-        }
-       }
-      ]
-     },
-     "update": {
-      "needUpdate": true,
-      "cmd": 100000,
-      "paramValue": {
-       "$map": {
-        "0": "1",
-        "1": "2"
-       }
-      }
-     }
-    }
-   }
   },
   "device_delivered_guard_switch": {
    "access": "rw",
@@ -586,99 +485,16 @@
    "section": "detection",
    "shown": "page"
   },
-  "device_existing_chime_time": {
-   "access": "rw",
-   "control": "box",
-   "default": 0,
-   "kind": "range",
-   "max": 10000,
-   "min": 0,
-   "read": {
-    "map": null,
-    "param": 1709
-   },
-   "role": "setting",
-   "section": "doorbell",
-   "step": 1,
-   "write": {
-    "cmd": 1709,
-    "params": {
-     "value": "$v"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1709,
-     "paramValue": "$v:str"
-    }
-   }
-  },
   "device_familiar_faces_detection_switch": {
-   "access": "rw",
-   "control": "switch",
+   "access": "ro",
    "default": false,
    "kind": "bool",
+   "note": "no handler write path",
    "page": "FamiliarFace",
-   "read": {
-    "map": {
-     "{\"ai_bottom_switch\":0,\"ai_front_switch\":0}": false,
-     "{\"ai_bottom_switch\":0,\"ai_front_switch\":4}": true
-    },
-    "param": 2724
-   },
+   "read": null,
    "role": "setting",
    "section": "detection",
-   "shown": "page",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 2724,
-    "params": {
-     "ai_bottom_switch": 0,
-     "ai_front_switch": {
-      "$map": {
-       "false": 0,
-       "true": 4
-      }
-     }
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2724,
-     "paramValue": {
-      "$map": {
-       "false": "{\"ai_bottom_switch\":0,\"ai_front_switch\":0}",
-       "true": "{\"ai_bottom_switch\":0,\"ai_front_switch\":4}"
-      }
-     }
-    }
-   }
-  },
-  "device_indoor_chime_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 1703
-   },
-   "role": "setting",
-   "section": "doorbell",
-   "shown": "page",
-   "write": {
-    "cmd": 1703,
-    "params": {
-     "value": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1703,
-     "paramValue": "$v:str"
-    }
-   }
+   "shown": "page"
   },
   "device_is_online": {
    "access": "ro",
@@ -770,11 +586,12 @@
     }
    }
   },
-  "device_packages_live_check_switch": {
+  "device_packages_live_check_swich": {
    "access": "rw",
    "control": "switch",
    "default": true,
    "kind": "bool",
+   "page": "PackageLiveCheckAssistance",
    "read": {
     "map": {
      "": false,
@@ -785,6 +602,7 @@
    },
    "role": "setting",
    "section": "detection",
+   "shown": "page",
    "write": {
     "cmd": 1350,
     "subCmd": 2714,
@@ -857,18 +675,6 @@
    "role": "setting",
    "section": "power",
    "shown": "card"
-  },
-  "device_ring_auto_response": {
-   "access": "ro",
-   "kind": "string",
-   "note": "handler transforms the value",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 2716
-   },
-   "role": "setting",
-   "section": "other"
   },
   "device_serial_number": {
    "access": "ro",
@@ -1069,31 +875,6 @@
    "role": "diagnostic",
    "section": "system"
   },
-  "led_on_off": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": null,
-    "param": 1716
-   },
-   "role": "setting",
-   "section": "picture",
-   "shown": "page",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 1716,
-    "params": {
-     "light_enable": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1716,
-     "paramValue": "$v:str"
-    }
-   }
-  },
   "live_bottom_hor_toolbar_list": {
    "access": "ro",
    "kind": "enum",
@@ -1290,55 +1071,6 @@
      "paramValue": "$v:str"
     }
    }
-  },
-  "nightvision_type": {
-   "access": "rw",
-   "control": "switch",
-   "default": true,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 1013
-   },
-   "role": "setting",
-   "section": "picture",
-   "shown": "page",
-   "write": {
-    "cmd": 1013,
-    "params": {
-     "value": "$v:int",
-     "channel": "$channel"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1013,
-     "paramValue": "$v:str"
-    }
-   }
-  },
-  "notification_ai_doorbell_pressed_switch": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "note": "handler rejects the probed values",
-   "read": null,
-   "role": "setting",
-   "section": "notifications",
-   "shown": "page"
-  },
-  "notification_ai_motion_switch": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "note": "handler rejects the probed values",
-   "read": null,
-   "role": "setting",
-   "section": "notifications",
-   "shown": "page"
   },
   "notification_jump_to": {
    "access": "rw",
@@ -1540,13 +1272,13 @@
    "access": "ro",
    "kind": "enum",
    "labels": {
-    "normalized": "0",
+    "normalized": "1",
     "panNum": "0",
     "polyNum": "2",
-    "positionNum": "4",
+    "positionNum": "0",
     "sideNum": "6",
-    "zoneHeight": "600",
-    "zoneWidth": "800"
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
    },
    "note": "no handler write path",
    "read": null,
@@ -1571,10 +1303,10 @@
     "polyNum": "2",
     "positionNum": "4",
     "sideNum": "6",
-    "zoneHeight": "600",
-    "zoneWidth": "800"
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
    },
-   "note": "no handler write path",
+   "note": "handler rejects the probed values",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -1632,13 +1364,13 @@
    "access": "ro",
    "kind": "enum",
    "labels": {
-    "normalized": "0",
+    "normalized": "1",
     "panNum": "0",
     "polyNum": "2",
     "positionNum": "4",
     "sideNum": "6",
-    "zoneHeight": "600",
-    "zoneWidth": "800"
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
    },
    "note": "handler rejects the probed values",
    "read": null,
@@ -1653,15 +1385,6 @@
     "zoneWidth",
     "zoneHeight"
    ]
-  },
-  "setting_model_config": {
-   "access": "ro",
-   "default": "{\"config\":{\"hidden_local_storage_faq\":true}}",
-   "kind": "string",
-   "read": null,
-   "role": "diagnostic",
-   "section": "system",
-   "structured": true
   },
   "speaker_volume": {
    "access": "rw",
@@ -1921,7 +1644,11 @@
     "5": "Picture-in-picture, bottom right"
    },
    "note": "handler ignores the value",
-   "read": null,
+   "read": {
+    "map": null,
+    "no_default": true,
+    "param": 2700
+   },
    "role": "setting",
    "section": "picture",
    "shown": "card",
@@ -1938,20 +1665,14 @@
    "control": "select",
    "kind": "enum",
    "labels": {
-    "0": "Split-view mode",
-    "1": "Picture-in-picture, top left",
-    "2": "Picture-in-picture, top right",
-    "3": "Picture-in-picture, bottom left",
-    "4": "Picture-in-picture, bottom right"
+    "0": "Dual",
+    "1": "Single"
    },
    "read": {
     "map": {
      "": 0,
      "12": 0,
-     "2": 1,
-     "3": 2,
-     "4": 3,
-     "5": 4
+     "5": 1
     },
     "param": 2700
    },
@@ -1960,10 +1681,7 @@
    "shown": "page",
    "values": [
     0,
-    1,
-    2,
-    3,
-    4
+    1
    ],
    "write": {
     "cmd": 1350,
@@ -1973,10 +1691,7 @@
      "video_type": {
       "$map": {
        "0": 12,
-       "1": 2,
-       "2": 3,
-       "3": 4,
-       "4": 5
+       "1": 5
       }
      }
     },
@@ -1986,10 +1701,7 @@
      "paramValue": {
       "$map": {
        "0": "12",
-       "1": "2",
-       "2": "3",
-       "3": "4",
-       "4": "5"
+       "1": "5"
       }
      }
     }
@@ -2035,8 +1747,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "cf0e3e2e-2937-42d7-a34e-57ff042f2584_T8203Handle.mix.js",
-  "handler_date": "2026-12-04",
-  "td_version": 109
+  "handler": "T8203Handle.mix.js",
+  "handler_date": "2026-07-21",
+  "td_version": 91
  }
 }
