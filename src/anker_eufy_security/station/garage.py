@@ -34,11 +34,14 @@ from ..exceptions import (
     DeviceBusyError,
     DeviceTimeoutError,
     DoorNotMovedError,
+    DoorStateReadError,
     DoorStateUnknownError,
+    StationUnreachableError,
     UnsupportedError,
 )
 from ..models import STATION_CHANNEL, FrameCipher, ValueSource
 from ..p2p._json import json_int
+from ..p2p.session import PARAM_QUERY_TIMEOUT
 from .base import own_channel
 
 if TYPE_CHECKING:
@@ -82,9 +85,9 @@ class StationGarage:
     gives doors (:func:`~..devices.model_settings.garage_params`).
 
     A door's state is the last report: the state parameter (a dump, a parameter notify,
-    the cloud's copy; a value is taken when it differs from the previous one of that
-    parameter) or the device's door-state notify, whose bits become the held state
-    parameter. While a command of this client waits, the door reads opening or closing
+    the cloud's copy where it is dated after the device's own last report; a value is taken
+    when it differs from the previous one of that parameter) or the device's door-state
+    notify, whose bits become the held state parameter. While a command of this client waits, the door reads opening or closing
     until its report; so does a door whose open or close the device took when its call was
     cancelled, until a report of that door or of a new state, at most
     :data:`GARAGE_CONFIRM_TIMEOUT` after the take.
@@ -95,6 +98,8 @@ class StationGarage:
         self._bus = bus
         self._raw: dict[str, str] = {}
         """Per device, the state parameter's value last taken."""
+        self._own_at: dict[str, float] = {}
+        """Per device, when it last reported its doors itself (epoch seconds)."""
         self._reported: dict[tuple[str, int], GarageDoorState] = {}
         self._moving: dict[tuple[str, int], GarageDoorState] = {}
         """Per door, opening or closing: a waiting command's, or one whose call was
@@ -107,7 +112,7 @@ class StationGarage:
         """Per door, what delivered :attr:`_reported`."""
         self._emitted: dict[tuple[str, int], GarageDoorState] = {}
         self._busy: set[str] = set()
-        """The devices a door command of this client waits on."""
+        """The devices a door command of this client reads or waits on."""
         self._waiters: dict[tuple[str, int], _Waiter] = {}
 
     # ── reading ──────────────────────────────────────────────────────────────
@@ -157,7 +162,16 @@ class StationGarage:
             if params is None:
                 continue
             report = self._station._param_report(device, params.state_param)
-            if report is None or self._raw.get(device.device_sn) == report.value:
+            if report is None:
+                continue
+            if report.source is ValueSource.CLOUD:
+                # All that is left when a read's answer lacks the camera.
+                own_at = self._own_at.get(device.device_sn)
+                if own_at is not None and (report.at is None or report.at <= own_at):
+                    continue
+            else:
+                self._own_at[device.device_sn] = time.time() if report.at is None else report.at
+            if self._raw.get(device.device_sn) == report.value:
                 continue
             self._raw[device.device_sn] = report.value
             bits = parse_bits(report.value)
@@ -186,6 +200,8 @@ class StationGarage:
         bits = None if params is None else state_notify_bits(obj, params)
         if params is None or bits is None:
             return
+        self._raw[device.device_sn] = str(bits)
+        self._own_at[device.device_sn] = time.time()
         self._take(device.device_sn, bits, GarageDoorSource.NOTIFY, doors=notify_doors(obj))
         channel = STATION_CHANNEL if device is self._station.device else device.channel
         if channel is not None:
@@ -297,21 +313,51 @@ class StationGarage:
                 device_sn=device_sn,
             )
         key = (device_sn, door)
-        current = self._reported.get(key, GarageDoorState.UNKNOWN)
-        if current is _TARGET[action] and key not in self._moving:
-            return current
-        target: GarageDoorState | None = _TARGET[action]
-        if current is GarageDoorState.UNKNOWN:
-            if not operate:
-                raise DoorStateUnknownError(
-                    f"{redact_serial(device_sn)}: door {door}'s state is unknown; pass "
-                    "operate=True to run its motor whichever way it moves",
-                    device_sn=device_sn,
-                )
-            action, target = GarageAction.OPERATE, None
-        return await self._run(
-            device, params=params, door=door, action=action, target=target, timeout=timeout
-        )
+        budget = GARAGE_CONFIRM_TIMEOUT if timeout is None else timeout
+        deadline = time.monotonic() + budget
+        self._busy.add(device_sn)
+        try:
+            if key not in self._moving:
+                # The held state can be the cloud's copy or date from before a lost notify.
+                # A moving door is not read: it may report unknown, and a reversal must go out.
+                await self._read_state(device_sn, door, min(PARAM_QUERY_TIMEOUT, budget))
+            current = self._reported.get(key, GarageDoorState.UNKNOWN)
+            if current is _TARGET[action] and key not in self._moving:
+                return current
+            target: GarageDoorState | None = _TARGET[action]
+            if current is GarageDoorState.UNKNOWN:
+                if not operate:
+                    raise DoorStateUnknownError(
+                        f"{redact_serial(device_sn)}: door {door}'s state is unknown; pass "
+                        "operate=True to run its motor whichever way it moves",
+                        device_sn=device_sn,
+                    )
+                action, target = GarageAction.OPERATE, None
+            return await self._run(
+                device,
+                params=params,
+                door=door,
+                action=action,
+                target=target,
+                budget=budget,
+                deadline=deadline,
+            )
+        finally:
+            self._busy.discard(device_sn)
+
+    async def _read_state(self, device_sn: str, door: int, timeout: float) -> None:
+        """Read the station's parameters before a command to ``door``. The two errors a sent
+        command can also end in become :class:`DoorStateReadError`; any other keeps its type."""
+        try:
+            await self._station.session.async_get_params(
+                timeout=timeout, expect_channels=self._station.channels
+            )
+        except (DeviceTimeoutError, StationUnreachableError) as err:
+            raise DoorStateReadError(
+                f"{redact_serial(device_sn)}: door {door}'s state could not be read, "
+                f"no command was sent: {err}",
+                device_sn=device_sn,
+            ) from err
 
     async def _run(
         self,
@@ -321,17 +367,15 @@ class StationGarage:
         door: int,
         action: GarageAction,
         target: GarageDoorState | None,
-        timeout: float | None,
+        budget: float,
+        deadline: float,
     ) -> GarageDoorState:
         device_sn = device.device_sn
         key = (device_sn, door)
-        budget = GARAGE_CONFIRM_TIMEOUT if timeout is None else timeout
-        deadline = time.monotonic() + budget
         moving = _MOVING.get(action)
         future: asyncio.Future[GarageDoorState] = asyncio.get_running_loop().create_future()
         waiter = _Waiter(target, future)
         held = False
-        self._busy.add(device_sn)
         self._waiters[key] = waiter
         try:
             session = self._station.session
@@ -385,7 +429,6 @@ class StationGarage:
                 device_sn=device_sn,
             )
         finally:
-            self._busy.discard(device_sn)
             self._waiters.pop(key, None)
             # Not taken: an earlier cancelled command's moving state stays as it is.
             if waiter.taken_at is not None and not held and self._moving.pop(key, None) is not None:
