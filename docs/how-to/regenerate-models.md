@@ -406,6 +406,12 @@ model its own title if the common one is wrong.
 **Don't ship a file whose existing write changes or disappears** until it is checked on a real
 device of that model. The models held back for this are listed in
 [CHANGES-FROM-UPSTREAM.md](../../CHANGES-FROM-UPSTREAM.md).
+`tests/devices/test_model_writes.py` enforces this: `scripts/data/model_writes.json` holds a
+fingerprint of every write the bundled files make (access, kind, write, values, range, bit, domain, and
+the same in each context), and the test fails when a recorded one changes or disappears.
+Keep such a model's file as released. After copying a regeneration in, run
+`uv run python scripts/model_writes.py` to record the new writes; update a changed one only
+after the real-device check.
 
 Compare a regeneration with the shipped files before using it:
 

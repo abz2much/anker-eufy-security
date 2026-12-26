@@ -6248,7 +6248,7 @@ rw 41 / ro 105
 
 ### Settings of T8170E
 
-rw 36 / ro 89
+rw 37 / ro 89
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -6300,8 +6300,9 @@ rw 36 / ro 89
 | `device_snooze_time` | enum | 5, 0, 1, 2, 3, 4, -1 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours, 5=15 min |
 | `device_status` | other | - | - | no | - | - |
 | `device_storage_type` | enum | 0 | - | no | - | 0=Local |
-| `device_storage_type__v1` | enum | 0, 1, 2 | - | no | - | 0=Local, 1=Cloud, 2=NAS |
+| `device_storage_type__v1` | enum | 1, 2 | - | no | - | 1=Cloud, 2=NAS |
 | `device_storage_type__v2` | enum | 0, 2 | - | no | - | 0=Local, 2=NAS |
+| `device_storage_type__v3` | enum | 2 | - | no | - | 2=NAS |
 | `device_wifi_name` | string | - | - | no | - | - |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
 | `device_wifi_signal_strength_level` | other | - | - | no | - | - |
@@ -6348,7 +6349,7 @@ rw 36 / ro 89
 | `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
 | `ordered_trigger_actions` | enum | 0, 1, 2, 3 | - | no | - | 0=Record, 1=Push, 2=Camera alarm, 3=Light alarm |
 | `player_model_config` | string | - | - | no | - | - |
-| `power_charge_mode` | enum | 0, 1 | - | no | - | 0=Battery, 1=External Solar Panel |
+| `power_charge_mode` | enum | 0, 1 | - | yes | select | 0=Battery, 1=External Solar Panel |
 | `power_manager_mode` | enum | 0, 1, 3 | - | yes | select | 0=Optimal battery life, 1=Optimal surveillance, 3=Custom recording |
 | `power_source_mode` | enum | default:0 | - | no | - | default:0=default:0 |
 | `ptz_ai_follow_status` | string | - | - | no | - | - |
@@ -7029,7 +7030,7 @@ rw 43 / ro 99
 
 ### Settings of T8174 eufyCam E52
 
-rw 47 / ro 111
+rw 46 / ro 112
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -7109,7 +7110,6 @@ rw 47 / ro 111
 | `gesture_control_quick_focus_tap_switch` | bool | - | - | no | - | - |
 | `gesture_control_swipe_control_switch` | bool | - | - | no | - | - |
 | `hb_connect_is_connected` | string | - | - | no | - | - |
-| `hb_connect_nas_switch` | bool | - | - | yes | switch | - |
 | `hb_connect_support_version` | string | - | - | no | - | - |
 | `home_card_show_video_playback` | bool | - | - | no | - | - |
 | `homebase_connect_support` | bool | - | - | no | - | - |
@@ -7138,6 +7138,7 @@ rw 47 / ro 111
 | `motion_detection_status` | bool | - | - | yes | switch | - |
 | `motion_stop_end_early` | bool | - | - | yes | switch | - |
 | `multi_detection_sensitivity` | string | - | - | no | - | - |
+| `nas_select_video_type` | enum | 0, 1 | - | no | - | 0=Event, 1=Continue recording |
 | `nas_stream_switch` | bool | - | - | yes | switch | - |
 | `nightvision_type` | enum | 7, 10, 0 | - | yes | select | 0=Disable, 10=Infrared, 7=Spotlights |
 | `nightvision_type_new` | enum | 102, 103, 100 | - | yes | select | 100=Off, 102=Infrared, 103=Spotlights |
@@ -7348,7 +7349,7 @@ rw 52 / ro 95
 
 ### Settings of T8180 SoloCam E50
 
-rw 43 / ro 101
+rw 43 / ro 102
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -7384,7 +7385,6 @@ rw 43 / ro 101
 | `change_wifi_is_support` | bool | - | - | no | - | - |
 | `charging_status` | string | - | - | no | - | - |
 | `cloud_storage_support_trail` | string | - | - | no | - | - |
-| `daily_highlight_switch` | bool | - | - | yes | switch | - |
 | `detected_events` | other | - | - | no | - | - |
 | `detection_sensitivity` | enum | 0, 1, 2, 3, 4, 5, 6 | - | yes | select | 0=1, 1=2, 2=3, 3=4, 4=5, 5=6, 6=7 |
 | `detection_sensitivity_test_mode` | enum | 0, 1, 2, 3, 4, 5, 6 | - | yes | select | 0=1, 1=2, 2=3, 3=4, 4=5, 5=6, 6=7 |
@@ -7426,6 +7426,7 @@ rw 43 / ro 101
 | `gesture_control_swipe_control_switch` | bool | - | - | no | - | - |
 | `get_storage_status` | string | - | - | no | - | - |
 | `hb_connect_is_connected` | string | - | - | no | - | - |
+| `hb_connect_nas_storage_type` | enum | 0, 1 | - | yes | select | 0=Only Events, 1=Continuous Recording and Events |
 | `hb_connect_nas_switch` | bool | - | - | yes | switch | - |
 | `hb_connect_support_version` | string | - | - | no | - | - |
 | `home_card_show_video_playback` | bool | - | - | no | - | - |
@@ -7457,6 +7458,7 @@ rw 43 / ro 101
 | `montion_detection_ui_show_type` | string | - | - | no | - | - |
 | `motion_detection_status` | bool | - | - | yes | switch | - |
 | `motion_stop_end_early` | bool | - | - | yes | switch | - |
+| `nas_select_video_type` | enum | 0, 1 | - | no | - | 0=Event, 1=Continue recording |
 | `nas_stream_switch` | bool | - | - | yes | switch | - |
 | `nightvision_type` | enum | 2, 1, 0 | - | yes | select | 0=Off, 1=B&W Night Vision, 2=Color Night Vision |
 | `nightvision_type_new` | enum | 102, 103, 100 | - | yes | select | 100=Off, 102=Infrared, 103=Spotlights |
@@ -7606,11 +7608,11 @@ rw 15 / ro 85
 
 ### Settings of T8200 Video Doorbell 2K
 
-rw 26 / ro 54
+rw 19 / ro 53
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
-| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=1, positionNum=0, sideNum=6, zoneHeight=1920, zoneWidth=2560 |
+| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `arming_cust_mode_config` | string | - | - | no | - | - |
 | `arming_modedetail_devices_rules` | string | - | - | no | - | - |
 | `arming_schedule_config` | string | - | - | no | - | - |
@@ -7624,103 +7626,11 @@ rw 26 / ro 54
 | `arming_support_show_user_name` | bool | - | - | no | - | - |
 | `audio_recording_on_off` | bool | - | - | yes | switch | - |
 | `audio_settings_chimes_alert_switch` | bool | - | - | yes | switch | - |
-| `battery_value` | string | - | - | no | - | - |
 | `camera_on_off` | bool | - | - | yes | switch | - |
-| `change_wifi_is_check_same_lan` | bool | - | - | no | - | - |
-| `change_wifi_is_press_sync` | bool | - | - | no | - | - |
-| `change_wifi_is_support` | bool | - | - | no | - | - |
 | `detection_sensitivity` | enum | 0, 1, 2, 3, 4 | - | yes | select | 0=1, 1=2, 2=3, 3=4, 4=5 |
 | `device_ability_data` | other | - | - | no | - | - |
 | `device_audio_ringtone_volume` | range | 0..130 step 1 | - | yes | slider | - |
 | `device_chime_to_add_chime_setting_flag` | bool | - | - | no | - | - |
-| `device_indoor_chime_switch` | bool | - | - | yes | switch | - |
-| `device_is_online` | bool | - | - | no | - | - |
-| `device_model` | string | - | - | no | - | - |
-| `device_name` | string | - | - | no | - | - |
-| `device_serial_number` | string | - | - | no | - | - |
-| `device_silent_ota_switch` | bool | - | - | yes | switch | - |
-| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
-| `device_snooze_time_extra_type` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
-| `device_status` | string | - | - | no | - | - |
-| `device_wifi_name` | string | - | - | no | - | - |
-| `device_wifi_signal_strength` | string | - | - | no | - | - |
-| `device_wifi_signal_strength_level` | other | - | - | no | - | - |
-| `firmware_main_version` | string | - | - | no | - | - |
-| `firmware_main_version_time` | string | - | - | no | - | - |
-| `get_storage_status` | string | - | - | no | - | - |
-| `ip_address` | string | - | - | no | - | - |
-| `is_device_upgrade` | bool | - | - | no | - | - |
-| `is_support_silent_ota_switch` | bool | - | - | no | - | - |
-| `led_at_night_on_off` | bool | - | - | yes | switch | - |
-| `live_bottom_hor_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
-| `live_bottom_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
-| `live_streaming_resolution` | enum | 0, 8, 9, 10 | - | yes | select | 0=Auto, 10=High, 8=Low, 9=Medium |
-| `live_support_full` | bool | - | - | no | - | - |
-| `live_support_mute` | bool | - | - | no | - | - |
-| `live_support_record` | bool | - | - | no | - | - |
-| `live_support_screenshot` | bool | - | - | no | - | - |
-| `live_top_hor_toolbar_list` | enum | 1 | - | no | - | 1=Setting |
-| `live_top_toolbar_list` | enum | 1 | - | no | - | 1=Setting |
-| `mac_address` | string | - | - | no | - | - |
-| `motion_detection_status` | bool | - | - | yes | switch | - |
-| `nightvision_type` | bool | - | - | yes | switch | - |
-| `notification_ai_doorbell_pressed_switch` | bool | - | - | yes | switch | - |
-| `notification_ai_motion_switch` | bool | - | - | yes | switch | - |
-| `notification_jump_to` | enum | 0, 1 | - | no | - | 0=History event, 1=Live view |
-| `notification_motion_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8 | - | no | - | 0=Default, 1=Silent, 2=Bell, 3=Change, 4=Ding, 5=Notify, 6=Security, 7=Success, 8=Type |
-| `notification_motion_onoff` | bool | - | - | yes | switch | - |
-| `notification_ring_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 | - | no | - | 0=Default, 1=Silent, 2=Beacon, 3=Chord, 4=Christmas, 5=Circuit, 6=Clock, 7=Ding, 8=Hillside, 9=Presto |
-| `notification_ring_onoff` | bool | - | - | yes | switch | - |
-| `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
-| `player_hide_live_streaming_resolution` | bool | - | - | no | - | - |
-| `record_resolution` | enum | 5, 2, 11 | - | yes | select | 11=Storage saver(1600*1200), 2=Full HD(1600*1200), 5=2K HD(2560*1920) |
-| `reset_device_mode` | bool | - | - | no | - | - |
-| `set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
-| `setting_model_config` | string | - | - | no | - | - |
-| `speaker_volume` | range | 0..169 step 1 | - | yes | slider | - |
-| `support_audio_record_type` | other | - | - | no | - | - |
-| `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
-| `time_format_set` | enum | 0, 1 | - | yes | select | 0=12-hour, 1=24-hour |
-| `timezone_set` | string | - | - | yes | select | - |
-| `video_camera_count` | other | - | - | no | - | - |
-| `video_intercom_audio_type` | other | - | - | no | - | - |
-| `video_intercom_duplex` | other | - | - | no | - | - |
-| `video_quality_distortion_correction_switch` | bool | - | - | yes | switch | - |
-| `video_quality_hdr_switch` | bool | - | - | yes | switch | - |
-| `video_quality_ring_record_switch` | bool | - | - | yes | switch | - |
-| `video_quality_when_recoding_clips` | enum | 0, 1 | - | yes | select | 0=Recording quality, 1=Streaming quality |
-| `watermark_set` | bool | - | - | yes | switch | - |
-
-### Settings of T8200X
-
-rw 22 / ro 51
-
-| key | kind | values or range | unit | writable | control | labels |
-|---|---|---|---|---|---|---|
-| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=540, zoneWidth=720 |
-| `arming_cust_mode_config` | string | - | - | no | - | - |
-| `arming_modedetail_devices_rules` | string | - | - | no | - | - |
-| `arming_schedule_config` | string | - | - | no | - | - |
-| `arming_selected_mode` | other | - | - | no | - | - |
-| `arming_support_arm_delay` | bool | - | - | no | - | - |
-| `arming_support_arming` | bool | - | - | no | - | - |
-| `arming_support_custom_mode` | bool | - | - | no | - | - |
-| `arming_support_geofence` | bool | - | - | no | - | - |
-| `arming_support_off_mode` | bool | - | - | no | - | - |
-| `arming_support_query_working_mode` | bool | - | - | no | - | - |
-| `arming_support_show_user_name` | bool | - | - | no | - | - |
-| `audio_recording_on_off` | bool | - | - | yes | switch | - |
-| `audio_settings_chimes_alert_switch` | bool | - | - | yes | switch | - |
-| `battery_value` | string | - | - | no | - | - |
-| `camera_on_off` | bool | - | - | yes | switch | - |
-| `change_wifi_is_support` | bool | - | - | no | - | - |
-| `charging_status` | string | - | - | no | - | - |
-| `detection_sensitivity` | range | 1..5 step 1 | - | yes | slider | - |
-| `detection_type_set` | enum | 5, 6 | - | yes | select | 5=Human Only, 6=All Motions |
-| `device_ability_data` | other | - | - | no | - | - |
-| `device_audio_ringtone_volume` | range | 0..100 step 1 | - | yes | slider | - |
-| `device_chime_to_add_chime_setting_flag` | bool | - | - | no | - | - |
-| `device_indoor_chime_switch` | bool | - | - | yes | switch | - |
 | `device_is_online` | bool | - | - | no | - | - |
 | `device_model` | string | - | - | no | - | - |
 | `device_name` | string | - | - | no | - | - |
@@ -7753,14 +7663,95 @@ rw 22 / ro 51
 | `nightvision_type` | bool | - | - | yes | switch | - |
 | `notification_jump_to` | enum | 0, 1 | - | no | - | 0=History event, 1=Live view |
 | `notification_motion_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8 | - | no | - | 0=Default, 1=Silent, 2=Bell, 3=Change, 4=Ding, 5=Notify, 6=Security, 7=Success, 8=Type |
-| `notification_motion_onoff` | bool | - | - | yes | switch | - |
+| `notification_motion_onoff` | bool | - | - | no | - | - |
 | `notification_ring_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 | - | no | - | 0=Default, 1=Silent, 2=Beacon, 3=Chord, 4=Christmas, 5=Circuit, 6=Clock, 7=Ding, 8=Hillside, 9=Presto |
-| `notification_ring_onoff` | bool | - | - | yes | switch | - |
+| `notification_ring_onoff` | bool | - | - | no | - | - |
+| `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
+| `player_hide_live_streaming_resolution` | bool | - | - | no | - | - |
+| `record_resolution` | enum | 12, 13, 14 | - | no | - | 12=2K HD(2560*1920), 13=Full HD(1600*1200), 14=Storage saver(1600*1200) |
+| `reset_device_mode` | bool | - | - | no | - | - |
+| `set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
+| `speaker_volume` | range | 0..169 step 1 | - | yes | slider | - |
+| `support_audio_record_type` | other | - | - | no | - | - |
+| `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
+| `time_format_set` | enum | 0, 1 | - | yes | select | 0=12-hour, 1=24-hour |
+| `timezone_set` | string | - | - | yes | select | - |
+| `video_camera_count` | other | - | - | no | - | - |
+| `video_intercom_audio_type` | other | - | - | no | - | - |
+| `video_intercom_duplex` | other | - | - | no | - | - |
+| `video_quality_distortion_correction_switch` | bool | - | - | yes | switch | - |
+| `video_quality_hdr_switch` | bool | - | - | yes | switch | - |
+| `video_quality_ring_record_switch` | bool | - | - | no | - | - |
+| `video_quality_when_recoding_clips` | enum | 0, 1 | - | yes | select | 0=Recording quality, 1=Streaming quality |
+| `watermark_set` | bool | - | - | yes | switch | - |
+
+### Settings of T8200X
+
+rw 18 / ro 52
+
+| key | kind | values or range | unit | writable | control | labels |
+|---|---|---|---|---|---|---|
+| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
+| `arming_cust_mode_config` | string | - | - | no | - | - |
+| `arming_modedetail_devices_rules` | string | - | - | no | - | - |
+| `arming_schedule_config` | string | - | - | no | - | - |
+| `arming_selected_mode` | other | - | - | no | - | - |
+| `arming_support_arm_delay` | bool | - | - | no | - | - |
+| `arming_support_arming` | bool | - | - | no | - | - |
+| `arming_support_custom_mode` | bool | - | - | no | - | - |
+| `arming_support_geofence` | bool | - | - | no | - | - |
+| `arming_support_off_mode` | bool | - | - | no | - | - |
+| `arming_support_query_working_mode` | bool | - | - | no | - | - |
+| `arming_support_show_user_name` | bool | - | - | no | - | - |
+| `audio_recording_on_off` | bool | - | - | yes | switch | - |
+| `audio_settings_chimes_alert_switch` | bool | - | - | yes | switch | - |
+| `camera_on_off` | bool | - | - | yes | switch | - |
+| `charging_status` | string | - | - | no | - | - |
+| `detection_sensitivity` | range | 1..5 step 1 | - | yes | slider | - |
+| `detection_type_set` | enum | 5, 6 | - | yes | select | 5=Human Only, 6=All Motions |
+| `device_ability_data` | other | - | - | no | - | - |
+| `device_audio_ringtone_volume` | range | 0..100 step 1 | - | yes | slider | - |
+| `device_chime_to_add_chime_setting_flag` | bool | - | - | no | - | - |
+| `device_is_online` | bool | - | - | no | - | - |
+| `device_model` | string | - | - | no | - | - |
+| `device_name` | string | - | - | no | - | - |
+| `device_power_supply_mode` | other | - | - | no | - | - |
+| `device_serial_number` | string | - | - | no | - | - |
+| `device_silent_ota_switch` | bool | - | - | yes | switch | - |
+| `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
+| `device_snooze_time_extra_type` | enum | 0, 1 | - | no | - | 0=Motion notify onoff, 1=Chime onoff |
+| `device_status` | string | - | - | no | - | - |
+| `device_wifi_name` | string | - | - | no | - | - |
+| `device_wifi_signal_strength` | string | - | - | no | - | - |
+| `device_wifi_signal_strength_level` | other | - | - | no | - | - |
+| `firmware_main_version` | string | - | - | no | - | - |
+| `firmware_main_version_time` | string | - | - | no | - | - |
+| `get_storage_status` | string | - | - | no | - | - |
+| `ip_address` | string | - | - | no | - | - |
+| `is_device_upgrade` | bool | - | - | no | - | - |
+| `is_support_silent_ota_switch` | bool | - | - | no | - | - |
+| `led_on_off` | bool | - | - | yes | switch | - |
+| `live_bottom_hor_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
+| `live_bottom_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
+| `live_streaming_resolution` | enum | 0, 8, 9, 10 | - | yes | select | 0=Auto, 10=High, 8=Low, 9=Medium |
+| `live_support_full` | bool | - | - | no | - | - |
+| `live_support_mute` | bool | - | - | no | - | - |
+| `live_support_record` | bool | - | - | no | - | - |
+| `live_support_screenshot` | bool | - | - | no | - | - |
+| `live_top_hor_toolbar_list` | enum | 1 | - | no | - | 1=Setting |
+| `live_top_toolbar_list` | enum | 1 | - | no | - | 1=Setting |
+| `mac_address` | string | - | - | no | - | - |
+| `motion_detection_status` | bool | - | - | yes | switch | - |
+| `nightvision_type` | bool | - | - | yes | switch | - |
+| `notification_jump_to` | enum | 0, 1 | - | no | - | 0=History event, 1=Live view |
+| `notification_motion_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8 | - | no | - | 0=Default, 1=Silent, 2=Bell, 3=Change, 4=Ding, 5=Notify, 6=Security, 7=Success, 8=Type |
+| `notification_motion_onoff` | bool | - | - | no | - | - |
+| `notification_ring_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 | - | no | - | 0=Default, 1=Silent, 2=Beacon, 3=Chord, 4=Christmas, 5=Circuit, 6=Clock, 7=Ding, 8=Hillside, 9=Presto |
+| `notification_ring_onoff` | bool | - | - | no | - | - |
 | `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
 | `power_source_mode` | enum | 0, 1, 2, 3, 4, 5, 8, 12 | - | no | - | 0=Not charging, 1=USB charging, 12=External and built-in solar charging, 2=Not charging, 3=AC charging (doorbell), 4=Built-in solar charging, 5=USB and built-in solar charging, 8=External solar panel |
-| `record_resolution` | enum | 12, 13 | - | yes | select | 12=2K HD(2048*1536), 13=Full HD(1600*1200) |
+| `record_resolution` | enum | 12, 13 | - | no | - | 12=2K HD(2048*1536), 13=Full HD(1600*1200) |
 | `reset_device_mode` | bool | - | - | no | - | - |
-| `setting_model_config` | string | - | - | no | - | - |
 | `speaker_volume` | range | 0..100 step 1 | - | yes | slider | - |
 | `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
 | `time_format_set` | enum | 0, 1 | - | yes | select | 0=12-hour, 1=24-hour |
@@ -7773,11 +7764,11 @@ rw 22 / ro 51
 
 ### Settings of T8201 Video Doorbell 1080p
 
-rw 25 / ro 55
+rw 19 / ro 53
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
-| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=1, positionNum=0, sideNum=6, zoneHeight=1920, zoneWidth=2560 |
+| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `arming_cust_mode_config` | string | - | - | no | - | - |
 | `arming_modedetail_devices_rules` | string | - | - | no | - | - |
 | `arming_schedule_config` | string | - | - | no | - | - |
@@ -7791,16 +7782,11 @@ rw 25 / ro 55
 | `arming_support_show_user_name` | bool | - | - | no | - | - |
 | `audio_recording_on_off` | bool | - | - | yes | switch | - |
 | `audio_settings_chimes_alert_switch` | bool | - | - | yes | switch | - |
-| `battery_value` | string | - | - | no | - | - |
 | `camera_on_off` | bool | - | - | yes | switch | - |
-| `change_wifi_is_check_same_lan` | bool | - | - | no | - | - |
-| `change_wifi_is_press_sync` | bool | - | - | no | - | - |
-| `change_wifi_is_support` | bool | - | - | no | - | - |
 | `detection_sensitivity` | enum | 0, 1, 2, 3, 4 | - | yes | select | 0=1, 1=2, 2=3, 3=4, 4=5 |
 | `device_ability_data` | other | - | - | no | - | - |
 | `device_audio_ringtone_volume` | range | 0..130 step 1 | - | yes | slider | - |
 | `device_chime_to_add_chime_setting_flag` | bool | - | - | no | - | - |
-| `device_indoor_chime_switch` | bool | - | - | yes | switch | - |
 | `device_is_online` | bool | - | - | no | - | - |
 | `device_model` | string | - | - | no | - | - |
 | `device_name` | string | - | - | no | - | - |
@@ -7818,7 +7804,7 @@ rw 25 / ro 55
 | `ip_address` | string | - | - | no | - | - |
 | `is_device_upgrade` | bool | - | - | no | - | - |
 | `is_support_silent_ota_switch` | bool | - | - | no | - | - |
-| `led_at_night_on_off` | bool | - | - | yes | switch | - |
+| `led_on_off` | bool | - | - | yes | switch | - |
 | `live_bottom_hor_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
 | `live_bottom_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
 | `live_streaming_resolution` | enum | 0, 8, 9, 10 | - | yes | select | 0=Auto, 10=High, 8=Low, 9=Medium |
@@ -7831,19 +7817,16 @@ rw 25 / ro 55
 | `mac_address` | string | - | - | no | - | - |
 | `motion_detection_status` | bool | - | - | yes | switch | - |
 | `nightvision_type` | bool | - | - | yes | switch | - |
-| `notification_ai_doorbell_pressed_switch` | bool | - | - | yes | switch | - |
-| `notification_ai_motion_switch` | bool | - | - | yes | switch | - |
 | `notification_jump_to` | enum | 0, 1 | - | no | - | 0=History event, 1=Live view |
 | `notification_motion_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8 | - | no | - | 0=Default, 1=Silent, 2=Bell, 3=Change, 4=Ding, 5=Notify, 6=Security, 7=Success, 8=Type |
-| `notification_motion_onoff` | bool | - | - | yes | switch | - |
+| `notification_motion_onoff` | bool | - | - | no | - | - |
 | `notification_ring_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 | - | no | - | 0=Default, 1=Silent, 2=Beacon, 3=Chord, 4=Christmas, 5=Circuit, 6=Clock, 7=Ding, 8=Hillside, 9=Presto |
-| `notification_ring_onoff` | bool | - | - | yes | switch | - |
+| `notification_ring_onoff` | bool | - | - | no | - | - |
 | `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
 | `player_hide_live_streaming_resolution` | bool | - | - | no | - | - |
 | `record_resolution` | enum | 12, 13, 14 | - | no | - | 12=2K HD(2560*1920), 13=Full HD(1600*1200), 14=Storage saver(1600*1200) |
 | `reset_device_mode` | bool | - | - | no | - | - |
 | `set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
-| `setting_model_config` | string | - | - | no | - | - |
 | `speaker_volume` | range | 0..169 step 1 | - | yes | slider | - |
 | `support_audio_record_type` | other | - | - | no | - | - |
 | `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
@@ -7854,17 +7837,17 @@ rw 25 / ro 55
 | `video_intercom_duplex` | other | - | - | no | - | - |
 | `video_quality_distortion_correction_switch` | bool | - | - | yes | switch | - |
 | `video_quality_hdr_switch` | bool | - | - | yes | switch | - |
-| `video_quality_ring_record_switch` | bool | - | - | yes | switch | - |
+| `video_quality_ring_record_switch` | bool | - | - | no | - | - |
 | `video_quality_when_recoding_clips` | enum | 0, 1 | - | yes | select | 0=Recording quality, 1=Streaming quality |
 | `watermark_set` | bool | - | - | yes | switch | - |
 
 ### Settings of T8201X
 
-rw 24 / ro 54
+rw 18 / ro 53
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
-| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=540, zoneWidth=720 |
+| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `arming_cust_mode_config` | string | - | - | no | - | - |
 | `arming_modedetail_devices_rules` | string | - | - | no | - | - |
 | `arming_schedule_config` | string | - | - | no | - | - |
@@ -7878,21 +7861,17 @@ rw 24 / ro 54
 | `arming_support_show_user_name` | bool | - | - | no | - | - |
 | `audio_recording_on_off` | bool | - | - | yes | switch | - |
 | `audio_settings_chimes_alert_switch` | bool | - | - | yes | switch | - |
-| `battery_value` | string | - | - | no | - | - |
 | `camera_on_off` | bool | - | - | yes | switch | - |
-| `change_wifi_is_check_same_lan` | bool | - | - | no | - | - |
-| `change_wifi_is_press_sync` | bool | - | - | no | - | - |
-| `change_wifi_is_support` | bool | - | - | no | - | - |
 | `charging_status` | string | - | - | no | - | - |
 | `detection_sensitivity` | range | 1..5 step 1 | - | yes | slider | - |
 | `detection_type_set` | enum | 5, 6 | - | yes | select | 5=Human Only, 6=All Motions |
 | `device_ability_data` | other | - | - | no | - | - |
 | `device_audio_ringtone_volume` | range | 0..100 step 1 | - | yes | slider | - |
 | `device_chime_to_add_chime_setting_flag` | bool | - | - | no | - | - |
-| `device_indoor_chime_switch` | bool | - | - | yes | switch | - |
 | `device_is_online` | bool | - | - | no | - | - |
 | `device_model` | string | - | - | no | - | - |
 | `device_name` | string | - | - | no | - | - |
+| `device_power_supply_mode` | other | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
 | `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
@@ -7907,7 +7886,7 @@ rw 24 / ro 54
 | `ip_address` | string | - | - | no | - | - |
 | `is_device_upgrade` | bool | - | - | no | - | - |
 | `is_support_silent_ota_switch` | bool | - | - | no | - | - |
-| `led_at_night_on_off` | bool | - | - | yes | switch | - |
+| `led_on_off` | bool | - | - | yes | switch | - |
 | `live_bottom_hor_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
 | `live_bottom_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
 | `live_streaming_resolution` | enum | 0, 8, 9, 10 | - | yes | select | 0=Auto, 10=High, 8=Low, 9=Medium |
@@ -7920,19 +7899,16 @@ rw 24 / ro 54
 | `mac_address` | string | - | - | no | - | - |
 | `motion_detection_status` | bool | - | - | yes | switch | - |
 | `nightvision_type` | bool | - | - | yes | switch | - |
-| `notification_ai_doorbell_pressed_switch` | bool | - | - | yes | switch | - |
-| `notification_ai_motion_switch` | bool | - | - | yes | switch | - |
 | `notification_jump_to` | enum | 0, 1 | - | no | - | 0=History event, 1=Live view |
 | `notification_motion_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8 | - | no | - | 0=Default, 1=Silent, 2=Bell, 3=Change, 4=Ding, 5=Notify, 6=Security, 7=Success, 8=Type |
-| `notification_motion_onoff` | bool | - | - | yes | switch | - |
+| `notification_motion_onoff` | bool | - | - | no | - | - |
 | `notification_ring_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 | - | no | - | 0=Default, 1=Silent, 2=Beacon, 3=Chord, 4=Christmas, 5=Circuit, 6=Clock, 7=Ding, 8=Hillside, 9=Presto |
-| `notification_ring_onoff` | bool | - | - | yes | switch | - |
+| `notification_ring_onoff` | bool | - | - | no | - | - |
 | `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
 | `player_hide_live_streaming_resolution` | bool | - | - | no | - | - |
 | `power_source_mode` | enum | 0, 1, 2, 3, 4, 5, 8, 12 | - | no | - | 0=Not charging, 1=USB charging, 12=External and built-in solar charging, 2=Not charging, 3=AC charging (doorbell), 4=Built-in solar charging, 5=USB and built-in solar charging, 8=External solar panel |
-| `record_resolution` | enum | 13 | - | yes | select | 13=Full HD(1600*1200) |
+| `record_resolution` | enum | 12, 13 | - | no | - | 12=2K HD(2048*1536), 13=Full HD(1600*1200) |
 | `reset_device_mode` | bool | - | - | no | - | - |
-| `setting_model_config` | string | - | - | no | - | - |
 | `speaker_volume` | range | 0..100 step 1 | - | yes | slider | - |
 | `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
 | `time_format_set` | enum | 0, 1 | - | yes | select | 0=12-hour, 1=24-hour |
@@ -8037,11 +8013,11 @@ rw 24 / ro 61
 
 ### Settings of T8203 Video Doorbell Dual (Wired)
 
-rw 25 / ro 67
+rw 20 / ro 62
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
-| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
+| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `arming_cust_mode_config` | string | - | - | no | - | - |
 | `arming_modedetail_alarm_rules` | string | - | - | no | - | - |
 | `arming_modedetail_devices_rules` | string | - | - | no | - | - |
@@ -8063,26 +8039,21 @@ rw 25 / ro 67
 | `detection_sensitivity` | range | 1..5 step 1 | - | yes | slider | - |
 | `detection_type_set` | enum | 5, 6 | - | yes | select | 5=Human Only, 6=All Motions |
 | `device_ability_data` | other | - | - | no | - | - |
-| `device_agree_face_recognition_switch` | bool | - | - | no | - | - |
 | `device_audio_ringtone_volume` | range | 0..100 step 1 | - | yes | slider | - |
 | `device_charging_mode` | other | - | - | no | - | - |
 | `device_chime_to_add_chime_setting_flag` | bool | - | - | no | - | - |
-| `device_chime_type` | enum | 0, 1 | - | no | - | 0=Mechanical, 1=Digital |
 | `device_delivered_guard_switch` | bool | - | - | yes | switch | - |
 | `device_delivery_guard_quick_response` | string | - | - | no | - | - |
-| `device_existing_chime_time` | range | 0..10000 step 1 | - | yes | box | - |
-| `device_familiar_faces_detection_switch` | bool | - | - | yes | switch | - |
-| `device_indoor_chime_switch` | bool | - | - | yes | switch | - |
+| `device_familiar_faces_detection_switch` | bool | - | - | no | - | - |
 | `device_is_online` | bool | - | - | no | - | - |
 | `device_model` | string | - | - | no | - | - |
 | `device_name` | string | - | - | no | - | - |
 | `device_packages_guard_active_time` | string | - | - | no | - | - |
 | `device_packages_guard_switch` | bool | - | - | yes | switch | - |
-| `device_packages_live_check_switch` | bool | - | - | yes | switch | - |
+| `device_packages_live_check_swich` | bool | - | - | yes | switch | - |
 | `device_packages_uncollected_alert_swich` | bool | - | - | yes | switch | - |
 | `device_packages_uncollected_check_time` | string | - | - | no | - | - |
 | `device_power_supply_mode` | other | - | - | no | - | - |
-| `device_ring_auto_response` | string | - | - | no | - | - |
 | `device_serial_number` | string | - | - | no | - | - |
 | `device_silent_ota_switch` | bool | - | - | yes | switch | - |
 | `device_snooze_time` | enum | -1, 0, 1, 2, 3, 4 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
@@ -8094,7 +8065,6 @@ rw 25 / ro 67
 | `get_storage_status` | string | - | - | no | - | - |
 | `ip_address` | string | - | - | no | - | - |
 | `is_support_silent_ota_switch` | bool | - | - | no | - | - |
-| `led_on_off` | bool | - | - | yes | switch | - |
 | `live_bottom_hor_toolbar_list` | enum | 0, 1, 15, 4, 2 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
 | `live_bottom_toolbar_list` | enum | 0, 1, 2, 15, 4 | - | no | - | 0=Record, 1=Screenshot, 15=Reply, 2=Speaker, 4=Sound |
 | `live_streaming_resolution` | enum | 0, 8, 9, 10 | - | yes | select | 0=Auto, 10=High, 8=Low, 9=Medium |
@@ -8106,21 +8076,17 @@ rw 25 / ro 67
 | `live_top_toolbar_list` | enum | 1 | - | no | - | 1=Setting |
 | `mac_address` | string | - | - | no | - | - |
 | `motion_detection_status` | bool | - | - | yes | switch | - |
-| `nightvision_type` | bool | - | - | yes | switch | - |
-| `notification_ai_doorbell_pressed_switch` | bool | - | - | no | - | - |
-| `notification_ai_motion_switch` | bool | - | - | no | - | - |
 | `notification_jump_to` | enum | 0, 1 | - | no | - | 0=History event, 1=Live view |
 | `notification_motion_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8 | - | no | - | 0=Default, 1=Silent, 2=Bell, 3=Change, 4=Ding, 5=Notify, 6=Security, 7=Success, 8=Type |
 | `notification_motion_onoff` | bool | - | - | no | - | - |
 | `notification_ring_alert` | enum | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 | - | no | - | 0=Default, 1=Silent, 2=Beacon, 3=Chord, 4=Christmas, 5=Circuit, 6=Clock, 7=Ding, 8=Hillside, 9=Presto |
 | `notification_ring_onoff` | bool | - | - | no | - | - |
 | `notification_type` | enum | 0, 1, 2 | - | no | - | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
-| `porch_activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
-| `porch_set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
+| `porch_activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=720, zoneWidth=1280 |
+| `porch_set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `power_source_mode` | enum | 0, 1, 2, 3, 4, 5, 8, 12 | - | no | - | 0=Not charging, 1=USB charging, 12=External and built-in solar charging, 2=Not charging, 3=AC charging (doorbell), 4=Built-in solar charging, 5=USB and built-in solar charging, 8=External solar panel |
 | `reset_device_mode` | bool | - | - | no | - | - |
-| `set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
-| `setting_model_config` | string | - | - | no | - | - |
+| `set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `speaker_volume` | range | 0..100 step 1 | - | yes | slider | - |
 | `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
 | `time_format_set` | enum | 0, 1 | - | yes | select | 0=12-hour, 1=24-hour |
@@ -8131,7 +8097,7 @@ rw 25 / ro 67
 | `video_quality_encode_format` | enum | 0, 1 | - | yes | select | 0=High, 1=Low |
 | `video_quality_wdr_switch` | bool | - | - | yes | switch | - |
 | `video_watch_view_mode` | enum | 12, 2, 3, 4, 5 | - | no | - | 12=Split-view mode, 2=Picture-in-picture, top left, 3=Picture-in-picture, top right, 4=Picture-in-picture, bottom left, 5=Picture-in-picture, bottom right |
-| `view_mode` | enum | 0, 1, 2, 3, 4 | - | yes | select | 0=Split-view mode, 1=Picture-in-picture, top left, 2=Picture-in-picture, top right, 3=Picture-in-picture, bottom left, 4=Picture-in-picture, bottom right |
+| `view_mode` | enum | 0, 1 | - | yes | select | 0=Dual, 1=Single |
 | `watermark_set` | bool | - | - | yes | switch | - |
 
 ### Settings of T8210 Video Doorbell 2K
@@ -8317,11 +8283,11 @@ rw 26 / ro 54
 
 ### Settings of T8213 Video Doorbell Dual S330
 
-rw 46 / ro 72
+rw 46 / ro 70
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
-| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=0, sideNum=6, zoneHeight=1200, zoneWidth=1600 |
+| `activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
 | `ai_empower` | other | - | - | no | - | - |
 | `arming_schedule_config` | string | - | - | no | - | - |
 | `audio_recording_on_off` | bool | - | - | yes | switch | - |
@@ -8414,16 +8380,14 @@ rw 46 / ro 72
 | `notification_ring_onoff` | bool | - | - | no | - | - |
 | `notification_type` | enum | 0, 1, 2 | - | no | - | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
 | `player_hide_live_streaming_resolution` | bool | - | - | no | - | - |
-| `player_model_config` | string | - | - | no | - | - |
 | `porch_activityzone_config` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=2, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
 | `porch_set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=1, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
 | `power_manager_mode` | enum | 0, 1, 2, 3 | - | yes | select | 0=Optimal battery life, 1=Optimal surveillance, 2=Balanced surveillance, 3=Custom recording |
 | `power_source_mode` | enum | 0, 1, 2, 3, 4, 5, 8, 12 | - | no | - | 0=Not charging, 1=USB charging, 12=External and built-in solar charging, 2=Not charging, 3=AC charging (doorbell), 4=Built-in solar charging, 5=USB and built-in solar charging, 8=External solar panel |
 | `recording_number` | other | - | - | no | - | - |
 | `reset_device_mode` | bool | - | - | no | - | - |
-| `set_ignore_object` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=1, polyNum=2, positionNum=4, sideNum=6, zoneHeight=720, zoneWidth=1280 |
 | `set_ignore_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=0, panNum=0, polyNum=1, positionNum=4, sideNum=6, zoneHeight=600, zoneWidth=800 |
-| `set_privacy_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=4, sideNum=4, zoneHeight=72, zoneWidth=128 |
+| `set_privacy_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=4, sideNum=4, zoneHeight=600, zoneWidth=800 |
 | `setting_model_config` | string | - | - | no | - | - |
 | `speaker_volume` | range | 0..100 step 1 | - | yes | slider | - |
 | `support_video_codec` | enum | 0, 1 | - | no | - | 0=H264, 1=H265 |
@@ -13804,7 +13768,7 @@ rw 31 / ro 137
 
 ### Settings of T85M1 Smart Lock S4 Max
 
-rw 34 / ro 146
+rw 32 / ro 147
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -13836,8 +13800,6 @@ rw 34 / ro 146
 | `change_wifi_is_support` | bool | - | - | no | - | - |
 | `cloud_storage_support_trail` | bool | - | - | no | - | - |
 | `detected_events` | range | 10..120 step 1 | - | no | - | - |
-| `detection_loitering_detection_length` | enum | 0, 1, 2, 3, 4, 5 | - | no | - | 0=15 s, 1=20 s, 2=25 s, 3=30 s, 4=45 s, 5=60 s |
-| `detection_loitering_detection_range` | enum | 0, 1, 2, 3, 4 | - | no | - | 0=2 ft, 1=4 ft, 2=6 ft, 3=8 ft, 4=10 ft |
 | `detection_radar_sensitivity_standard` | string | - | - | no | - | - |
 | `device_ability_data` | other | - | - | no | - | - |
 | `device_audio_ringtone_volume` | range | 0..100 step 1 | - | yes | slider | - |
@@ -13897,9 +13859,7 @@ rw 34 / ro 146
 | `ip_address` | string | - | - | no | - | - |
 | `is_connect_webrtc` | bool | - | - | no | - | - |
 | `is_device_upgrade` | bool | - | - | no | - | - |
-| `is_support_after_unlocking_set_cus_model` | bool | - | - | no | - | - |
 | `is_support_check_door_status` | bool | - | - | no | - | - |
-| `is_support_cloud_storage` | bool | - | - | no | - | - |
 | `is_support_homekey` | bool | - | - | no | - | - |
 | `is_support_mqtt` | bool | - | - | no | - | - |
 | `is_support_multiple_bridge` | bool | - | - | no | - | - |
@@ -13919,9 +13879,12 @@ rw 34 / ro 146
 | `mac_address` | string | - | - | no | - | - |
 | `microphone_on_off` | bool | - | - | yes | switch | - |
 | `montion_detection_ui_show_type` | string | - | - | no | - | - |
+| `motion_detection_leaving_detection_reactions` | string | - | - | no | - | - |
+| `motion_detection_leaving_detection_switch` | bool | - | - | no | - | - |
 | `motion_detection_status` | bool | - | - | yes | switch | - |
 | `motion_stop_end_early` | bool | - | - | yes | switch | - |
 | `multi_detection_sensitivity` | string | - | - | no | - | - |
+| `nightvision_type` | bool | - | - | yes | switch | - |
 | `nightvision_type_new` | enum | 100, 102 | - | yes | select | 100=Off, 102=Infrared |
 | `notification_ai_doorbell_pressed_switch` | bool | - | - | yes | switch | - |
 | `notification_ai_motion_switch` | bool | - | - | yes | switch | - |
@@ -13943,7 +13906,6 @@ rw 34 / ro 146
 | `sdk_model_config` | string | - | - | no | - | - |
 | `set_privacy_zone` | enum | sideNum, normalized, polyNum, panNum, positionNum, zoneWidth, zoneHeight | - | no | - | normalized=1, panNum=0, polyNum=2, positionNum=4, sideNum=4, zoneHeight=720, zoneWidth=1280 |
 | `setting_model_config` | string | - | - | no | - | - |
-| `smart_lock_after_unlocking_set_cus_model` | other | - | - | yes | - | - |
 | `smart_lock_auto_lock_faq_link` | string | - | - | no | - | - |
 | `smart_lock_auto_lock_type` | other | - | - | no | - | - |
 | `smart_lock_bind_flow_show_face` | bool | - | - | no | - | - |
@@ -13963,14 +13925,15 @@ rw 34 / ro 146
 | `smart_lock_is_support_temporary_pw` | bool | - | - | no | - | - |
 | `smart_lock_is_support_wrong_try_protection` | bool | - | - | no | - | - |
 | `smart_lock_model_config` | string | - | - | no | - | - |
-| `smart_lock_night_vision_open_direction` | other | - | - | yes | - | - |
-| `smart_lock_night_vision_optimization` | bool | - | - | yes | switch | - |
+| `smart_lock_night_vision_open_direction` | other | - | - | no | - | - |
+| `smart_lock_night_vision_optimization` | bool | - | - | no | - | - |
 | `smart_lock_no_recording_while_unlocked` | string | - | - | no | - | - |
 | `smart_lock_notification_locked_switch` | bool | - | - | no | - | - |
 | `smart_lock_notification_switch` | bool | - | - | no | - | - |
 | `smart_lock_notification_unlocked_switch` | bool | - | - | no | - | - |
 | `smart_lock_one_touch_locking_type` | other | - | - | no | - | - |
 | `smart_lock_onoff_status` | string | - | - | no | - | - |
+| `smart_lock_rain_mode_switch` | bool | - | - | no | - | - |
 | `smart_lock_scramble_password_type` | other | - | - | no | - | - |
 | `smart_lock_set_back_screen` | string | - | - | no | - | - |
 | `smart_lock_setting_manage_access` | bool | - | - | no | - | - |
@@ -15424,7 +15387,7 @@ rw 0 / ro 26
 
 ### Settings of T8L60 eufy TrackLight Cam S1
 
-rw 53 / ro 112
+rw 50 / ro 107
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -15433,9 +15396,7 @@ rw 53 / ro 112
 | `ai_empower` | other | - | - | no | - | - |
 | `ai_tracking_status` | bool | - | - | yes | switch | - |
 | `alexa_ods_sub_device_switch` | bool | - | - | yes | switch | - |
-| `alexa_ods_switch` | bool | - | - | yes | switch | - |
 | `alexa_snapshot_sub_device_switch` | bool | - | - | yes | switch | - |
-| `alexa_snapshot_switch` | bool | - | - | yes | switch | - |
 | `anti_theft_detection_switch` | bool | - | - | yes | switch | - |
 | `arming_cust_mode_config` | string | - | - | no | - | - |
 | `arming_modedetail_alarm_rules` | string | - | - | no | - | - |
@@ -15478,7 +15439,6 @@ rw 53 / ro 112
 | `device_is_battery_device` | bool | - | - | no | - | - |
 | `device_is_online` | bool | - | - | no | - | - |
 | `device_linkage_tracking_bypass` | string | - | - | no | - | - |
-| `device_longrange_charging_port_status` | other | - | - | no | - | - |
 | `device_model` | string | - | - | no | - | - |
 | `device_motion_detection` | enum | 1, 2, 3, 4 | - | no | - | 1=Human Detection, 2=Vehicle, 3=Pet, 4=All Other Motions |
 | `device_motion_detection__v1` | enum | 0, 1, 2, 3, 4 | - | no | - | 0=Human Recognition, 1=Human Detection, 2=Vehicle, 3=Pet, 4=All Other Motions |
@@ -15499,9 +15459,7 @@ rw 53 / ro 112
 | `device_snooze_time` | enum | 0, 1, 2, 3, 4, -1 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours |
 | `device_status` | other | - | - | no | - | - |
 | `device_storage_type` | enum | 0 | - | no | - | 0=Local |
-| `device_storage_type__v1` | enum | 0, 1, 2 | - | no | - | 0=Local, 1=Cloud, 2=NAS |
-| `device_storage_type__v2` | enum | 0, 2 | - | no | - | 0=Local, 2=NAS |
-| `device_storage_type__v3` | enum | 0, 1 | - | no | - | 0=Local, 1=Cloud |
+| `device_storage_type__v1` | enum | 0 | - | no | - | 0=Local |
 | `device_support_event_filter_detection_type` | enum | 1, 2, 3 | - | no | - | 1=Human, 2=Vehicle, 3=Pet |
 | `device_wifi_name` | string | - | - | no | - | - |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
@@ -15515,18 +15473,14 @@ rw 53 / ro 112
 | `get_device_old_p2p_did` | bool | - | - | no | - | - |
 | `get_storage_status` | string | - | - | no | - | - |
 | `hb_connect_is_connected` | string | - | - | no | - | - |
-| `hb_connect_nas_switch` | bool | - | - | yes | switch | - |
 | `hb_connect_support_version` | string | - | - | no | - | - |
-| `home_card_show_video_playback` | bool | - | - | no | - | - |
 | `homebase_connect_support` | bool | - | - | no | - | - |
 | `homekit_device_connect_homekit_status` | bool | - | - | no | - | - |
 | `homekit_info` | string | - | - | no | - | - |
 | `ip_address` | string | - | - | no | - | - |
 | `is_connect_webrtc` | bool | - | - | no | - | - |
 | `is_device_upgrade` | string | - | - | no | - | - |
-| `is_support_local_storage` | bool | - | - | no | - | - |
 | `is_support_multiple_bridge` | bool | - | - | no | - | - |
-| `is_support_nas_storage` | bool | - | - | no | - | - |
 | `is_support_silent_ota_switch` | bool | - | - | no | - | - |
 | `is_support_webrtc` | bool | - | - | no | - | - |
 | `led_on_off` | bool | - | - | yes | switch | - |
@@ -15545,6 +15499,7 @@ rw 53 / ro 112
 | `motion_detection_status` | bool | - | - | yes | switch | - |
 | `motion_stop_end_early` | bool | - | - | yes | switch | - |
 | `multi_detection_sensitivity` | string | - | - | no | - | - |
+| `nas_select_video_type` | enum | 0, 1 | - | no | - | 0=Event, 1=Continue recording |
 | `nas_stream_switch` | bool | - | - | yes | switch | - |
 | `nightvision_tracklight_switch` | bool | - | - | yes | switch | - |
 | `nightvision_type` | enum | 7, 10, 0 | - | yes | select | 0=Disable, 10=Infrared, 7=Spotlights |
@@ -16022,7 +15977,7 @@ rw 32 / ro 59
 
 ### Settings of T8W11C
 
-rw 48 / ro 90
+rw 46 / ro 88
 
 | key | kind | values or range | unit | writable | control | labels |
 |---|---|---|---|---|---|---|
@@ -16080,9 +16035,8 @@ rw 48 / ro 90
 | `device_snooze_time` | enum | 5, 0, 1, 2, 3, 4, -1 | - | yes | select | -1=Off, 0=30 min, 1=1 hour, 2=2 hours, 3=6 hours, 4=12 hours, 5=15 min |
 | `device_status` | string | - | - | no | - | - |
 | `device_storage_medium` | string | - | - | no | - | - |
-| `device_storage_type` | enum | 0 | - | no | - | 0=Local |
-| `device_storage_type__v1` | enum | 0, 1, 2 | - | no | - | 0=Local, 1=Cloud, 2=NAS |
-| `device_storage_type__v2` | enum | 0, 2 | - | no | - | 0=Local, 2=NAS |
+| `device_storage_type` | enum | 0, 1, 2 | - | no | - | 0=Local, 1=Cloud, 2=NAS |
+| `device_storage_type__v1` | enum | 0, 2 | - | no | - | 0=Local, 2=NAS |
 | `device_wifi_name` | string | - | - | no | - | - |
 | `device_wifi_signal_strength` | string | - | - | no | - | - |
 | `device_wifi_signal_strength_level` | other | - | - | no | - | - |
@@ -16092,8 +16046,6 @@ rw 48 / ro 90
 | `firmware_sub_version` | string | - | - | no | - | - |
 | `geofence_config` | string | - | - | no | - | - |
 | `get_storage_status` | string | - | - | no | - | - |
-| `hb_connect_nas_storage_type` | enum | 0, 1 | - | yes | select | 0=Only Events, 1=Continuous Recording and Events |
-| `hb_connect_nas_switch` | bool | - | - | yes | switch | - |
 | `hb_connect_storage_type` | enum | 0, 1 | - | yes | select | 0=Only Events, 1=Continuous Recording and Events |
 | `home_card_show_video_playback` | bool | - | - | no | - | - |
 | `homebase_connect_support` | bool | - | - | no | - | - |
@@ -16136,7 +16088,6 @@ rw 48 / ro 90
 | `notification_interval_time` | enum | 0, 1, 2, 3, 4, 5 | - | yes | select | 0=0 min, 1=1 min, 2=2 min, 3=3 min, 4=4 min, 5=5 min |
 | `notification_type` | enum | 0, 1, 2 | - | yes | select | 0=Most Efficient, 1=Full Effect, 2=Include Thumbnail |
 | `playback_play_speed` | enum | 0, 1, 2, 3 | - | no | - | 0=2x, 1=4x, 2=8x, 3=16x |
-| `preset_positions_calibrate_time` | other | - | - | no | - | - |
 | `privacy_mode_status` | bool | - | - | no | - | - |
 | `privacyzone_config` | string | - | - | no | - | - |
 | `ptz_ai_follow_status` | string | - | - | no | - | - |

@@ -592,34 +592,6 @@
    "role": "diagnostic",
    "section": "storage"
   },
-  "daily_highlight_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 1330
-   },
-   "role": "setting",
-   "section": "recording",
-   "write": {
-    "cmd": 1350,
-    "subCmd": 1330,
-    "params": {
-     "daily_highlight": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1330,
-     "paramValue": "$v:str"
-    }
-   }
-  },
   "detected_events": {
    "access": "ro",
    "default": "0",
@@ -1546,7 +1518,6 @@
   },
   "device_storage_type": {
    "access": "ro",
-   "default": 0,
    "kind": "enum",
    "labels": {
     "0": "Local"
@@ -1567,12 +1538,12 @@
        {
         "qualifier": "RE",
         "type": "parent_sn",
-        "value": "^(T8030|T9000|T8025).*$"
+        "value": "(T8030|T9000|T8025|T8010).*$"
        },
        {
         "qualifier": "RE",
         "type": "user_country",
-        "value": "(?i)^(?!(JP|OM)).*$"
+        "value": "^(?i)(?!JP).*$"
        }
       ]
      ]
@@ -1585,24 +1556,7 @@
        {
         "qualifier": "RE",
         "type": "parent_sn",
-        "value": "^(T8030|T9000|T8025).*$"
-       },
-       {
-        "qualifier": "RE",
-        "type": "user_country",
-        "value": "(?i)^(JP|OM)"
-       }
-      ],
-      [
-       {
-        "qualifier": "RE",
-        "type": "parent_sn",
-        "value": "^(T8N00|T7000).*$"
-       },
-       {
-        "qualifier": ">=",
-        "type": "parent_version",
-        "value": "4.4.2.1"
+        "value": "^(T8N00).*$"
        }
       ]
      ]
@@ -1790,6 +1744,40 @@
    "role": "status",
    "section": "storage",
    "shown": "page"
+  },
+  "hb_connect_nas_storage_type": {
+   "access": "rw",
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Only Events",
+    "1": "Continuous Recording and Events"
+   },
+   "read": {
+    "map": null,
+    "param": 40004
+   },
+   "role": "setting",
+   "section": "storage",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1350,
+    "subCmd": 1310,
+    "params": {
+     "cmd": 40004,
+     "type": "$v"
+    },
+    "update": {
+     "cmd": 40004,
+     "needUpdate": true,
+     "paramValue": "$v"
+    }
+   }
   },
   "hb_connect_nas_switch": {
    "access": "rw",
@@ -2399,6 +2387,54 @@
       }
      }
     }
+   }
+  },
+  "nas_select_video_type": {
+   "access": "rw",
+   "control": "select",
+   "default": 0,
+   "kind": "enum",
+   "labels": {
+    "0": "Event",
+    "1": "Continue recording"
+   },
+   "read": {
+    "map": null,
+    "param": 6050
+   },
+   "role": "setting",
+   "section": "storage",
+   "shown": "page",
+   "values": [
+    0,
+    1
+   ],
+   "write": {
+    "cmd": 1700,
+    "subCmd": 6050,
+    "params": {
+     "value": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 6050,
+     "paramValue": "$v:str"
+    },
+    "multipleRequest": [
+     {
+      "cmd": 1700,
+      "subCmd": 6010,
+      "params": {
+       "enable": "$v",
+       "index": 0,
+       "status": 0,
+       "type": 0,
+       "value": 0,
+       "voiceID": 0,
+       "zonecount": 0
+      }
+     }
+    ]
    }
   },
   "nas_stream_switch": {
@@ -3106,7 +3142,7 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"style\":{\"notification_type\":\"v3\",\"detection_type_set\":\"v2\",\"detection_sensitivity\":\"v1\",\"motion_activated_light_setting\":\"v6\"},\"position\":{\"SettingsNotification\":[\"app_alert#C#1\",\"notification_type#A#1\",\"switching_notification#B#1\"],\"MotionDetection\":[\"detection_type_set#C#1\",\"detection_sensitivity#D#1\"]},\"config\":{\"disable_preset_positions_calibrate\":true,\"detection_sensitivity_include_radar\":{\"1_1\":[1,2,3,4,5,6,7],\"1_2\":[1,2,3,4,5,6,7],\"2_1\":[2,5,7,8,9,10,12]},\"useCloudDeviceImage\":true,\"ota_time\":30,\"storage_faq_key\":\"K_MicroSD_card_512G_FAQ\",\"hidden_fill_light_switch\":true}}",
+   "default": "{\"style\":{\"notification_type\":\"v3\",\"detection_type_set\":\"v2\",\"detection_sensitivity\":\"v1\",\"motion_activated_light_setting\":\"v6\"},\"position\":{\"SettingsNotification\":[\"app_alert#C#1\",\"notification_type#A#1\",\"switching_notification#B#1\"],\"MotionDetection\":[\"detection_type_set#C#1\",\"detection_sensitivity#D#1\"]},\"config\":{\"disable_preset_positions_calibrate\":true,\"detection_sensitivity_include_radar\":{\"1_1\":[1,2,3,4,5,6,7],\"1_2\":[1,2,3,4,5,6,7],\"2_1\":[2,5,7,8,9,10,12]},\"useCloudDeviceImage\":true,\"ota_time\":30,\"hidden_fill_light_switch\":true}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -3577,8 +3613,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "5ac22862-6ac7-48b3-be1c-9aa2789d387f_T8180Handle.mix.js",
-  "handler_date": "2026-12-04",
-  "td_version": 112
+  "handler": "a4fad089-aacd-47f3-8c2b-d3171d82cc71_T8180Handle.mix.js",
+  "handler_date": "2026-10-10",
+  "td_version": 98
  }
 }

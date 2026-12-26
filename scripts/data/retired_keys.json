@@ -38,9 +38,6 @@
  "T8170": [
   "nas_select_video_type"
  ],
- "T8170E": [
-  "device_storage_type__v3"
- ],
  "T8171": [
   "is_support_multiple_bridge__v4",
   "nas_select_video_type"
@@ -56,33 +53,68 @@
  ],
  "T8174": [
   "device_pre_recording_switch",
-  "nas_select_video_type"
+  "hb_connect_nas_switch"
  ],
  "T817L": [
   "device_set_time_lapse_photography"
  ],
  "T8180": [
-  "hb_connect_nas_storage_type",
-  "nas_select_video_type"
+  "daily_highlight_switch"
  ],
  "T81A0": [
   "spotlight_status"
  ],
  "T8200": [
-  "led_on_off"
+  "battery_value",
+  "change_wifi_is_check_same_lan",
+  "change_wifi_is_press_sync",
+  "change_wifi_is_support",
+  "device_indoor_chime_switch",
+  "led_at_night_on_off",
+  "notification_ai_doorbell_pressed_switch",
+  "notification_ai_motion_switch",
+  "setting_model_config"
  ],
  "T8200X": [
-  "device_power_supply_mode"
+  "battery_value",
+  "change_wifi_is_support",
+  "device_indoor_chime_switch",
+  "setting_model_config"
  ],
  "T8201": [
-  "led_on_off"
+  "battery_value",
+  "change_wifi_is_check_same_lan",
+  "change_wifi_is_press_sync",
+  "change_wifi_is_support",
+  "device_indoor_chime_switch",
+  "led_at_night_on_off",
+  "notification_ai_doorbell_pressed_switch",
+  "notification_ai_motion_switch",
+  "setting_model_config"
  ],
  "T8201X": [
-  "device_power_supply_mode",
-  "led_on_off"
+  "battery_value",
+  "change_wifi_is_check_same_lan",
+  "change_wifi_is_press_sync",
+  "change_wifi_is_support",
+  "device_indoor_chime_switch",
+  "led_at_night_on_off",
+  "notification_ai_doorbell_pressed_switch",
+  "notification_ai_motion_switch",
+  "setting_model_config"
  ],
  "T8203": [
-  "device_packages_live_check_swich"
+  "device_agree_face_recognition_switch",
+  "device_chime_type",
+  "device_existing_chime_time",
+  "device_indoor_chime_switch",
+  "device_packages_live_check_switch",
+  "device_ring_auto_response",
+  "led_on_off",
+  "nightvision_type",
+  "notification_ai_doorbell_pressed_switch",
+  "notification_ai_motion_switch",
+  "setting_model_config"
  ],
  "T8210": [
   "microphone_on_off",
@@ -95,6 +127,8 @@
  "T8213": [
   "detection_radar_false_triggers",
   "device_packages_live_check_swich",
+  "player_model_config",
+  "set_ignore_object",
   "video_settings_led_activate_time",
   "view_mode"
  ],
@@ -153,14 +187,15 @@
   "device_packages_live_check_swich"
  ],
  "T85M1": [
+  "detection_loitering_detection_length",
+  "detection_loitering_detection_range",
   "detection_loitering_detection_switch",
   "detection_radar_mode",
   "detection_type_set",
   "device_packages_live_check_swich",
-  "motion_detection_leaving_detection_reactions",
-  "motion_detection_leaving_detection_switch",
-  "nightvision_type",
-  "smart_lock_rain_mode_switch"
+  "is_support_after_unlocking_set_cus_model",
+  "is_support_cloud_storage",
+  "smart_lock_after_unlocking_set_cus_model"
  ],
  "T86C1": [
   "device_set_time_lapse_photography",
@@ -170,12 +205,24 @@
   "battery_value"
  ],
  "T8L60": [
+  "alexa_ods_switch",
+  "alexa_snapshot_switch",
+  "device_longrange_charging_port_status",
   "device_set_time_lapse_photography",
-  "nas_select_video_type"
+  "device_storage_type__v2",
+  "device_storage_type__v3",
+  "hb_connect_nas_switch",
+  "home_card_show_video_playback",
+  "is_support_local_storage",
+  "is_support_nas_storage"
  ],
  "T8W11C": [
   "device_silent_ota_switch",
+  "device_storage_type__v2",
   "gesture_control_quick_focus_tap_switch",
-  "gesture_control_swipe_control_switch"
+  "gesture_control_swipe_control_switch",
+  "hb_connect_nas_storage_type",
+  "hb_connect_nas_switch",
+  "preset_positions_calibrate_time"
  ]
 }

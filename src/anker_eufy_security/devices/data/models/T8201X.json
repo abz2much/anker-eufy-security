@@ -1,9 +1,4 @@
 {
- "battery": [
-  {
-   "param": 1101
-  }
- ],
  "product_code": "T8201X",
  "schema_version": 3,
  "sd_status_groups": {
@@ -31,7 +26,6 @@
    "3": 8,
    "30": 0,
    "31": 2,
-   "33": 22,
    "4": 2,
    "5": 7,
    "6": 7,
@@ -47,15 +41,15 @@
    "access": "ro",
    "kind": "enum",
    "labels": {
-    "normalized": "0",
+    "normalized": "1",
     "panNum": "0",
     "polyNum": "2",
     "positionNum": "0",
     "sideNum": "6",
-    "zoneHeight": "540",
-    "zoneWidth": "720"
+    "zoneHeight": "720",
+    "zoneWidth": "1280"
    },
-   "note": "handler rejects the probed values",
+   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "detection",
@@ -271,7 +265,7 @@
      "0": false,
      "1": true
     },
-    "param": 1006
+    "param": 2015
    },
    "role": "setting",
    "section": "doorbell",
@@ -280,23 +274,14 @@
     "cmd": 1700,
     "subCmd": 1006,
     "params": {
-     "status": "$v:int"
+     "value": "$v:int"
     },
     "update": {
      "needUpdate": true,
-     "cmd": 1006,
+     "cmd": 2015,
      "paramValue": "$v:str"
     }
    }
-  },
-  "battery_value": {
-   "access": "ro",
-   "default": "100",
-   "kind": "string",
-   "read": null,
-   "role": "diagnostic",
-   "section": "power",
-   "shown": "card"
   },
   "camera_on_off": {
    "access": "rw",
@@ -385,34 +370,6 @@
      }
     ]
    }
-  },
-  "change_wifi_is_check_same_lan": {
-   "access": "ro",
-   "default": false,
-   "kind": "bool",
-   "read": null,
-   "role": "status",
-   "section": "network",
-   "shown": "page"
-  },
-  "change_wifi_is_press_sync": {
-   "access": "ro",
-   "default": true,
-   "kind": "bool",
-   "page": "WiFiConnection",
-   "read": null,
-   "role": "status",
-   "section": "network",
-   "shown": "page"
-  },
-  "change_wifi_is_support": {
-   "access": "ro",
-   "default": true,
-   "kind": "bool",
-   "read": null,
-   "role": "status",
-   "section": "network",
-   "shown": "page"
   },
   "charging_status": {
    "access": "ro",
@@ -561,7 +518,7 @@
    "min": 0,
    "read": {
     "map": null,
-    "param": 6096
+    "param": 2022
    },
    "role": "setting",
    "section": "doorbell",
@@ -569,13 +526,13 @@
    "step": 1,
    "write": {
     "cmd": 1700,
-    "subCmd": 6096,
+    "subCmd": 1012,
     "params": {
-     "status": "$v"
+     "volume": "$v"
     },
     "update": {
      "needUpdate": true,
-     "cmd": 6096,
+     "cmd": 2022,
      "paramValue": "$v:str"
     }
    }
@@ -586,34 +543,6 @@
    "read": null,
    "role": "diagnostic",
    "section": "doorbell"
-  },
-  "device_indoor_chime_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 1703
-   },
-   "role": "setting",
-   "section": "doorbell",
-   "shown": "page",
-   "write": {
-    "cmd": 1703,
-    "params": {
-     "value": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1703,
-     "paramValue": "$v:str"
-    }
-   }
   },
   "device_is_online": {
    "access": "ro",
@@ -635,61 +564,36 @@
   },
   "device_name": {
    "access": "rw",
-   "contexts": [
-    {
-     "entry": {
-      "write": {
-       "http": {
-        "path": "v3/app/update_devs_info",
-        "method": "post",
-        "domain": "eufy_security",
-        "body": {
-         "device_sn": "$device_sn",
-         "station_sn": "$device_sn",
-         "device_name": "$v"
-        },
-        "update": {
-         "needUpdate": true,
-         "deviceField": "device_name",
-         "cmd": 1217,
-         "paramValue": "$v"
-        }
-       }
-      }
-     },
-     "names": [
-      "standalone"
-     ]
-    }
-   ],
    "control": "text",
    "kind": "string",
-   "read": {
-    "map": null,
-    "no_default": true,
-    "param": 1217
-   },
+   "note": "round trip does not return the written value",
+   "read": null,
    "role": "setting",
    "section": "system",
    "shown": "card",
    "write": {
-    "http": {
-     "path": "v3/app/update_devs_info",
-     "method": "post",
-     "domain": "eufy_security",
-     "body": {
-      "device_sn": "$device_sn",
-      "station_sn": "$station_sn",
-      "device_name": "$v"
-     },
-     "update": {
-      "needUpdate": true,
-      "deviceField": "device_name",
-      "cmd": 1217,
-      "paramValue": "$v"
-     }
-    }
+    "cmd": 1217,
+    "params": {
+     "deviceName": "$v"
+    },
+    "update": {
+     "needUpdate": true,
+     "cmd": 1217,
+     "paramValue": "$v"
+    },
+    "payloadFrom": "mapOf",
+    "sendRequestUrl": "app/devicemanage/update_device_info"
    }
+  },
+  "device_power_supply_mode": {
+   "access": "ro",
+   "default": "1",
+   "kind": "other",
+   "note": "handler transforms the value",
+   "read": null,
+   "role": "setting",
+   "section": "power",
+   "shown": "card"
   },
   "device_serial_number": {
    "access": "ro",
@@ -926,7 +830,7 @@
    "role": "diagnostic",
    "section": "system"
   },
-  "led_at_night_on_off": {
+  "led_on_off": {
    "access": "rw",
    "control": "switch",
    "default": false,
@@ -941,6 +845,7 @@
    },
    "role": "setting",
    "section": "picture",
+   "shown": "page",
    "write": {
     "cmd": 1700,
     "subCmd": 1026,
@@ -1015,7 +920,7 @@
      "2": 9,
      "3": 10
     },
-    "param": 1205
+    "param": 2031
    },
    "role": "setting",
    "section": "recording",
@@ -1041,7 +946,7 @@
     },
     "update": {
      "needUpdate": true,
-     "cmd": 1205,
+     "cmd": 2031,
      "paramValue": {
       "$map": {
        "0": "0",
@@ -1185,14 +1090,8 @@
    "control": "switch",
    "default": true,
    "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 1013
-   },
+   "note": "round trip does not return the written value",
+   "read": null,
    "role": "setting",
    "section": "picture",
    "shown": "page",
@@ -1204,76 +1103,8 @@
     },
     "update": {
      "needUpdate": true,
-     "cmd": 1013,
+     "cmd": 2002,
      "paramValue": "$v:str"
-    }
-   }
-  },
-  "notification_ai_doorbell_pressed_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 2036
-   },
-   "role": "setting",
-   "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": "$v:int"
-    }
-   }
-  },
-  "notification_ai_motion_switch": {
-   "access": "rw",
-   "control": "switch",
-   "default": false,
-   "kind": "bool",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "2": true
-    },
-    "param": 2036
-   },
-   "role": "setting",
-   "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
     }
    }
   },
@@ -1399,44 +1230,15 @@
    ]
   },
   "notification_motion_onoff": {
-   "access": "rw",
-   "control": "switch",
+   "access": "ro",
    "default": true,
    "kind": "bool",
+   "note": "handler rejects the probed values",
    "page": "SettingsHome",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "2": true
-    },
-    "param": 2036
-   },
+   "read": null,
    "role": "setting",
    "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": {
-      "$map": {
-       "false": 0,
-       "true": 2
-      }
-     }
-    }
-   }
+   "shown": "page"
   },
   "notification_ring_alert": {
    "access": "ro",
@@ -1471,34 +1273,15 @@
    ]
   },
   "notification_ring_onoff": {
-   "access": "rw",
-   "control": "switch",
+   "access": "ro",
    "default": true,
    "kind": "bool",
+   "note": "handler rejects the probed values",
    "page": "SettingsHome",
-   "read": {
-    "map": {
-     "": false,
-     "0": false,
-     "1": true
-    },
-    "param": 2036
-   },
+   "read": null,
    "role": "setting",
    "section": "notifications",
-   "shown": "page",
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1031,
-    "params": {
-     "type": "$v:int"
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 2036,
-     "paramValue": "$v:int"
-    }
-   }
+   "shown": "page"
   },
   "notification_type": {
    "access": "rw",
@@ -1510,15 +1293,8 @@
     "1": "Full Effect",
     "2": "Include Thumbnail"
    },
-   "read": {
-    "map": {
-     "": 2,
-     "1": 0,
-     "2": 2,
-     "3": 1
-    },
-    "param": 6020
-   },
+   "note": "round trip does not return the written value",
+   "read": null,
    "role": "setting",
    "section": "notifications",
    "shown": "page",
@@ -1531,7 +1307,7 @@
     "cmd": 1700,
     "subCmd": 6020,
     "params": {
-     "value": {
+     "style": {
       "$map": {
        "0": 1,
        "1": 3,
@@ -1594,79 +1370,22 @@
    ]
   },
   "record_resolution": {
-   "access": "rw",
-   "contexts": [
-    {
-     "entry": {
-      "read": {
-       "map": {
-        "2": 13
-       },
-       "param": 2731
-      },
-      "write": {
-       "cmd": 1350,
-       "subCmd": 2731,
-       "params": {
-        "quality": 2,
-        "mode": 0,
-        "primary_view": 0,
-        "channel": "$channel"
-       },
-       "update": {
-        "needUpdate": true,
-        "cmd": 2731,
-        "paramValue": "2"
-       }
-      }
-     },
-     "names": [
-      "HB1",
-      "HB2",
-      "HB3",
-      "HB4",
-      "M8020",
-      "M8021",
-      "M8022",
-      "M8023",
-      "M8024",
-      "M8025",
-      "NVR",
-      "T7000",
-      "T9000"
-     ]
-    }
-   ],
-   "control": "select",
-   "default": 13,
+   "access": "ro",
+   "default": 12,
    "kind": "enum",
    "labels": {
+    "12": "2K HD(2048*1536)",
     "13": "Full HD(1600*1200)"
    },
-   "read": {
-    "map": {
-     "2": 13
-    },
-    "param": 1023
-   },
+   "note": "handler ignores the value",
+   "read": null,
    "role": "setting",
    "section": "recording",
    "shown": "page",
    "values": [
+    12,
     13
-   ],
-   "write": {
-    "cmd": 1700,
-    "subCmd": 1023,
-    "params": {
-     "quality": 2
-    },
-    "update": {
-     "needUpdate": true,
-     "cmd": 1023,
-     "paramValue": "2"
-    }
-   }
+   ]
   },
   "reset_device_mode": {
    "access": "ro",
@@ -1674,15 +1393,6 @@
    "read": null,
    "role": "diagnostic",
    "section": "system"
-  },
-  "setting_model_config": {
-   "access": "ro",
-   "default": "{\"config\":{\"hidden_homebase_as_chime\":true,\"hidden_alexa_as_chime\":true,\"hidden_local_storage_faq\":true}}",
-   "kind": "string",
-   "read": null,
-   "role": "diagnostic",
-   "section": "system",
-   "structured": true
   },
   "speaker_volume": {
    "access": "rw",
@@ -1838,7 +1548,7 @@
     "cmd": 1700,
     "subCmd": 1019,
     "params": {
-     "status": "$v:int"
+     "status": null
     },
     "update": {
      "needUpdate": true,
@@ -1878,8 +1588,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "7e0e7d91-d59f-4655-a455-11a807358f63_T8201XHandle.mix.js",
-  "handler_date": "2026-12-04",
-  "td_version": 93
+  "handler": "T8201XHandle.mix.js",
+  "handler_date": "2026-04-21",
+  "td_version": 77
  }
 }

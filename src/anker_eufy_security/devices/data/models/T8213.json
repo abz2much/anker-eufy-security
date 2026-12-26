@@ -47,13 +47,13 @@
    "access": "ro",
    "kind": "enum",
    "labels": {
-    "normalized": "1",
+    "normalized": "0",
     "panNum": "0",
     "polyNum": "2",
-    "positionNum": "0",
+    "positionNum": "4",
     "sideNum": "6",
-    "zoneHeight": "1200",
-    "zoneWidth": "1600"
+    "zoneHeight": "600",
+    "zoneWidth": "800"
    },
    "note": "handler rejects the probed values",
    "read": null,
@@ -1411,93 +1411,20 @@
    }
   },
   "device_chime_type": {
-   "access": "rw",
-   "contexts": [
-    {
-     "entry": {
-      "write": {
-       "http": {
-        "path": "v3/app/upload_devs_params",
-        "method": "post",
-        "domain": "eufy_security",
-        "body": {
-         "device_sn": "$device_sn",
-         "station_sn": "$device_sn",
-         "params": [
-          {
-           "param_type": 100000,
-           "param_value": {
-            "$map": {
-             "0": "1",
-             "1": "2"
-            }
-           }
-          }
-         ]
-        },
-        "update": {
-         "needUpdate": true,
-         "cmd": 100000,
-         "paramValue": {
-          "$map": {
-           "0": "1",
-           "1": "2"
-          }
-         }
-        }
-       }
-      }
-     },
-     "names": [
-      "standalone"
-     ]
-    }
-   ],
-   "control": "select",
+   "access": "ro",
    "kind": "enum",
    "labels": {
     "0": "Mechanical",
     "1": "Digital"
    },
+   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "doorbell",
    "values": [
     0,
     1
-   ],
-   "write": {
-    "http": {
-     "path": "v3/app/upload_devs_params",
-     "method": "post",
-     "domain": "eufy_security",
-     "body": {
-      "device_sn": "$device_sn",
-      "station_sn": "$station_sn",
-      "params": [
-       {
-        "param_type": 100000,
-        "param_value": {
-         "$map": {
-          "0": "1",
-          "1": "2"
-         }
-        }
-       }
-      ]
-     },
-     "update": {
-      "needUpdate": true,
-      "cmd": 100000,
-      "paramValue": {
-       "$map": {
-        "0": "1",
-        "1": "2"
-       }
-      }
-     }
-    }
-   }
+   ]
   },
   "device_delivered_guard_switch": {
    "access": "rw",
@@ -1862,7 +1789,7 @@
   },
   "device_power_supply_mode": {
    "access": "ro",
-   "default": "1",
+   "default": "4",
    "kind": "other",
    "note": "handler transforms the value",
    "read": null,
@@ -2466,54 +2393,13 @@
    "shown": "page"
   },
   "notification_jump_to": {
-   "access": "rw",
-   "contexts": [
-    {
-     "entry": {
-      "write": {
-       "http": {
-        "path": "v3/app/upload_devs_params",
-        "method": "post",
-        "domain": "eufy_security",
-        "body": {
-         "device_sn": "$device_sn",
-         "station_sn": "$device_sn",
-         "params": [
-          {
-           "param_type": 2038,
-           "param_value": {
-            "$map": {
-             "0": "1",
-             "1": "2"
-            }
-           }
-          }
-         ]
-        },
-        "update": {
-         "needUpdate": true,
-         "cmd": 2038,
-         "paramValue": {
-          "$map": {
-           "0": "1",
-           "1": "2"
-          }
-         }
-        }
-       }
-      }
-     },
-     "names": [
-      "standalone"
-     ]
-    }
-   ],
-   "control": "select",
+   "access": "ro",
    "kind": "enum",
    "labels": {
     "0": "History event",
     "1": "Live view"
    },
+   "note": "no handler write path",
    "read": null,
    "role": "setting",
    "section": "notifications",
@@ -2521,39 +2407,7 @@
    "values": [
     0,
     1
-   ],
-   "write": {
-    "http": {
-     "path": "v3/app/upload_devs_params",
-     "method": "post",
-     "domain": "eufy_security",
-     "body": {
-      "device_sn": "$device_sn",
-      "station_sn": "$station_sn",
-      "params": [
-       {
-        "param_type": 2038,
-        "param_value": {
-         "$map": {
-          "0": "1",
-          "1": "2"
-         }
-        }
-       }
-      ]
-     },
-     "update": {
-      "needUpdate": true,
-      "cmd": 2038,
-      "paramValue": {
-       "$map": {
-        "0": "1",
-        "1": "2"
-       }
-      }
-     }
-    }
-   }
+   ]
   },
   "notification_motion_alert": {
    "access": "ro",
@@ -2695,15 +2549,6 @@
    "read": null,
    "role": "diagnostic",
    "section": "recording"
-  },
-  "player_model_config": {
-   "access": "ro",
-   "default": "{\"style\":{\"spotlight_switch\":\"v1\"},\"position\":{\"Live\":[\"media_record#F#1\",\"media_screenshot#F#2\",\"event_device_intercom#F#3\",\"play_quickresponse#F#4\",\"video_playback#G#1\",\"spotlight_switch#G#2\",\"live_streaming_resolution#G#3\"]},\"config\":{\"switchLandscape\":\"watch_view_mode\",\"SingleResolution\":\"4:3\"}}",
-   "kind": "string",
-   "read": null,
-   "role": "diagnostic",
-   "section": "recording",
-   "structured": true
   },
   "porch_activityzone_config": {
    "access": "ro",
@@ -2866,34 +2711,6 @@
    "role": "diagnostic",
    "section": "system"
   },
-  "set_ignore_object": {
-   "access": "ro",
-   "kind": "enum",
-   "labels": {
-    "normalized": "1",
-    "panNum": "1",
-    "polyNum": "2",
-    "positionNum": "4",
-    "sideNum": "6",
-    "zoneHeight": "720",
-    "zoneWidth": "1280"
-   },
-   "note": "no handler write path",
-   "page": "DeliveryGuard",
-   "read": null,
-   "role": "setting",
-   "section": "detection",
-   "shown": "page",
-   "values": [
-    "sideNum",
-    "normalized",
-    "polyNum",
-    "panNum",
-    "positionNum",
-    "zoneWidth",
-    "zoneHeight"
-   ]
-  },
   "set_ignore_zone": {
    "access": "ro",
    "kind": "enum",
@@ -2929,8 +2746,8 @@
     "polyNum": "2",
     "positionNum": "4",
     "sideNum": "4",
-    "zoneHeight": "72",
-    "zoneWidth": "128"
+    "zoneHeight": "600",
+    "zoneWidth": "800"
    },
    "note": "handler rejects the probed values",
    "read": null,
@@ -2949,7 +2766,7 @@
   },
   "setting_model_config": {
    "access": "ro",
-   "default": "{\"style\":{\"detection_sensitivity\":\"v3\"},\"config\":{\"packagePreview\":1,\"hidden_power_mode_tab\":true,\"hidden_local_storage_faq\":true}}",
+   "default": "{\"style\":{\"detection_sensitivity\":\"v3\"},\"config\":{\"hidden_power_mode_tab\":true,\"hidden_local_storage_faq\":true}}",
    "kind": "string",
    "read": null,
    "role": "diagnostic",
@@ -3101,6 +2918,44 @@
   },
   "video_quality_encode_format": {
    "access": "rw",
+   "contexts": [
+    {
+     "entry": {
+      "read": {
+       "map": {
+        "": 0,
+        "1": 1,
+        "6": 0
+       },
+       "param": 1705
+      },
+      "write": {
+       "cmd": 1705,
+       "params": {
+        "quality": {
+         "$map": {
+          "0": 6,
+          "1": 1
+         }
+        }
+       },
+       "update": {
+        "needUpdate": true,
+        "cmd": 1705,
+        "paramValue": {
+         "$map": {
+          "0": "6",
+          "1": "1"
+         }
+        }
+       }
+      }
+     },
+     "names": [
+      "HB3"
+     ]
+    }
+   ],
    "control": "select",
    "default": 0,
    "kind": "enum",
@@ -3110,7 +2965,7 @@
    },
    "read": {
     "map": {
-     "": 1,
+     "": 0,
      "0": 1,
      "5": 0
     },
@@ -3410,8 +3265,8 @@
  },
  "source": {
   "app_version": "6.1.40",
-  "handler": "7ab6772e-1a49-4241-9610-d9069bcb9e22_T8213Handle.mix.js",
-  "handler_date": "2026-12-09",
-  "td_version": 186
+  "handler": "a633bea3-f015-49d2-bf48-e213046e5d82_T8213Handle.mix.js",
+  "handler_date": "2026-11-20",
+  "td_version": 176
  }
 }
