@@ -4,6 +4,14 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.3.1](https://github.com/abz2much/anker-eufy-security/compare/v0.3.0...v0.3.1) (2026-12-26)
+
+
+### Features
+
+* **devices:** eufy's current device alarm, quick response and model name tables ([#97](https://github.com/abz2much/anker-eufy-security/issues/97)) ([9a93e6a](https://github.com/abz2much/anker-eufy-security/commit/9a93e6accf000ea1e41cfdc5be568c8a2c5e7630))
+* **devices:** move the model data to eufy app 6.1.61 ([#95](https://github.com/abz2much/anker-eufy-security/issues/95)) ([2689ac8](https://github.com/abz2much/anker-eufy-security/commit/2689ac84d417d9bd2b390c2799e5a092544253aa))
+
 ## [0.3.0](https://github.com/abz2much/anker-eufy-security/compare/v0.2.16...v0.3.0) (2026-12-26)
 
 
