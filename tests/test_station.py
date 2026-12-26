@@ -17,6 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -7460,6 +7461,30 @@ async def test_a_standalone_detection_passes_the_callers_timeout_to_each_query(
     monkeypatch.setattr(session, "async_fetch_still", fetch_spy)
     await standalone_station.async_event_thumbnail(_standalone_detection(trigger))
     assert passed == {"event count": None, "image fetch": None}
+
+
+async def test_device_zone_is_public_and_prefers_the_reported_zone(
+    standalone_station: Station, fake: FakeStation
+) -> None:
+    """The cloud entry's zone until the device reports its own, which then wins."""
+    entry = dataclasses.replace(
+        standalone_station.device, raw={"time_zone": encode_zone("Europe/Berlin")}
+    )
+    standalone_station.apply_cloud_device(entry)
+    fake.params.setdefault(0, {})[1215] = encode_zone("Asia/Tokyo")
+    await standalone_station.session.async_get_params()
+    assert await standalone_station.async_device_zone() == ZoneInfo("Asia/Tokyo")
+
+
+@pytest.mark.parametrize("raw", [None, "", "CET-1CEST", "CET-1CEST|1.99999"])
+async def test_no_device_zone_where_the_station_names_none(
+    station: Station, raw: str | None
+) -> None:
+    """No zone, a rule alone (many zones share one) and a zone number not in the table."""
+    station.apply_cloud_device(_station_entry({}, time_zone=raw))
+    assert await station.async_device_zone() is None
+    station.apply_cloud_device(_station_entry({}, time_zone=encode_zone("Asia/Tokyo")))
+    assert await station.async_device_zone() == ZoneInfo("Asia/Tokyo")
 
 
 async def test_a_standalone_detection_still_is_read_in_the_device_zone(

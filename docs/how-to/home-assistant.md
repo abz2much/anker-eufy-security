@@ -2641,12 +2641,16 @@ that does not keeps the cut.
 #### The station's recordings
 
 - `await station.async_list_recordings(device_sn=None, *, days=2, since=None,
-  limit=None, before=None, until=None, timeout=None)`: the history rows with a
-  recording, newest first, of one camera or of every camera paired here; one history
+  limit=None, before=None, until=None, zone=None, timeout=None)`: the history rows with
+  a recording, newest first, of one camera or of every camera paired here; one history
   query per day and page, the camera asleep. Pass `since` (the newest `started_at`
-  already stored) for an incremental sync. A standalone camera lists none.
+  already stored) for an incremental sync. `zone` says which day is today and which day
+  a `datetime` in `since` or `until` falls on (None: the host's). A station lists its
+  history by its own days, so a sync passes `await station.async_device_zone()` (None
+  where the station names no zone) on every call. A standalone camera lists none.
 - **A page for a list view:** `await station.async_list_recordings_page(device_sn=None,
-  *, limit, days=2, cursor=None, until=None, page_days=None, timeout=None)` returns a
+  *, limit, days=2, cursor=None, until=None, page_days=None, zone=None, timeout=None)`
+  (the same `zone` on every page) returns a
   `RecordingsPage(rows, next_cursor)`: up to `limit` rows (a tuple, newest first) and the
   cursor of the next page, None when the window holds no more. Only today and the days
   back to the page's last row are asked, at most `page_days` of them (None: the rest of
@@ -2665,7 +2669,7 @@ that does not keeps the cut.
   "invalid format". `async_list_recordings(limit=…, before=<record_id>)` still pages
   as before, but only by ids that carry a day; `before` is deprecated in favour of the
   page call.
-- **Go to a day:** `until=<date>` lists that day's rows and older ones (host-local days,
+- **Go to a day:** `until=<date>` lists that day's rows and older ones (days in `zone`,
   like the window), combinable with `limit`; the next page is the page's `next_cursor`
   as usual, and `cursor` (or `before`) wins when both are given. `days` still counts
   back from today: an `until` before the window lists nothing, a day after today lists
@@ -2912,7 +2916,8 @@ success; on a failure keep nothing.
   `<stamp>_<camera>_<kind>.mp4|.jpg`, served by a `media_source` platform, with the
   detection's still beside its video. Retention prunes by age.
 - **Recordings sync:** on each detection, and on a slow periodic catch-up (missed
-  pushes, a restart), `async_list_recordings(since=<newest stored>)`, then download each
+  pushes, a restart), `async_list_recordings(since=<newest stored>, zone=<the station's
+  zone>)`, then download each
   settled row not yet stored, idempotent by `record_id`. A clip that is not `complete`
   is retried on the next pass.
 - **A `record` entity service** on the camera: `duration` in seconds (a "Recording
