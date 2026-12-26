@@ -13,6 +13,7 @@ import pytest
 from tests.devices import routing_input
 
 from .fakes import (
+    APP_VERSION,
     FACTS_FILE,
     MODULE,
     apk,
@@ -65,7 +66,7 @@ def test_a_run_writes_inputs_the_generators_accept(
     assert extract_app.main(["--apks", str(good_app(tmp_path)), "--out", str(out)]) == 0
     assert {p.name for p in out.iterdir()} == OUTPUTS
     assert routing.drift(routing.load(out / "app_routing.json")) == []
-    assert "6.1.40 (build 33274)" in capsys.readouterr().out
+    assert f"{APP_VERSION} (build 33274)" in capsys.readouterr().out
 
 
 def test_a_moved_command_stops_and_keeps_the_last_good_files(
@@ -94,7 +95,7 @@ def test_every_cause_is_listed_at_once(tmp_path: Path, capsys: pytest.CaptureFix
 
 def test_two_runs_give_the_same_bytes(tmp_path: Path) -> None:
     app = good_app(tmp_path)
-    assert write.build(app, FACTS_FILE, "6.1.40") == write.build(app, FACTS_FILE, "6.1.40")
+    assert write.build(app, FACTS_FILE, APP_VERSION) == write.build(app, FACTS_FILE, APP_VERSION)
 
 
 def test_an_output_folder_it_cannot_write_is_an_error(
@@ -205,7 +206,7 @@ def test_a_product_the_model_list_lacks_is_named(
     )
     assert "1 product not in the model list: T9999" in capsys.readouterr().out
     doc = json.loads((out / "app_products.json").read_text(encoding="utf-8"))
-    assert doc["source"] == {"app_version": "6.1.40", "build": 33274}
+    assert doc["source"] == {"app_version": APP_VERSION, "build": 33274}
     assert "T9999" not in doc["products"]
 
 
@@ -293,7 +294,7 @@ def test_a_bundle_error_and_a_fact_error_are_listed_together(
 
 def test_a_screen_form_keeps_the_order_of_its_members(tmp_path: Path) -> None:
     facts = json.loads(FACTS_FILE.read_text(encoding="utf-8"))["screen_forms"]
-    outputs = write.build(good_app(tmp_path), FACTS_FILE, "6.1.40")
+    outputs = write.build(good_app(tmp_path), FACTS_FILE, APP_VERSION)
     forms = json.loads(outputs["app_routing.json"])["screens"]["forms"]
     for cmd, fact in facts.items():
         assert json.dumps(forms[cmd]) == json.dumps(fact["value"])

@@ -6,7 +6,7 @@ keeps its zoom out of dual view, or None, and the zoom levels the app offers."""
 
 from typing import Final
 
-APP_VERSION: Final = "6.1.40"
+APP_VERSION: Final = "6.1.61"
 
 PTZ: Final[dict[str, dict[str, dict[str, str | None]]]] = {
     "T6310": {

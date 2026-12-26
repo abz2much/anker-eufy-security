@@ -16,7 +16,7 @@ from anker_eufy_security.devices import _station_config_data as station_data
 from anker_eufy_security.p2p import messages
 from tests.devices import routing_input
 
-from .fakes import FACTS_FILE, edited
+from .fakes import APP_VERSION, FACTS_FILE, edited
 
 carried: Any = importlib.import_module("app_extract.carried")
 routing: Any = importlib.import_module("gen_models_routing")
@@ -28,7 +28,7 @@ NATIVE = {"T8420", "T8420X", "T8422", "T8423", "T8424", "T90E0"}
 CALLER = messages.JSON_TEXT_CALLER_CHANNEL_CMDS
 LISTS = json.dumps({key: [] for key in json.loads(FACTS_FILE.read_text(encoding="utf-8"))})
 """A facts file whose sections are lists."""
-FACTS = carried.load(FACTS_FILE, "6.1.40")
+FACTS = carried.load(FACTS_FILE, APP_VERSION)
 TITLE = next(iter(json.loads(FACTS_FILE.read_text(encoding="utf-8"))["titles"]))
 """A setting title: a fact the extractor checks against the app."""
 
@@ -87,23 +87,23 @@ def test_a_command_without_a_general_fact_is_unproven() -> None:
     [
         (lambda e: e.pop("source"), "1215"),
         (lambda e: e.update(source="docs/no-such-file.md"), "no-such-file"),
-        (lambda e: e.update(app_version="6.1.40"), "1215"),
+        (lambda e: e.update(app_version=APP_VERSION), "1215"),
     ],
 )
 def test_a_fact_that_is_not_confirmed_is_refused(tmp_path: Path, edit: Any, cause: str) -> None:
     with pytest.raises(ExtractError, match=cause):
-        carried.load(edited(tmp_path, ("request_cases", "1215", edit)), "6.1.40")
+        carried.load(edited(tmp_path, ("request_cases", "1215", edit)), APP_VERSION)
 
 
 def test_a_checked_fact_of_another_app_version_is_refused(tmp_path: Path) -> None:
     facts = edited(tmp_path, ("titles", TITLE, lambda e: e.update(app_version="6.0.0")))
     with pytest.raises(ExtractError, match=f"titles {TITLE}: confirmed for app 6.0.0"):
-        carried.load(facts, "6.1.40")
+        carried.load(facts, APP_VERSION)
 
 
 def test_a_fact_the_app_does_not_show_holds_for_a_new_app_version() -> None:
     with pytest.raises(ExtractError) as err:
-        carried.load(FACTS_FILE, "6.1.61")
+        carried.load(FACTS_FILE, "99.0.0")
     assert {cause.split()[1] for cause in err.value.causes} == {"titles", "pages"}
 
 
@@ -112,7 +112,7 @@ def test_a_fact_the_app_does_not_show_holds_for_a_new_app_version() -> None:
 )
 def test_a_fact_the_extractor_checks_is_not_carried(tmp_path: Path, section: str, key: str) -> None:
     with pytest.raises(ExtractError, match=f"{section} {key}: the extractor checks it"):
-        carried.load(edited(tmp_path, (section, key, _carry)), "6.1.40")
+        carried.load(edited(tmp_path, (section, key, _carry)), APP_VERSION)
 
 
 def test_every_unconfirmed_fact_is_listed(tmp_path: Path) -> None:
@@ -122,7 +122,7 @@ def test_every_unconfirmed_fact_is_listed(tmp_path: Path) -> None:
         ("titles", TITLE, lambda e: e.update(app_version="6.0.0")),
     )
     with pytest.raises(ExtractError) as err:
-        carried.load(facts, "6.1.40")
+        carried.load(facts, APP_VERSION)
     assert "1215" in str(err.value)
     assert TITLE in str(err.value)
 
@@ -132,7 +132,7 @@ def test_a_facts_file_of_another_shape_is_refused(tmp_path: Path, text: str) -> 
     path = tmp_path / "facts.json"
     path.write_text(text, encoding="utf-8")
     with pytest.raises(ExtractError, match=r"facts\.json"):
-        carried.load(path, "6.1.40")
+        carried.load(path, APP_VERSION)
 
 
 @pytest.mark.parametrize("cmd", [1350, 1700])
@@ -182,7 +182,7 @@ def test_a_fact_with_a_value_of_another_shape_is_refused(
 ) -> None:
     facts = edited(tmp_path, (section, key, lambda e: e.update(value=value)))
     with pytest.raises(ExtractError, match=key):
-        carried.load(facts, "6.1.40")
+        carried.load(facts, APP_VERSION)
 
 
 def test_a_missing_remote_config_entry_is_refused(tmp_path: Path) -> None:
@@ -191,7 +191,7 @@ def test_a_missing_remote_config_entry_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "facts.json"
     path.write_text(json.dumps(facts), encoding="utf-8")
     with pytest.raises(ExtractError, match="hb3_support_cross_tracking"):
-        carried.load(path, "6.1.40")
+        carried.load(path, APP_VERSION)
 
 
 def test_a_command_carried_as_not_sent_has_no_route_outside_a_native_screen() -> None:
@@ -209,4 +209,4 @@ def test_a_product_fact_for_a_longer_code_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "facts.json"
     path.write_text(json.dumps(facts), encoding="utf-8")
     with pytest.raises(ExtractError, match="T8110E"):
-        carried.load(path, "6.1.40")
+        carried.load(path, APP_VERSION)

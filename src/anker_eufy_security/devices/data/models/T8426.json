@@ -3080,11 +3080,9 @@
   "voice_expulsion_rule_list": {
    "access": "ro",
    "kind": "string",
-   "page": "VoiceExpulsion",
    "read": null,
-   "role": "status",
-   "section": "detection",
-   "shown": "page"
+   "role": "diagnostic",
+   "section": "detection"
   },
   "voice_expulsion_switch": {
    "access": "rw",
@@ -3170,7 +3168,7 @@
   }
  },
  "source": {
-  "app_version": "6.1.40",
+  "app_version": "6.1.61",
   "handler": "69d0c7f4-6a5c-4cbe-b8d5-ea479820ec24_T8426Handle.mix.js",
   "handler_date": "2026-12-04",
   "td_version": 117

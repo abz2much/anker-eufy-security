@@ -49,6 +49,7 @@ PAGE_SECTIONS: dict[str, str | None] = {
     "IPCOrientation": "picture",
     "IPCRecordingQualityScreen": "recording",
     "LightSettingMain": "picture",
+    "LoiteringDetection": "detection",
     "MotionActivatedLight": "picture",
     "MotionActivatedLightV2": "picture",
     "MotionDetection": None,

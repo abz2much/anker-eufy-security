@@ -16,6 +16,16 @@ APP_VERSION = json.loads((SCRIPTS / "data" / "app_version.json").read_text(encod
 ]
 GENERATED_BY = re.compile(r"scripts/gen_\w+\.py")
 STAMP = re.compile(r"eufy (?:Security )?app (\d+(?:\.\d+)+)")
+HELD = {
+    *("T8122", "T8123", "T8124", "T8124R", "T8130", "T8131", "T8170E", "T8174", "T8180"),
+    *("T8200", "T8200X", "T8201", "T8201X", "T8203", "T8213", "T8442", "T85M1", "T8L60"),
+    "T8W11C",
+}
+"""Model files kept from an older build: regenerating them changes a write they ship, so
+they wait for a real-device check (``tests/devices/test_model_writes.py``)."""
+HELD_MODULES = {"_live_open_data.py", "_station_config_data.py", "_talkback_data.py"}
+"""Tables kept from an older build: eufy's newer handlers change their live, talkback and
+HomeBase 3 mode commands, which wait for a real-device check."""
 
 
 def _generated_modules() -> dict[Path, ast.Module]:
@@ -63,15 +73,18 @@ def test_the_app_build_is_a_version() -> None:
 def test_every_generated_module_stamps_the_app_build() -> None:
     modules = _generated_modules()
     stamped = {path.name: _assigned(tree, "APP_VERSION") for path, tree in modules.items()}
-    stamped = {name: values for name, values in stamped.items() if values}
-    assert {"app_models.py", "_live_open_data.py", "_ptz_data.py"} <= set(stamped)
+    stamped = {
+        name: values for name, values in stamped.items() if values and name not in HELD_MODULES
+    }
+    assert {"app_models.py", "_ptz_data.py"} <= set(stamped)
     assert {name: values for name, values in stamped.items() if values != [APP_VERSION]} == {}
     texts = [
         (path.name, version)
         for path in modules
+        if path.name not in HELD_MODULES
         for version in STAMP.findall(path.read_text(encoding="utf-8"))
     ]
-    assert len({name for name, _ in texts}) >= 2  # app_models.py and _station_config_data.py
+    assert len({name for name, _ in texts}) >= 1  # app_models.py
     assert [(name, version) for name, version in texts if version != APP_VERSION] == []
 
 
@@ -85,7 +98,12 @@ def test_every_generated_data_file_stamps_the_app_build() -> None:
     stamped = {name: found for name, found in versions.items() if found}
     assert "devices/data/timezones.json" in stamped
     assert sum(name.startswith("devices/data/models/") for name in stamped) > 100
-    assert {name: found for name, found in stamped.items() if set(found) != {APP_VERSION}} == {}
+    held = {f"devices/data/models/{code}.json" for code in HELD}
+    assert {
+        name: found
+        for name, found in stamped.items()
+        if set(found) != {APP_VERSION} and name not in held
+    } == {}
 
 
 def _own_builds(tree: ast.Module) -> list[str]:
