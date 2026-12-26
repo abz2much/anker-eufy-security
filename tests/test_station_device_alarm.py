@@ -1242,3 +1242,25 @@ async def test_a_doorbell_behind_a_homebase3_sounds_and_stops_as_its_handler_doe
     finally:
         await station.async_close()
     assert _sent(fake, 1202) == [_siren(30), _siren(0)]
+
+
+@pytest.mark.parametrize("pn", ["T8214", "T8202", "T8220", "T8222"])
+async def test_a_doorbell_on_its_own_sounds_and_stops_as_its_handler_does(
+    fake: FakeStation, pn: str
+) -> None:
+    """On its own the same doorbells send SET_TONE_FILE on channel 0, type 10, 30 s then 0."""
+    fake.tone_frames = True
+    alone = dataclasses.replace(
+        HB3, device_sn=CAMERA.device_sn, station_sn=CAMERA.device_sn, raw={"device_new_pn": pn}
+    )
+    station = _station(fake, [], base=alone)
+    try:
+        assert station.is_standalone
+        assert await station.async_trigger_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+        assert await station.async_stop_device_alarm(CAMERA.device_sn) is CommandOutcome.APPLIED
+    finally:
+        await station.async_close()
+    assert [(o["mChannel"], o["payload"]) for o in _sent(fake, 1201)] == [
+        (0, {"channel": 0, "type": 10, "time_out": 30, "user_name": "user"}),
+        (0, {"channel": 0, "type": 10, "time_out": 0, "user_name": "user"}),
+    ]
