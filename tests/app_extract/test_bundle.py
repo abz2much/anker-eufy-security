@@ -64,11 +64,17 @@ def _app(folder: Path) -> Path:
     return folder
 
 
+def _program(path: Path, code: str) -> None:
+    """An executable that runs ``code`` with this Python, whose path may hold a space."""
+    path.with_suffix(".py").write_text(code, encoding="utf-8")
+    path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$0.py" "$@"\n', encoding="utf-8")
+    path.chmod(0o755)
+
+
 def _tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> Path:
     """A stand-in for the decompiler whose hash is the expected one."""
     tool = tmp_path / "hermes-decomp"
-    tool.write_text(f"#!{sys.executable}\nimport pathlib, sys\n{body}\n", encoding="utf-8")
-    tool.chmod(0o755)
+    _program(tool, f"import pathlib, sys\n{body}\n")
     digest = hashlib.sha256(tool.read_bytes()).hexdigest()
     monkeypatch.setattr(bundle, "SHA256", {sys.platform: digest})
     return tool
@@ -121,8 +127,7 @@ def test_the_checked_program_runs_not_one_of_that_name_on_the_path(
     tool = _tool(tmp_path, monkeypatch, "sys.exit('the checked one')")
     other = tmp_path / "other" / tool.name
     other.parent.mkdir()
-    other.write_text(f"#!{sys.executable}\nimport sys\nsys.exit('another one')\n", encoding="utf-8")
-    other.chmod(0o755)
+    _program(other, "import sys\nsys.exit('another one')\n")
     monkeypatch.setenv("PATH", str(other.parent))
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ExtractError, match="the checked one"):
