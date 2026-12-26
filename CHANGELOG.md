@@ -4,6 +4,18 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.2.15](https://github.com/abz2much/anker-eufy-security/compare/v0.2.14...v0.2.15) (2026-12-26)
+
+
+### Features
+
+* **station:** `Station.async_device_zone()` gives the time zone a station's clock follows, and the recording listings take `zone=` to count days in it (upstream [#382](https://github.com/abz2much/anker-eufy-security/issues/382), [#393](https://github.com/abz2much/anker-eufy-security/issues/393)) ([535300a](https://github.com/abz2much/anker-eufy-security/commit/535300a22313ac5cefbffb4ec84c5cb9c34b4c48))
+
+
+### Bug Fixes
+
+* **garage:** read the door before an open or close; a failed read raises `DoorStateReadError` with nothing sent (upstream [#379](https://github.com/abz2much/anker-eufy-security/issues/379), [#381](https://github.com/abz2much/anker-eufy-security/issues/381)) ([535300a](https://github.com/abz2much/anker-eufy-security/commit/535300a22313ac5cefbffb4ec84c5cb9c34b4c48))
+
 ## [0.2.14](https://github.com/abz2much/anker-eufy-security/compare/v0.2.13...v0.2.14) (2026-12-23)
 
 
