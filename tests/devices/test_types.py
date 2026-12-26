@@ -317,7 +317,7 @@ def test_a_model_the_apps_names_lack_is_named_by_its_constant_or_code(
         (_unit("T8170", c6="3", c7="0"), None, "SoloCam S340"),
         (_unit("T8170", c6="3", c7="5"), None, "Battery Solo Cam 8170"),  # all must hold
         (_unit("T8124"), None, "SoloCam S40"),
-        (_unit("T8191"), None, "SoloCam E60"),  # named by the app, not catalogued
+        (_unit("T8191"), None, "SoloCam E45"),  # named by the app, not catalogued
         (_unit("T7200"), None, "Dogcam"),
         ("T814X", None, "eufyCam C37"),  # shorter than any rule's position
         (_unit("T9999"), None, None),

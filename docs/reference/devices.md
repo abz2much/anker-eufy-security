@@ -22,7 +22,7 @@ Support legend (models, capabilities and guard modes):
 | T6060 | Baby Mom Device Breast Pump 2 | other |  | declared | eufy app 6.1.61 model list: BABY_MOM_DEVICE_BREAST_PUMP_2 (no app product category; kind read from the constant's name) |
 | T6310 | T6310 | other |  | declared | eufy app 6.1.61 model list (no app product category or constant) |
 | T6311 | T6311 | other |  | declared | eufy app 6.1.61 model list (no app product category or constant) |
-| T7000 | Network Video Recorder E5 | station |  | declared | eufy app 6.1.61 model list: STATION_T7000 (app product category: HomeBase) |
+| T7000 | Network Video Recorder E50 | station |  | declared | eufy app 6.1.61 model list: STATION_T7000 (app product category: HomeBase) |
 | T7100 | PoE Camera | camera |  | declared | eufy app 6.1.61 model list (app product category: Camera) |
 | T7200 | Dogcam | camera |  | declared | eufy app 6.1.61 model list: DOGCAM (app product category: PetCamera > Camera) |
 | T7203 | Dogcam Low | camera |  | declared | eufy app 6.1.61 model list: DOGCAM_LOW (app product category: PetCamera > Camera) |
@@ -83,7 +83,7 @@ Support legend (models, capabilities and guard modes):
 | T8174 | eufyCam E52 | camera | 316 | declared | eufy app 6.1.61 model list: SOLO_CAMERA_8174; device-type map (316) (app product category: BatteryCamera > Camera) |
 | T817L | eufyCam C31 | camera | 10031 | declared | eufy app 6.1.61 model list: BATTERY_SOLO_CAM_817L; device-type map (10031) (app product category: IndoorCamera > WiredCamera > Camera) |
 | T8180 | SoloCam E50 | camera | 315 | declared | eufy app 6.1.61 model list: BATTERY_SOLO_CAM_8180; device-type map (315) (app product category: BatteryCamera > Camera) |
-| T8191 | SoloCam E60 | camera |  | declared | eufy app 6.1.61 model list (app product category: BatteryCamera > Camera) |
+| T8191 | SoloCam E45 | camera |  | declared | eufy app 6.1.61 model list (app product category: BatteryCamera > Camera) |
 | T81A0 | Solar Wall Light Cam S120 | camera | 10005 | declared | eufy app 6.1.61 model list: WALLLIGHT_T81A0; device-type map (10005) (app product category: WallLightCamera > Camera) |
 | T8200 | Video Doorbell 2K | doorbell | 5 | declared | eufy app 6.1.61 model list: DOORBELL_2K; device-type map (5) (app product category: VideoDoorbell > Camera) |
 | T8201 | Video Doorbell 1080p | doorbell | 5 | declared | eufy app 6.1.61 model list: WIRED_DOORBELL_1080P; device-type map (5) (app product category: VideoDoorbell > Camera) |
@@ -242,6 +242,7 @@ Model names come in three steps: the product's own name table where it names the
 
 | product | serial | name |
 |---|---|---|
+| T8030 | character 7 is `1` | HomeBase3 Lite |
 | T8110 | character 6 is `5` | eufyCam C34 |
 | T8110E | character 6 is `5` | eufyCam C34 |
 | T8134 | characters 8-11 are `2609` | SoloCam C10 |
@@ -280,9 +281,7 @@ Model names come in three steps: the product's own name table where it names the
 | T8506 | character 6 is `5` | Smart Lock C22 |
 | T8506 | character 7 is `A` | eufy-L520WB |
 | T8E00 | character 7 is `A` | eufy-C7588P-O |
-| T8E00 | character 6 is `3` | eufyCam S4 |
 | T8E00E | character 7 is `A` | eufy-C7588P-O |
-| T8E00E | character 6 is `3` | eufyCam S4 |
 | T8N00 | character 7 is `A` | eufy-N7161/8P |
 | T8P00 | character 7 is `A` | eufy-C528P-O |
 | T8P10 | character 7 is `A` | eufy-C538P-O |
@@ -496,7 +495,7 @@ Which station configuration features each station model offers (`Station.config_
 | sound_alarm | yes | unknown | declared | declared | declared | declared | declared | declared | unknown | declared | unknown | unknown | verified | unknown | unknown | unknown |
 | working_mode | no | unknown | declared | declared | declared | unknown | unknown | unknown | unknown | declared | unknown | unknown | declared | unknown | unknown | unknown |
 
-### Station configuration of T7000 Network Video Recorder E5
+### Station configuration of T7000 Network Video Recorder E50
 
 Mode tables: pro_alarm (away 61301, home 61300, custom_1 61307, custom_2 61308, custom_3 61309, disarmed 61306)
 
@@ -2122,7 +2121,7 @@ rw 48 / ro 76
 | `view_mode` | enum | 0, 1 | - | yes | select | 0=Dual, 1=Single |
 | `watermark_set` | enum | 0, 1, 2 | - | yes | select | 0=Off, 1=Timestamp, 2=Timestamp and logo |
 
-### Settings of T7000 Network Video Recorder E5
+### Settings of T7000 Network Video Recorder E50
 
 rw 19 / ro 80
 

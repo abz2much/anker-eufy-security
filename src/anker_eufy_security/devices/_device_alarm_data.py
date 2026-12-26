@@ -4868,6 +4868,158 @@ DEVICE_ALARMS: Final[dict[str, list[tuple[tuple[str, ...], dict[str, Any]]]]] = 
             },
         ),
     ],
+    "T8202": [
+        (
+            ("SINGLE",),
+            {
+                "default": 0,
+                "choices": {
+                    0: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    1: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    2: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+        (
+            (
+                "HB1",
+                "HB2",
+                "HB3",
+                "HB4",
+                "M8020",
+                "M8021",
+                "M8022",
+                "M8023",
+                "M8024",
+                "M8025",
+                "NVR",
+                "T7000",
+                "T9000",
+            ),
+            {
+                "default": 0,
+                "choices": {
+                    0: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    1: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    2: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+    ],
     "T8210": [
         (
             ("SINGLE",),
@@ -5856,6 +6008,310 @@ DEVICE_ALARMS: Final[dict[str, list[tuple[tuple[str, ...], dict[str, Any]]]]] = 
             ),
             {
                 "default": 1,
+                "choices": {
+                    0: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    1: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    2: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+    ],
+    "T8220": [
+        (
+            ("SINGLE",),
+            {
+                "default": 0,
+                "choices": {
+                    0: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    1: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    2: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+        (
+            (
+                "HB1",
+                "HB2",
+                "HB3",
+                "HB4",
+                "M8020",
+                "M8021",
+                "M8022",
+                "M8023",
+                "M8024",
+                "M8025",
+                "NVR",
+                "T7000",
+                "T9000",
+            ),
+            {
+                "default": 0,
+                "choices": {
+                    0: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    1: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    2: (
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1202,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+    ],
+    "T8222": [
+        (
+            ("SINGLE",),
+            {
+                "default": 0,
+                "choices": {
+                    0: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 10,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    1: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 22,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                    2: (
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 30,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                        (
+                            1201,
+                            {
+                                "channel": "$channel",
+                                "type": 23,
+                                "time_out": 0,
+                                "user_name": "$user_name",
+                            },
+                        ),
+                    ),
+                },
+            },
+        ),
+        (
+            (
+                "HB1",
+                "HB2",
+                "HB3",
+                "HB4",
+                "M8020",
+                "M8021",
+                "M8022",
+                "M8023",
+                "M8024",
+                "M8025",
+                "NVR",
+                "T7000",
+                "T9000",
+            ),
+            {
+                "default": 0,
                 "choices": {
                     0: (
                         (

@@ -217,7 +217,7 @@ QUICK_RESPONSE: Final[dict[str, dict[str, Any]]] = {
                     ["parent_version", ">=", "4.1.6.3"],
                 ],
                 [
-                    ["parent_sn", "RE", "T8N00"],
+                    ["parent_sn", "RE", "^(T8N00|T7000).*$"],
                     ["parent_version", ">=", "1.3.3.0"],
                 ],
             ],
@@ -252,9 +252,21 @@ QUICK_RESPONSE: Final[dict[str, dict[str, Any]]] = {
                     ["parent_sn", "RE", "T8025"],
                     ["parent_version", ">=", "4.0.6.6"],
                 ],
+                [
+                    ["parent_sn", "RE", "T9000"],
+                    ["parent_version", ">=", "4.1.6.3"],
+                ],
+                [
+                    ["parent_sn", "RE", "^(T8N00|T7000).*$"],
+                    ["parent_version", ">=", "1.3.3.0"],
+                ],
             ],
         },
-        "list": None,
+        "list": {
+            "form": "notify_6237",
+            "available": [],
+            "id_text": False,
+        },
     },
     "T8222": {
         "play": {
@@ -412,6 +424,9 @@ QUICK_RESPONSE: Final[dict[str, dict[str, Any]]] = {
                 [
                     ["parent_sn", "RE", "^(T8N00|T7000).*$"],
                     ["parent_version", ">=", "1.3.3.0"],
+                ],
+                [
+                    ["parent_sn", "RE", "^(T8040).*$"],
                 ],
             ],
         },
