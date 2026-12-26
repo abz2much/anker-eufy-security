@@ -297,11 +297,26 @@ async def test_list_recordings_counts_today_in_the_given_zone(
 
 
 async def test_list_recordings_without_zone_keeps_the_host_day(
-    station: Station, fake: FakeStation, today: datetime
+    station: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fake.rows = [_row(today, 9, SYNTHETIC.camera_sn)]
-    assert _counters(await station.async_list_recordings(days=1)) == [9]
-    assert _asked(fake) == [today.strftime("%Y%m%d")]
+    """The host keeps Auckland's time, where noon UTC is the next day: with no zone, today
+    and a datetime ``until`` are the host's day, not UTC's."""
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = "Pacific/Auckland"
+    time.tzset()
+    try:
+        today = _freeze(monkeypatch, NOW)
+        assert today.date() != NOW.date()
+        fake.rows = [_row(today, 9, SYNTHETIC.camera_sn)]
+        assert _counters(await station.async_list_recordings(days=1)) == [9]
+        assert _counters(await station.async_list_recordings(days=1, until=NOW)) == [9]
+        assert _asked(fake) == [today.strftime("%Y%m%d")] * 2
+    finally:
+        if old is None:
+            del os.environ["TZ"]
+        else:
+            os.environ["TZ"] = old
+        time.tzset()
 
 
 @pytest.mark.parametrize("zone_id", ["Pacific/Auckland", "Pacific/Honolulu"])
@@ -1930,6 +1945,46 @@ def _zoneless(
 def _in_zone(station: Station, zone: str) -> None:
     """Give ``station`` the cloud entry of a station set to ``zone``."""
     station.apply_cloud_device(dataclasses.replace(STATION, raw={"time_zone": encode_zone(zone)}))
+
+
+@pytest.mark.parametrize(
+    ("zone_id", "lost"),
+    [pytest.param("Asia/Tokyo", 10, id="ahead"), pytest.param("America/New_York", 12, id="behind")],
+)
+@pytest.mark.usefixtures("host_utc")
+async def test_a_sync_by_the_stations_days_loses_no_recording(
+    station: Station,
+    fake: FakeStation,
+    monkeypatch: pytest.MonkeyPatch,
+    zone_id: str,
+    lost: int,
+) -> None:
+    """The host keeps UTC, the consumer Tallinn's time, the station its own, and its rows
+    carry their offset. A sync passes every hour for two days, lists since its mark and
+    moves the mark on to half an hour before the pass: by the station's days it gets every
+    recording, by the consumer's it never sees those of the hours between the midnights."""
+    clock = ZoneInfo(zone_id)
+    _in_zone(station, zone_id)
+    rows: dict[datetime, dict[str, object]] = {}
+    for hour in range(48):
+        start = NOW + timedelta(hours=hour, minutes=20)
+        local = start.astimezone(clock)
+        record_id = int(local.strftime("%Y%m%d")) * HISTORY_RECORD_COUNTER + hour
+        rows[start] = {**_zoneless(start, clock, record_id), "time_zone": local.strftime("%z")}
+
+    async def never_listed(zone: tzinfo | None) -> list[datetime]:
+        mark, listed = NOW, set()
+        for hour in range(1, 49):
+            now = NOW + timedelta(hours=hour)
+            _freeze(monkeypatch, now)
+            fake.rows = [row for start, row in rows.items() if start < now]
+            found = await station.async_list_recordings(days=3, since=mark, zone=zone)
+            listed |= {row.started_at for row in found}
+            mark = now - timedelta(minutes=30)
+        return [start for start in rows if start not in listed]
+
+    assert await never_listed(await station.async_device_zone()) == []
+    assert len(await never_listed(ZoneInfo("Europe/Tallinn"))) == lost
 
 
 async def test_a_row_without_an_offset_is_read_in_the_stations_zone(
