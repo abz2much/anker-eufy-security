@@ -2093,7 +2093,8 @@ record_id, recorded_at, preset, width, height, codec)`, with `is_jpeg` and `high
   fails on its own, so "the thumbnail at once, then HD" is two calls.
 - **On demand, without a detection:** `await station.async_camera_image(device_sn,
   source, days=7)`. `THUMBNAIL` and `TRIGGER_FRAME` come from the camera's newest
-  recorded event in the history (today, then back day by day), with the camera asleep:
+  recorded event in the history (today in the station's zone, then back day by day), with
+  the camera asleep:
   this gives an HD image at setup, after a restart, or from a "refresh image" button,
   without spending battery. `record_id` and `recorded_at` say which event it shows;
   `RecordNotFoundError` when there is none in the window (for example after a format).
@@ -2652,11 +2653,44 @@ that does not keeps the cut.
 - `await station.async_list_recordings(device_sn=None, *, days=2, since=None,
   limit=None, before=None, until=None, zone=None, timeout=None)`: the history rows with
   a recording, newest first, of one camera or of every camera paired here; one history
-  query per day and page, the camera asleep. Pass `since` (the newest `started_at`
-  already stored) for an incremental sync. `zone` says which day is today and which day
-  a `datetime` in `since` or `until` falls on (None: the host's). A station lists its
-  history by its own days, so a sync passes `await station.async_device_zone()` (None
-  where the station names no zone) on every call. A standalone camera lists none.
+  query per day and page, the camera asleep. For an incremental sync pass `since` (the
+  newest `started_at` already stored) and the station's zone (*A sync asks by the
+  station's days*, below). A standalone camera lists none.
+- **Which day is today:** `zone` (a `tzinfo`) on both list calls sets it, and the day a
+  `datetime` in `since` or `until` falls on; None takes the host's zone. Each day asked is
+  the station's own day of that date, and no day after today is listed. Count `days` and
+  `until` in the same zone, and pass it for every page. A list view may pass Home
+  Assistant's (`dt_util.get_default_time_zone()`): in a container on UTC the host's day is
+  another one for the hours between the two midnights. A station ahead of `zone` then
+  shows the recordings of its new day only after midnight in `zone`.
+- **A sync asks by the station's days:** a sync that keeps a mark (a `since`, or the day it
+  lists from) passes the station's zone on every call, Home Assistant's only when that is
+  None:
+
+  ```python
+  zone = await station.async_device_zone() or dt_util.get_default_time_zone()
+  rows = await station.async_list_recordings(days=days, since=mark, zone=zone)
+  ```
+
+  `days` must reach back to the mark's day (the default is 2). A larger value costs
+  nothing: no day before `since` is asked.
+
+  By another zone's days it can lose recordings for good, also when the rows carry their
+  UTC offset. With the station ahead of `zone`, its new day is not asked before midnight in
+  `zone`, and a mark moved on meanwhile (to the time of the pass, say) passes those
+  recordings. With the station behind, `since` falls on a later day than the station's, so
+  the rest of the station's day is not asked. While the zone is None and the station is in
+  another zone than Home Assistant, that loss remains.
+  `days` counts back from today at each call: a pass that asks day by day with `until` and
+  runs past midnight finds its older days outside a `days` counted before it, and gets
+  empty lists. Count `days` again before each call (today in `zone` minus the day, plus 1),
+  and drop rows older than the mark by their `started_at`.
+- **The station's zone:** `await station.async_device_zone()` is the time zone the station's
+  clock follows (a `tzinfo`): the `timezone_set` it reported, else its cloud entry's
+  `time_zone`; None when it names none, or one the host does not know. A HomeBase reports
+  none, so its zone is the cloud entry's: it may be wrong, and a change shows up only with
+  the next cloud refresh. The call sends nothing and wakes nothing: ask for it at the start
+  of each pass instead of keeping it.
 - **A page for a list view:** `await station.async_list_recordings_page(device_sn=None,
   *, limit, days=2, cursor=None, until=None, page_days=None, zone=None, timeout=None)`
   (the same `zone` on every page) returns a
@@ -2925,8 +2959,9 @@ success; on a failure keep nothing.
   `<stamp>_<camera>_<kind>.mp4|.jpg`, served by a `media_source` platform, with the
   detection's still beside its video. Retention prunes by age.
 - **Recordings sync:** on each detection, and on a slow periodic catch-up (missed
-  pushes, a restart), `async_list_recordings(since=<newest stored>, zone=<the station's
-  zone>)`, then download each
+  pushes, a restart), `async_list_recordings(since=<newest stored>, days=<back to its
+  day>, zone=<the station's zone>)` (*A sync asks by the station's days*, above), then
+  download each
   settled row not yet stored, idempotent by `record_id`. A clip that is not `complete`
   is retried on the next pass.
 - **A `record` entity service** on the camera: `duration` in seconds (a "Recording

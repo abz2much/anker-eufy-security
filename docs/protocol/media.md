@@ -264,7 +264,7 @@ camera, whether it needs a recording, typical time, verification status).
   `channel`.
 - `Station.async_camera_image(device_sn, source, days=7)` → `CameraImage`: without an
   event. For `THUMBNAIL` / `TRIGGER_FRAME` it lists the history one day at a time, today
-  first (the host's local date; each query asks for every device's rows, see
+  first (the station's local date, the host's where the station names no zone; each query asks for every device's rows, see
   [commands.md](commands.md#event-database-1306-verified)), takes the newest row of that
   camera whose `thumb_path` (`.jpg`) or
   `storage_path` (`.zxvideo`, or HomeBase 2's validated `.dat` recording paths) passes

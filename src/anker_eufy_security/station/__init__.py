@@ -4825,7 +4825,9 @@ class Station:
         are not asked. ``zone`` (None: the host's) says which day is today and which day
         a ``datetime`` given as ``since`` or ``until`` falls on; each day asked is the
         station's local day of that date. A sync of a station's recordings passes
-        :meth:`async_device_zone` on every call, so it lists by the station's own days.
+        :meth:`async_device_zone` on every call, so it lists by the station's own days; by
+        another zone's days it can lose recordings for good. A list view may pass the
+        consumer's zone where the host's can differ, as in a container on UTC.
         The camera is not woken. A standalone device lists no recordings: an empty list.
 
         Pages (for a list view, prefer :meth:`async_list_recordings_page`, whose cursor
