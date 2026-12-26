@@ -2,8 +2,11 @@
 
 The app's request builder and native settings screens are in a packed part of the app. The
 few facts the generators need from them are in ``scripts/data/carried_facts.json``: each
-with its value, the file of this repository it comes from and the app version it was
-confirmed for. Another app version stops the run until every fact is confirmed again.
+with its value and the file of this repository it comes from. A fact the extractor checks
+against the app (a title, a page) also has the app version it was confirmed for, and another
+app version stops the run until it is confirmed again. Every other fact can't be checked: it
+has ``carried_from``, the app version since which it is carried unchanged, and holds for
+any app version.
 """
 
 from __future__ import annotations
@@ -71,6 +74,8 @@ _REMOTE_CONFIG = (
     "esl_support_hkdf_8502_wifi_version",
 )
 _KEYS = {"value", "source", "app_version"}
+_CARRIED_KEYS = {"value", "source", "carried_from"}
+_CHECKED = ("titles", "pages")  # the sections the extractor checks against the app
 _LOCK_KEYS = {"prefix", "serial_char", "p2p", "plain_1961", "mqtt", "ecdh_param", "hkdf"}
 _HKDF_KEYS = {"main_key", "main", "wifi_key", "wifi"}
 
@@ -114,7 +119,7 @@ def load(path: Path, version: str) -> Carried:
     for section in _SECTIONS:
         values[section] = {}
         for key, fact in doc[section].items():
-            cause = _unconfirmed(fact, version) or _malformed(section, key, fact["value"])
+            cause = _unconfirmed(section, fact, version) or _malformed(section, key, fact["value"])
             if cause:
                 causes.append(f"{path.name}: {section} {key}: {cause}")
             else:
@@ -153,13 +158,15 @@ def load(path: Path, version: str) -> Carried:
     )
 
 
-def _unconfirmed(fact: Any, version: str) -> str | None:
-    """Why a fact can't be used for app ``version``, or None."""
-    if not isinstance(fact, dict) or fact.keys() != _KEYS:
-        return f"needs {', '.join(sorted(_KEYS))}"
+def _unconfirmed(section: str, fact: Any, version: str) -> str | None:
+    """Why a fact of ``section`` can't be used for app ``version``, or None."""
+    if isinstance(fact, dict) and fact.keys() == _CARRIED_KEYS and section in _CHECKED:
+        return "the extractor checks it, so it needs app_version, not carried_from"
+    if not isinstance(fact, dict) or fact.keys() not in (_KEYS, _CARRIED_KEYS):
+        return f"needs {', '.join(sorted(_KEYS))} (or carried_from for app_version)"
     if not (ROOT / str(fact["source"])).is_file():
         return f"its source {fact['source']} does not exist"
-    if fact["app_version"] != version:
+    if "app_version" in fact and fact["app_version"] != version:
         return f"confirmed for app {fact['app_version']}, not {version}"
     return None
 

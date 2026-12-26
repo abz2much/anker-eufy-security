@@ -83,7 +83,10 @@ app doesn't show it (`scripts/data/carried_facts.json`):
 | `firebase_rc_EE.json` | nothing | the Remote Config values |
 
 A carried value matches the shipped table because it comes from it. That proves the route,
-not that the value is right for a newer app.
+not that the value is right for a newer app. Only titles and pages are checked against the
+app (the title is in its English texts, the page exists), so only they have the app version
+they were confirmed for. Every other fact has `carried_from`, the app version since which it
+is carried unchanged, and holds for any app version.
 
 ## Known source quirks
 
@@ -356,12 +359,12 @@ build in `.work/apk` (base and splits) and writes `app_routing.json`, `firebase_
 library. The app's request builder and native screens are packed and can't be read, so what
 the generators need from them, and the Remote Config values, are carried in
 `scripts/data/carried_facts.json`, each with the file here it comes from and the app version
-it was confirmed for. In that input, `"sent": true` in place of a `msgType` means the app is
+it was confirmed for or is carried from. In that input, `"sent": true` in place of a `msgType` means the app is
 known to send the command but its request type isn't known, and `unproven` lists the
 commands in a frame form the library sends that have no request case. A setting that writes an `unproven`
 command, unless one of the model's native screens sends it, stops the generator with the
-setting and the command named, until a fact is added. For a new app version, confirm every carried fact and update its
-`app_version`. On any error the script lists every cause, exits 2 and writes nothing.
+setting and the command named, until a fact is added. For a new app version, the run stops until every title and page is
+confirmed and its `app_version` updated; a fact with `carried_from` is used as it is. On any error the script lists every cause, exits 2 and writes nothing.
 
 ## The layout and title inputs
 
