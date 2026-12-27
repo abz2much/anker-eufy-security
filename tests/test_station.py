@@ -4562,7 +4562,8 @@ async def test_a_cameras_lens_list_is_the_stations_value_before_the_clouds(
     if reported is not None:
         fake.params[3] = {LENS_LIST_PARAM: reported}
     camera = _two_lens_camera(cloud)
-    hub = Station(station.device, station.session, sub_devices=[CAMERA, camera])
+    station_open = dataclasses.replace(CAMERA, device_sn="T8110P2000067890")
+    hub = Station(station.device, station.session, sub_devices=[station_open, camera])
     await hub.async_update()
     assert hub.lenses(camera.device_sn) == expected
     # Only devices whose live open carries a layout are listed.
@@ -4590,7 +4591,7 @@ def test_the_lens_lists_are_listed_by_channel_for_cameras_sent_a_layout(
     cameras = [
         dataclasses.replace(_two_lens_camera(), device_sn="T85M1P2000067891", channel=12),
         dataclasses.replace(_two_lens_camera(), channel=2),
-        dataclasses.replace(CAMERA, channel=4),
+        dataclasses.replace(CAMERA, device_sn="T8110P2000067890", channel=4),
     ]
     hub = Station(station.device, station.session, sub_devices=cameras)
     assert list(hub.stats().lens_lists_by_channel) == ["2", "12"]
@@ -4767,7 +4768,9 @@ async def test_no_parameter_read_before_an_open_the_camera_wake_backs_off(
 async def test_the_lens_view_changes_nothing_for_a_camera_with_the_station_open(
     station: Station, fake: FakeStation
 ) -> None:
-    async with await station.async_open_live(CAMERA.device_sn, lens_view=LensView.PIP) as stream:
+    camera = dataclasses.replace(CAMERA, device_sn="T8110P2000067890")
+    hub = Station(station.device, station.session, sub_devices=[camera])
+    async with await hub.async_open_live(camera.device_sn, lens_view=LensView.PIP) as stream:
         await anext(aiter(stream))
     (payload,) = fake.live_open_payloads
     assert payload["stitch_mode"] == 1
@@ -4828,7 +4831,7 @@ async def test_a_wifi_camera_behind_a_homebase_mini_gets_its_handlers_1700_open_
 async def test_a_camera_with_the_station_open_gets_its_handlers_stop_behind_a_homebase_3(
     station: Station, fake: FakeStation
 ) -> None:
-    camera = dataclasses.replace(CAMERA, device_sn="T8203P2000067890", channel=3)
+    camera = dataclasses.replace(CAMERA, device_sn="T8115P2000067890", channel=3)
     hub = Station(station.device, station.session, sub_devices=[camera])
     async with await hub.async_open_live(camera.device_sn) as stream:
         await anext(aiter(stream))
@@ -4964,10 +4967,10 @@ def _routed_hub(station_code: str, firmware: str, child: str, channel: int = 3) 
 @pytest.mark.parametrize(
     ("hub_code", "child", "stop"),
     [
-        ("T8025", "T8160P2000067890", LiveStop.STATION),
-        ("T8010", "T8160P2000067890", LiveStop.BARE),
-        ("T8030", "T8203P2000067890", LiveStop.BARE),
-        ("T8025", "T8203P2000067890", LiveStop.BARE),
+        ("T8025", "T8110P2000067890", LiveStop.STATION),
+        ("T8010", "T8110P2000067890", LiveStop.BARE),
+        ("T8030", "T8115P2000067890", LiveStop.BARE),
+        ("T8025", "T8115P2000067890", LiveStop.BARE),
     ],
 )
 async def test_a_station_open_gets_the_stop_its_handler_sends_behind_that_station(
@@ -5456,7 +5459,7 @@ def test_a_refreshed_standalone_record_moves_the_channel_reads_wait_for() -> Non
     ("serial", "support", "mode"),
     [
         (SYNTHETIC.camera_sn, Support.VERIFIED, None),
-        ("T8113P2000067890", Support.DECLARED, "station"),
+        ("T8113P2000067890", Support.DECLARED, "nvr"),
         ("T8400P2000067890", Support.DECLARED, "single_no_ext"),
         ("T8600P2000067890", Support.DECLARED, "single_no_ext"),
         ("T9999P2000067890", Support.UNKNOWN, None),

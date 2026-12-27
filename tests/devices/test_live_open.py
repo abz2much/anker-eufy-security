@@ -42,9 +42,11 @@ def test_every_product_lists_every_connect_type() -> None:
         ("T8170", ConnectType.SINGLE, LiveOpen.SINGLE),
         ("T8410", ConnectType.SINGLE, LiveOpen.SINGLE_NO_EXT),
         ("T8410C", ConnectType.SINGLE, LiveOpen.SINGLE_NO_EXT),
-        ("T8113", ConnectType.HB2, LiveOpen.STATION),
-        ("T8142", ConnectType.HB2, LiveOpen.STATION),
-        ("T8160", ConnectType.HB3, LiveOpen.STATION),
+        # eufy app 6.1.61's handlers: the multi-camera open behind any station
+        ("T8113", ConnectType.HB2, LiveOpen.NVR),
+        ("T8142", ConnectType.HB2, LiveOpen.NVR),
+        ("T8160", ConnectType.HB3, LiveOpen.NVR),
+        ("T8162", ConnectType.HB3, LiveOpen.NVR),
         # a standalone product whose handler sends the station open
         ("T8213", ConnectType.SINGLE, LiveOpen.STATION),
         # a standalone doorbell whose handler sends bare 1003 with cryptoKey
@@ -79,7 +81,7 @@ def test_the_library_sends_a_1700_open_on_its_own_session_and_behind_a_homebase(
     assert library_live_open("T8400", ConnectType.HB3, over_webrtc=False) is LiveOpen.SINGLE_NO_EXT
     assert library_live_open("T8400", ConnectType.HB2, over_webrtc=False) is LiveOpen.SINGLE_NO_EXT
     assert library_live_open("T8600", ConnectType.HB3, over_webrtc=False) is LiveOpen.SINGLE_NO_EXT
-    assert library_live_open("T8113", ConnectType.HB2, over_webrtc=False) is LiveOpen.STATION
+    assert library_live_open("T8113", ConnectType.HB2, over_webrtc=False) is LiveOpen.NVR
     assert library_live_open("T8213", ConnectType.SINGLE, over_webrtc=False) is LiveOpen.STATION
     assert library_live_open("T8203", ConnectType.SINGLE, over_webrtc=False) is LiveOpen.BARE
 
@@ -155,16 +157,16 @@ def test_no_open_where_the_app_streams_over_webrtc(code: str, connect: ConnectTy
     [
         ("T8600", ConnectType.HB3, LiveStop.STATION),
         ("T8400", ConnectType.HB3, LiveStop.STATION),
-        ("T8200X", ConnectType.HB3, LiveStop.BARE),
+        ("T8200X", ConnectType.HB3, LiveStop.STATION),
         ("T8400", ConnectType.HB2, LiveStop.BARE),
         ("T8172", ConnectType.HB3, LiveStop.STATION),
         ("T8172", ConnectType.HB2, LiveStop.BARE),
         ("T8215", ConnectType.HB3, LiveStop.BARE),
-        ("T8160", ConnectType.HB3, LiveStop.STATION),  # the station open
+        ("T8160", ConnectType.HB3, LiveStop.STATION),
         ("T8160", ConnectType.M8025, LiveStop.STATION),
         ("T8160", ConnectType.HB2, LiveStop.BARE),
-        ("T8203", ConnectType.HB3, LiveStop.BARE),
-        ("T8203", ConnectType.M8025, LiveStop.BARE),
+        ("T8203", ConnectType.HB3, LiveStop.STATION),
+        ("T8203", ConnectType.M8025, LiveStop.STATION),
         ("T8420", ConnectType.M8025, LiveStop.STATION),  # station_v5
         ("T8400", ConnectType.SINGLE, None),
         (None, ConnectType.HB3, None),

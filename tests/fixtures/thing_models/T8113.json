@@ -25,18 +25,20 @@
           "mChannel": 1,
           "account_id": "0123456789abcdef0123456789abcdef01234567",
           "mValue3": 1003,
-          "mValueStrSub": "0123456789abcdef0123456789abcdef01234567",
           "mValue5": 0,
           "payload": {
+            "accountId": "0123456789abcdef0123456789abcdef01234567",
             "streamtype": 0,
             "camera_type": 0,
             "entrytype": 0,
-            "accountId": "0123456789abcdef0123456789abcdef01234567",
+            "stitch_mode": 1,
             "chn_list": [],
             "key": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+            "cameraType": 0,
             "ClientOS": "ANDROID"
           }
-        }
+        },
+        "rtcSendRoute": 1
       }
     },
     {
@@ -55,9 +57,9 @@
     }
   ],
   "handler": {
-    "large_version": 132,
-    "plugin_path_date": "2026/10/10",
-    "sha256": "c81a1dfff2fe1a34fef62dbce8cdcf4db5114de986bf4749cade417eeca79602"
+    "large_version": 133,
+    "plugin_path_date": "2026/12/04",
+    "sha256": "0d63e7318c31cfeb16d90faf9c74e770bb9ba7132eee60a5aa23d58fd8e13bb8"
   },
   "product_code": "T8113"
 }

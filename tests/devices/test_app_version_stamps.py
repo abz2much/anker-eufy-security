@@ -23,8 +23,8 @@ HELD = {
 }
 """Model files kept from an older build: regenerating them changes a write they ship, so
 they wait for a real-device check (``tests/devices/test_model_writes.py``)."""
-HELD_MODULES = {"_live_open_data.py", "_station_config_data.py", "_talkback_data.py"}
-"""Tables kept from an older build: eufy's newer handlers change their live, talkback and
+HELD_MODULES = {"_station_config_data.py", "_talkback_data.py"}
+"""Tables kept from an older build: eufy's newer handlers change their talkback and
 HomeBase 3 mode commands, which wait for a real-device check."""
 
 

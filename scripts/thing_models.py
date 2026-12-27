@@ -81,6 +81,13 @@ HOMEBASE_T8160: Final[Mapping[str, Any]] = {
     "device_channel": 1,
     "main_sw_version": "3.8.7.4",
 }
+HOMEBASE3_T8170: Final[Mapping[str, Any]] = {
+    "device_sn": "T8170P2000067890",
+    "parent_sn": SYNTHETIC.station_sn,
+    "device_channel": 2,
+    "main_sw_version": "3.3.5.4",
+}
+"""A T8170 behind a HomeBase 3 (synthetic serial): its handler sends the plain station open."""
 HOMEBASE2_SN: Final = "T8010P2000054321"
 """A synthetic HomeBase 2 serial."""
 HOMEBASE2_T8113: Final[Mapping[str, Any]] = {
@@ -232,12 +239,20 @@ CASES: Final[tuple[Case, ...]] = (
         verified=True,
     ),
     Case(
+        product_code="T8170",
+        identifier="open_live_stream",
+        device=HOMEBASE3_T8170,
+        payload=LIVE_OPEN_PAYLOAD,
+        builder=None,
+        note="The library sends its own HomeBase live open, not this recipe.",
+    ),
+    Case(
         product_code="T8160",
         identifier="open_live_stream",
         device=HOMEBASE_T8160,
         payload=LIVE_OPEN_PAYLOAD,
-        builder=None,
-        note="The library sends its own HomeBase live open, not this recipe.",
+        builder="open_live_stream_nvr",
+        verified=True,
     ),
     Case(
         product_code="T8160",
@@ -252,7 +267,7 @@ CASES: Final[tuple[Case, ...]] = (
         identifier="open_live_stream",
         device=HOMEBASE2_T8113,
         payload=HOMEBASE2_LIVE_OPEN_PAYLOAD,
-        builder="open_live_stream_station",
+        builder="open_live_stream_nvr",
     ),
     Case(
         product_code="T8113",
@@ -266,7 +281,7 @@ CASES: Final[tuple[Case, ...]] = (
         identifier="open_live_stream",
         device=HOMEBASE2_T8142,
         payload=HOMEBASE2_LIVE_OPEN_PAYLOAD,
-        builder="open_live_stream_station",
+        builder="open_live_stream_nvr",
     ),
     Case(
         product_code="T8142",

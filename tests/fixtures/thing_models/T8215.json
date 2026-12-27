@@ -59,9 +59,9 @@
     }
   ],
   "handler": {
-    "large_version": 258,
-    "plugin_path_date": "2026/10/26",
-    "sha256": "80d8d31b1f67d5599aaa56729ae976d0db3d41223eeb89b3c0c82b014bceab13"
+    "large_version": 261,
+    "plugin_path_date": "2026/12/04",
+    "sha256": "e1a456d5dac9c057d16ba18d8b494c1bd23178aaca036da72d710320973b52ef"
   },
   "product_code": "T8215"
 }
