@@ -192,7 +192,10 @@ that serves reads, and do not resend into a stall — each resend queues again.
   arrives before the result answers the arm, and another mode than asked fails it. With
   neither, the mode is read back: the station is silent when asked for the mode it is
   in, and any other mode raises `CommandNotAppliedError` (a transport ACK alone is no
-  success).
+  success). A `0x0547` names the command but no request, so one can belong to the arm
+  before: when an arm the station acted on (its channel-0 result or its report) ends
+  without its `0x0547`, the next arm skips the first `0x0547` naming 1224 it sees and
+  waits for its own result, a report or the read-back.
 - The `0x047F` follows every change, whoever made it: a P2P client, the eufy app, or a
   schedule slot starting or ending, and every open session on the station receives it
   (fw 3.8.7.4; see [events.md](events.md#guard-mode-announcements)). Keypad changes are

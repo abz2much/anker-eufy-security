@@ -5875,6 +5875,38 @@ async def test_unauthenticated_state_confirms_an_arm_and_a_disarm(
     assert stats.state_authenticated is False
 
 
+@pytest.mark.parametrize(
+    "result_delay",
+    [0.0, 0.1],
+    ids=["settled-by-its-channel-0-result", "settled-by-its-report"],
+)
+async def test_a_late_result_of_the_last_arm_does_not_confirm_the_next(
+    station: FakeStation,
+    short_settle: None,
+    monkeypatch: pytest.MonkeyPatch,
+    result_delay: float,
+) -> None:
+    """An arm the station acted on still has its 0x0547 result to come, which names no
+    request; when it lands before the station has taken the next arm, the next arm
+    waits for its own."""
+    monkeypatch.setattr(session_module, "MODE_REPORT_GRACE", 0.2)
+    state_station(station, "type1")
+    station.arm_result_delay = result_delay
+    session = make_rsa_session(station)
+    try:
+        assert await session.async_set_guard_mode(GuardMode.HOME, timeout=1.0) is GuardMode.HOME
+        take = station._on_session_frame
+
+        def slow(ftype: int, subheader: bytes, plain: bytes) -> None:
+            asyncio.get_running_loop().call_later(0.3, take, ftype, subheader, plain)
+
+        monkeypatch.setattr(station, "_on_session_frame", slow)  # the disarm lands late
+        disarmed = await session.async_set_guard_mode(GuardMode.DISARMED, timeout=1.0)
+        assert (disarmed, station.guard_mode) == (GuardMode.DISARMED, GuardMode.DISARMED)
+    finally:
+        await session.async_close()
+
+
 @pytest.mark.parametrize("encryption", ["clear", "type1"])
 async def test_an_unauthenticated_tone_frame_confirms_a_siren(
     station: FakeStation, encryption: str
