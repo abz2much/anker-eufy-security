@@ -4,6 +4,29 @@ All notable changes to this project. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, a minor release may change the
 API. release-please writes the entries from the conventional commits.
 
+## [0.4.0](https://github.com/abz2much/anker-eufy-security/compare/v0.3.1...v0.4.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* **devices:** ModeTableStorage.HB3_TABLES is removed; no model uses it any more. A HomeBase 3 is ACTION_PARAMS below firmware 4.4.5.0 and PRO_ALARM from it (mode_table_storage takes firmware=). 1157-1161 stay a read fallback.
+
+### Features
+
+* **devices:** eufy app 6.1.61's live open and stop ([#100](https://github.com/abz2much/anker-eufy-security/issues/100)) ([188a581](https://github.com/abz2much/anker-eufy-security/commit/188a581ce3e3a515f65b45b11a8ad39667c35331))
+
+
+### Bug Fixes
+
+* **devices:** follow the HomeBase 3 firmware from 4.4.5.0 ([#101](https://github.com/abz2much/anker-eufy-security/issues/101)) ([c908270](https://github.com/abz2much/anker-eufy-security/commit/c908270b0b52958b313823e988bd98fcfb3f60b0))
+* **p2p:** an arm no longer takes the last arm's late result as its own ([#102](https://github.com/abz2much/anker-eufy-security/issues/102)) ([8384e82](https://github.com/abz2much/anker-eufy-security/commit/8384e8295844da43f25a13c281185d53b8ef86e2))
+* **station:** a siren test that ends before its start is answered no longer stays on ([8384e82](https://github.com/abz2much/anker-eufy-security/commit/8384e8295844da43f25a13c281185d53b8ef86e2))
+
+
+### Documentation
+
+* the 6.1.61 model count and the NVR E50 name ([#98](https://github.com/abz2much/anker-eufy-security/issues/98)) ([256f5a4](https://github.com/abz2much/anker-eufy-security/commit/256f5a4ef2bc17b81c6c2582dd62c7f4a1b07e3e))
+
 ## [0.3.1](https://github.com/abz2much/anker-eufy-security/compare/v0.3.0...v0.3.1) (2026-12-26)
 
 
