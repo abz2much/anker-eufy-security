@@ -79,6 +79,9 @@ class StationAlarms:
         """The device-siren state per channel (:meth:`Station.device_alarm_on`)."""
         self.siren_expiry: dict[int, asyncio.TimerHandle] = {}
         """The pending off of each channel whose siren is on (:data:`~.SIREN_EXPIRY_MARGIN_S`)."""
+        self.starting: dict[int, tuple[str, DeviceAlarm] | None] = {}
+        """The siren accessory start awaiting its answer per channel (device, alarm); None
+        once a device-siren frame reported that test's end before the answer."""
 
     def device_alarms(self, device_sn: str) -> tuple[DeviceAlarm, ...]:
         """See :meth:`Station.device_alarms`."""
@@ -176,6 +179,12 @@ class StationAlarms:
         (an unseen channel counts as off)."""
         was = self.sirens.get(channel, False)
         self.sirens[channel] = on
+        if not on and not was and (start := self.starting.get(channel)) is not None:
+            # The test ran and ended before its start was answered: on, then off.
+            self.starting[channel] = None
+            self._emit_accessory_alarm(*start, True)
+            self._emit_accessory_alarm(start[0], start[1], False)
+            return
         if was == on:
             return
 
@@ -264,21 +273,26 @@ class StationAlarms:
             self._station._require_action(StationFeature.SOUND_ALARM)
         channel = self._alarm_channel(device_sn)
         accessory = request.command not in (CMD_SET_TONE_FILE, CMD_SET_DEVS_TONE_FILE)
-        outcome = await self._station.session.async_send_alarm(
-            request.command,
-            render_alarm(request.params, channel=channel),
-            channel=channel,
-            on=start,
-            by_type=self._accessory_channel(channel),
-            timeout=timeout,
-            # A HomeBase 3 answers a siren accessory's alarm with its receipt alone (a
-            # T8970, seen live 30 November 2026); a HomeBase 2 sends a 0x0547 reply that
-            # can still refuse it (alaraun #255), so its receipt confirms nothing.
-            receipt_applies=accessory
-            and self._station._connect_type_of(device_sn) is ConnectType.HB3,
-        )
-        answered = self._station._answered(request.command, outcome)
-        if choice is not None and accessory:
+        if accessory and start and choice is not None:
+            self.starting[channel] = (device_sn, choice)
+        try:
+            outcome = await self._station.session.async_send_alarm(
+                request.command,
+                render_alarm(request.params, channel=channel),
+                channel=channel,
+                on=start,
+                by_type=self._accessory_channel(channel),
+                timeout=timeout,
+                # A HomeBase 3 answers a siren accessory's alarm with its receipt alone (a
+                # T8970, seen live 30 November 2026); a HomeBase 2 sends a 0x0547 reply that
+                # can still refuse it (alaraun #255), so its receipt confirms nothing.
+                receipt_applies=accessory
+                and self._station._connect_type_of(device_sn) is ConnectType.HB3,
+            )
+            answered = self._station._answered(request.command, outcome)
+        finally:
+            ended = start and channel in self.starting and self.starting.pop(channel) is None
+        if choice is not None and accessory and not ended:
             self._take_answered_accessory_alarm(device_sn, channel, start, choice)
         return answered
 
@@ -296,6 +310,9 @@ class StationAlarms:
         self.sirens[channel] = on
         if not on and (timer := self.siren_expiry.pop(channel, None)) is not None:
             timer.cancel()
+        self._emit_accessory_alarm(device_sn, choice, on)
+
+    def _emit_accessory_alarm(self, device_sn: str, choice: DeviceAlarm, on: bool) -> None:
         self._station._bus.emit(
             DeviceAlarmChanged(
                 station_sn=self._station.serial,

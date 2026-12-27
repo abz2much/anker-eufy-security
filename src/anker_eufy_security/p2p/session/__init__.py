@@ -720,6 +720,10 @@ class StationSession:
         (channel, on?, read by type?, result)."""
         self._arming_to: GuardMode | None = None
         """The mode an arm in flight asks for (see :meth:`_note_mode_report`)."""
+        self._arm_result_owed = False
+        """An arm the station acted on (its channel-0 result or its mode report) may still
+        get its 0x0547 result, which names no request: the next arm does not take that
+        late result for its own."""
         self.channel_scopes: dict[int, Scope] = {}
         """Each channel's device scope, set by the owning station once it knows the
         kinds; only log lines use it, to name a parameter precisely."""
@@ -1443,14 +1447,20 @@ class StationSession:
             return index
 
         applied = False
+        named = False  # this arm's own 0x0547 (or scalar reply) arrived
         taken = False
         processed_at: float | None = None
         reported: list[int] = []
         schedule = mode is GuardMode.SCHEDULE
 
         def match(inbound: Inbound) -> int | None:
-            nonlocal applied, taken, processed_at
+            nonlocal applied, named, taken, processed_at
             code = self._arm_result(inbound, scalar=scalar)
+            if code is not None:
+                if self._arm_result_owed:
+                    self._arm_result_owed = False
+                    return None  # the late result of the arm before this one
+                named = True
             if code is None and inbound.type == FrameType.CMD_TRANSFER and not scalar:
                 code = inbound.receipt()
                 if code is not None:
@@ -1506,6 +1516,10 @@ class StationSession:
             finally:
                 self._arming_to = None
                 self._remove_waiter(waiter)
+                # The station acted on it (applied or reported) but its 0x0547, which
+                # names no request, has not come: it may still, during the next arm.
+                acted = applied or bool(reported)
+                self._arm_result_owed = self._arm_result_owed or (acted and not named)
         _LOGGER.debug(
             "%s: arm settled after %.0f ms: result %s, receipt %s, mode reports %s",
             self._log_name,

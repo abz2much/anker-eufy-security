@@ -232,6 +232,33 @@ async def test_the_alarm_test_repeats_at_its_spacing_and_ends_with_one_stop(
     assert (off.station_sn, off.device_sn, off.error) == (HUB.device_sn, SN, None)
 
 
+async def test_a_test_that_ends_before_its_start_is_answered_still_reports_on_then_off(
+    siren: Station, fake: FakeStation
+) -> None:
+    """The second start's answer is taken after the station reported that test's end:
+    the test ran, so it reports on and off at the end, and the late answer leaves the
+    siren off (it no longer stays on and hides the next test)."""
+    send = siren.session.async_send_alarm
+    sends = 0
+
+    async def late_second_answer(*args: Any, **kwargs: Any) -> CommandOutcome:
+        nonlocal sends
+        outcome = await send(*args, **kwargs)
+        sends += 1
+        if sends == 2:
+            await asyncio.sleep(0.08)  # past the fake's 0.06 s end report
+            assert siren.device_alarm_on(SN) is False
+        return outcome
+
+    siren.session.async_send_alarm = late_second_answer  # type: ignore[method-assign]
+    events = _changes(siren)
+    await siren.async_start_managed_alarm(SN, 2.5 * INTERVAL, interval=INTERVAL)
+    await _ended(siren)
+    native = [e.on for e in events if isinstance(e, DeviceAlarmChanged)]
+    assert native == [True, False] * 3
+    assert siren.device_alarm_on(SN) is False
+
+
 async def test_the_starts_follow_the_clock_not_the_receipts(
     siren: Station, fake: FakeStation, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -192,7 +192,10 @@ that serves reads, and do not resend into a stall — each resend queues again.
   arrives before the result answers the arm, and another mode than asked fails it. With
   neither, the mode is read back: the station is silent when asked for the mode it is
   in, and any other mode raises `CommandNotAppliedError` (a transport ACK alone is no
-  success).
+  success). A `0x0547` names the command but no request, so one can belong to the arm
+  before: when an arm the station acted on (its channel-0 result or its report) ends
+  without its `0x0547`, the next arm skips the first `0x0547` naming 1224 it sees and
+  waits for its own result, a report or the read-back.
 - The `0x047F` follows every change, whoever made it: a P2P client, the eufy app, or a
   schedule slot starting or ending, and every open session on the station receives it
   (fw 3.8.7.4; see [events.md](events.md#guard-mode-announcements)). Keypad changes are
@@ -1175,8 +1178,11 @@ that station answers with a `0x0547` reply or a device-siren frame is not known,
 receipt alone is not success; a log of a trigger and a stop with wire dumps would settle
 it (the CLI's `anker-eufy-security -vv --wire device-alarm trigger --device SN`, then `stop`;
 [debug logging](../how-to/debug-logging.md#wire-dumps), [CLI](../reference/cli.md)). The
-app sends each request once; the library does not repeat 1826. Other stations and the
-other accessories: not verified on hardware.
+app sends each request once; the library does not repeat 1826. When the device-siren
+frame that ends a test (`[0, 0]` on the siren's channel) arrives before its 1826 is
+answered, the test ran: the library reports it on and then off at that frame, and the
+late answer changes nothing. Other stations and the other accessories: not verified on
+hardware.
 
 **Managed alarm (library, opt-in).** The station has no sustained alarm for these
 accessories. `Station.async_start_managed_alarm(device_sn, duration, interval=3.0)`
