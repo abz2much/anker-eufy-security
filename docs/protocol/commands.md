@@ -1178,8 +1178,11 @@ that station answers with a `0x0547` reply or a device-siren frame is not known,
 receipt alone is not success; a log of a trigger and a stop with wire dumps would settle
 it (the CLI's `anker-eufy-security -vv --wire device-alarm trigger --device SN`, then `stop`;
 [debug logging](../how-to/debug-logging.md#wire-dumps), [CLI](../reference/cli.md)). The
-app sends each request once; the library does not repeat 1826. Other stations and the
-other accessories: not verified on hardware.
+app sends each request once; the library does not repeat 1826. When the device-siren
+frame that ends a test (`[0, 0]` on the siren's channel) arrives before its 1826 is
+answered, the test ran: the library reports it on and then off at that frame, and the
+late answer changes nothing. Other stations and the other accessories: not verified on
+hardware.
 
 **Managed alarm (library, opt-in).** The station has no sustained alarm for these
 accessories. `Station.async_start_managed_alarm(device_sn, duration, interval=3.0)`
