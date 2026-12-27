@@ -665,10 +665,12 @@ class StationConfiguration:
                 check_revision(build_station_config(self._station.state or state), expect_revision)
             table = mode_table_from_params(dump.devices, mode)
             stored_param: int | None = None
+            firmware = state.firmware
             if not table.actions:
                 # The merged state: the fresh dump, else a write of this library's own
                 # that the cloud has not replaced, else the cloud's copy.
                 merged = self._station.state or state
+                firmware = merged.firmware  # the layout the param was chosen in
                 stored_param, table = self._stored_table_for_write(merged, mode, table)
             new = edit(table)
             if new.same_values(table):
@@ -690,7 +692,7 @@ class StationConfiguration:
                 )
             new.request("")  # refuses a delay the table cannot carry, before any traffic
             if stored_param is not None:
-                await self._async_write_stored_mode_table(new, stored_param)
+                await self._async_write_stored_mode_table(new, stored_param, firmware)
                 return table, new
             try:
                 await self._station.session.async_set_mode_table(new)
@@ -719,12 +721,17 @@ class StationConfiguration:
         """
         action_param = FIELD_PARAMS[ModeTableField.ACTION][mode]
         name = mode.name.lower()
-        if mode_table_storage(state.product_code) is not ModeTableStorage.PRO_ALARM:
+        if (
+            mode_table_storage(state.product_code, firmware=state.firmware)
+            is not ModeTableStorage.PRO_ALARM
+        ):
             raise UnsupportedError(
                 f"the station stores no {name} mode table (no device reports param {action_param})"
             )
         try:
-            stored = stored_mode_table(state.setting_params, state.product_code, mode)
+            stored = stored_mode_table(
+                state.setting_params, state.product_code, mode, firmware=state.firmware
+            )
             built = stored.to_mode_table() if stored is not None else table
         except (ProtocolError, ValueError) as err:
             raise UnsupportedError(
@@ -742,8 +749,11 @@ class StationConfiguration:
             )
         return stored.param, built
 
-    async def _async_write_stored_mode_table(self, table: ModeTable, param: int) -> None:
-        """Send ``table`` (frame 1255) to a station that keeps it in its own ``param``
+    async def _async_write_stored_mode_table(
+        self, table: ModeTable, param: int, firmware: str | None
+    ) -> None:
+        """Send ``table`` (frame 1255) to a station on ``firmware`` that keeps it in its
+        own ``param``
         and confirm it (:meth:`_async_confirm_param`): a fresh dump carrying ``param``
         must hold the table, else the station's zero receipt confirms it and the sent
         body is filed as this library's write of ``param``."""
@@ -755,7 +765,9 @@ class StationConfiguration:
 
         def holds(raw: str) -> bool:
             try:
-                stored = stored_mode_table({param: raw}, product_code, table.mode)
+                stored = stored_mode_table(
+                    {param: raw}, product_code, table.mode, firmware=firmware
+                )
                 return stored is not None and stored.to_mode_table().same_values(table)
             except (UnsupportedError, ValueError):
                 return False

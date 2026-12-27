@@ -17,6 +17,7 @@ from .model_settings import (
     lock_state_read,
     settings_of,
 )
+from .recipes import HB_PLATFORM_FIRMWARE
 from .station_config_support import (
     StationFeature,
     config_support,
@@ -148,6 +149,17 @@ def _station_config_section() -> list[str]:
                 f"{mode.name.lower()} {param}" for mode, param in mode_table_params(code).items()
             )
             out += [f"Mode tables: {storage.value} ({params})", ""]
+        newer = mode_table_storage(code, firmware=HB_PLATFORM_FIRMWARE)
+        if newer is not None and newer is not storage:
+            params = ", ".join(
+                f"{mode.name.lower()} {param}"
+                for mode, param in mode_table_params(code, firmware=HB_PLATFORM_FIRMWARE).items()
+            )
+            out += [
+                f"Mode tables from station firmware {HB_PLATFORM_FIRMWARE}: "
+                f"{newer.value} ({params})",
+                "",
+            ]
         intervals = cross_camera_intervals(code)
         if intervals:
             out += [f"Cross-camera tracking times (s): {', '.join(map(str, intervals))}", ""]

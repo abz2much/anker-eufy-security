@@ -4,7 +4,9 @@
 handlers the eufy app runs: for each product and connect type, the library's open whose
 recipe equals the handler's, or none; and behind a station, the stop the handler sends
 after that open. A product the table does not list (no cached
-handler, or no ``open_live_stream`` action) has no recorded open. Pure lookups: no I/O.
+handler, or no ``open_live_stream`` action) has no recorded open. Where the station runs
+the HomeBase platform firmware (:func:`~.recipes.is_hb_platform`) the entries the
+handler changes there apply. Pure lookups: no I/O.
 """
 
 from __future__ import annotations
@@ -15,8 +17,14 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from ..exceptions import UnsupportedError
-from ._live_open_data import APP_VERSION, LIVE_OPEN, LIVE_STOP
-from .recipes import ConnectType, Recipe, open_live_stream_nvr
+from ._live_open_data import (
+    APP_VERSION,
+    LIVE_OPEN,
+    LIVE_OPEN_HB_PLATFORM,
+    LIVE_STOP,
+    LIVE_STOP_HB_PLATFORM,
+)
+from .recipes import ConnectType, Recipe, is_hb_platform, open_live_stream_nvr
 
 
 class LiveOpen(StrEnum):
@@ -71,29 +79,36 @@ class LiveStop(StrEnum):
     """A 1350 ``DeviceMsgBean`` of cmd 1004 naming the camera's channel."""
 
 
-_TABLE: Final[Mapping[str, Mapping[ConnectType, LiveOpen | None]]] = MappingProxyType(
-    {
-        code: MappingProxyType(
-            {
-                ConnectType(kind): None if mode is None else LiveOpen(mode)
-                for kind, mode in modes.items()
-            }
-        )
-        for code, modes in LIVE_OPEN.items()
-    }
-)
+def _opens(
+    rows: Mapping[str, Mapping[str, str | None]],
+) -> Mapping[str, Mapping[ConnectType, LiveOpen | None]]:
+    return MappingProxyType(
+        {
+            code: MappingProxyType(
+                {ConnectType(k): None if m is None else LiveOpen(m) for k, m in modes.items()}
+            )
+            for code, modes in rows.items()
+        }
+    )
 
-_STOPS: Final[Mapping[str, Mapping[ConnectType, LiveStop | None]]] = MappingProxyType(
-    {
-        code: MappingProxyType(
-            {
-                ConnectType(kind): None if stop is None else LiveStop(stop)
-                for kind, stop in stops.items()
-            }
-        )
-        for code, stops in LIVE_STOP.items()
-    }
-)
+
+def _stops(
+    rows: Mapping[str, Mapping[str, str | None]],
+) -> Mapping[str, Mapping[ConnectType, LiveStop | None]]:
+    return MappingProxyType(
+        {
+            code: MappingProxyType(
+                {ConnectType(k): None if s is None else LiveStop(s) for k, s in stops.items()}
+            )
+            for code, stops in rows.items()
+        }
+    )
+
+
+_TABLE: Final = _opens(LIVE_OPEN)
+_STOPS: Final = _stops(LIVE_STOP)
+_PLATFORM_TABLE: Final = _opens(LIVE_OPEN_HB_PLATFORM)
+_PLATFORM_STOPS: Final = _stops(LIVE_STOP_HB_PLATFORM)
 
 
 def multi_camera_open(mode: LiveOpen, *, channel: int, player: Mapping[str, Any]) -> Recipe:
@@ -120,26 +135,51 @@ def has_live_open(product_code: str | None) -> bool:
     return product_code is not None and product_code.upper() in _TABLE
 
 
-def live_open(product_code: str | None, connect: ConnectType) -> LiveOpen | None:
-    """The open the handler of ``product_code`` sends under ``connect``; None when the
-    product is not listed or its handler sends an open the library does not implement
-    (see :func:`has_live_open` to tell the two apart)."""
+def _lookup(
+    base: Mapping[str, Mapping[ConnectType, Any]],
+    platform: Mapping[str, Mapping[ConnectType, Any]],
+    product_code: str | None,
+    connect: ConnectType,
+    station_firmware: str | None,
+) -> Any:
     if product_code is None:
         return None
-    return _TABLE.get(product_code.upper(), {}).get(connect)
+    code = product_code.upper()
+    changed = platform.get(code, {}) if is_hb_platform(station_firmware) else {}
+    return changed[connect] if connect in changed else base.get(code, {}).get(connect)
 
 
-def live_stop(product_code: str | None, connect: ConnectType) -> LiveStop | None:
+def live_open(
+    product_code: str | None, connect: ConnectType, *, station_firmware: str | None = None
+) -> LiveOpen | None:
+    """The open the handler of ``product_code`` sends under ``connect``, the station
+    running ``station_firmware`` (None: unknown); None when the product is not listed or
+    its handler sends an open the library does not implement (see :func:`has_live_open`
+    to tell the two apart)."""
+    mode: LiveOpen | None = _lookup(
+        _TABLE, _PLATFORM_TABLE, product_code, connect, station_firmware
+    )
+    return mode
+
+
+def live_stop(
+    product_code: str | None, connect: ConnectType, *, station_firmware: str | None = None
+) -> LiveStop | None:
     """The stop the handler of ``product_code`` sends after its open behind a
-    ``connect`` station; None where it sends no open there, or a stop the library does
-    not implement."""
-    if product_code is None:
-        return None
-    return _STOPS.get(product_code.upper(), {}).get(connect)
+    ``connect`` station running ``station_firmware``; None where it sends no open there,
+    or a stop the library does not implement."""
+    stop: LiveStop | None = _lookup(
+        _STOPS, _PLATFORM_STOPS, product_code, connect, station_firmware
+    )
+    return stop
 
 
 def library_live_open(
-    product_code: str | None, connect: ConnectType, *, over_webrtc: bool
+    product_code: str | None,
+    connect: ConnectType,
+    *,
+    over_webrtc: bool,
+    station_firmware: str | None = None,
 ) -> LiveOpen | None:
     """The open the library sends for ``product_code`` under ``connect``: none where the
     eufy app streams the device over WebRTC (``over_webrtc``, from
@@ -148,12 +188,13 @@ def library_live_open(
     behind a station of any kind the :data:`STATION_OPENS`, and a 1700, bare 1003 or
     multi-camera open where the library sends the handler's stop there
     (:func:`live_stop`): on the station's session, with the camera's channel in the frame
-    header, as the eufy app sends it. None otherwise."""
+    header, as the eufy app sends it. None otherwise. ``station_firmware`` is the
+    firmware of the station the device is reached through (None: unknown)."""
     if over_webrtc:
         return None
-    mode = live_open(product_code, connect)
+    mode = live_open(product_code, connect, station_firmware=station_firmware)
     if connect is ConnectType.SINGLE or mode in STATION_OPENS:
         return mode
-    if mode is None or live_stop(product_code, connect) is None:
+    if mode is None or live_stop(product_code, connect, station_firmware=station_firmware) is None:
         return None
     return mode

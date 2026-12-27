@@ -9,8 +9,11 @@ capability table (``hb_capability_config.json``) and a Remote Config snapshot ad
 app's own conditions. Per model and feature the file records a grade (``declared`` or
 ``unknown``) with its source, the mode-table storage and param per mode (the param the
 handler updates after an ``arming_config`` write for each mode), the cross-camera
-tracking times, firmware gates and the restart request. Hardware grades are not
-generated (``station_config_support._VERIFIED``). Runs on a maintainer host only;
+tracking times, firmware gates and the restart request. The handlers run with the
+station on firmware ``BELOW_PLATFORM``, then on ``HB_PLATFORM_FIRMWARE``; where the second
+run's mode tables differ they are recorded apart (``MODE_TABLE_STORAGE_HB_PLATFORM``,
+``MODE_TABLE_PARAMS_HB_PLATFORM``), and any other difference fails the run. Hardware
+grades are not generated (``station_config_support._VERIFIED``). Runs on a maintainer host only;
 nothing at runtime executes vendor code.
 
     gen_station_config.py [--data DIR] [--cache DIR] [--remote-config FILE] [--out FILE] [--check]
@@ -23,6 +26,7 @@ descriptions and handlers (``<PN>/td.json``, ``<PN>/<PN>Handle.mix.js``);
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import importlib.util
 import json
 import re
@@ -33,9 +37,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from anker_eufy_security.devices.recipes import HB_PLATFORM_FIRMWARE
 from anker_eufy_security.devices.station_config_support import ModeTableStorage, StationFeature
 from anker_eufy_security.models import GuardMode
-from anker_eufy_security.p2p.station_config_codecs import STORED_MODE_TABLE_PARAMS
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA = ROOT / ".work" / "notes" / "hb-config" / "data"
@@ -43,6 +47,8 @@ DEFAULT_CACHE = ROOT / ".work" / "cache" / "things_all"
 DEFAULT_REMOTE_CONFIG = ROOT / ".work" / "tools" / "data" / "firebase_rc_EE.json"
 DEFAULT_OUT = ROOT / "src" / "anker_eufy_security" / "devices" / "_station_config_data.py"
 CAPABILITY_FILE = "hb_capability_config.json"
+#: The station firmware of the main run: below the HomeBase platform firmware.
+BELOW_PLATFORM = "1.0.0.0"
 # the app build every generator's inputs come from: scripts/data/app_version.json
 APP_VERSION = json.loads(
     (ROOT / "scripts" / "data" / "app_version.json").read_text(encoding="utf-8")
@@ -152,8 +158,8 @@ def _harness() -> ModuleType:
     return module
 
 
-def _device(code: str) -> dict[str, Any]:
-    """The station itself as the handler's device (synthetic serial)."""
+def _device(code: str, firmware: str) -> dict[str, Any]:
+    """The station itself on ``firmware`` as the handler's device (synthetic serial)."""
     serial = f"{code}P0000000001"
     return {
         "device_sn": serial,
@@ -162,7 +168,7 @@ def _device(code: str) -> dict[str, Any]:
         "device_pn": code,
         "device_channel": 0,
         "channel": 0,
-        "main_sw_version": "9.9.9.9",
+        "main_sw_version": firmware,
         "params": [],
     }
 
@@ -241,9 +247,6 @@ def _unknown_model(code: str) -> Model:
 def _storage(params: Mapping[int, int]) -> str | None:
     if len(set(params.values())) != len(TABLE_MODES):
         return None
-    by_mode = {GuardMode(m): p for m, p in params.items()}
-    if by_mode == dict(STORED_MODE_TABLE_PARAMS):
-        return ModeTableStorage.HB3_TABLES.value
     if all(p in PRO_ALARM_PARAMS for p in params.values()):
         return ModeTableStorage.PRO_ALARM.value
     return ModeTableStorage.ACTION_PARAMS.value
@@ -254,12 +257,13 @@ def _model(
     cache: Path,
     code: str,
     professional: frozenset[str],
+    firmware: str,
 ) -> Model:
     td = tm.load_td(cache, code)
     td = td["things_list"][0] if "things_list" in td else td
     properties = {p["identifier"]: p for p in td.get("properties", [])}
     actions = {a["identifier"] for a in td.get("actions", [])}
-    device = _device(code)
+    device = _device(code, firmware)
 
     def declared(request: Request) -> bool:
         if request.kind == "set":
@@ -407,10 +411,20 @@ def generate(data: Path, cache: Path, remote_config: Path) -> dict[str, Any]:
     remote = json.loads(remote_config.read_text(encoding="utf-8"))
     entries: Mapping[str, Any] = remote["entries"]
     cached = set(tm.cached_product_codes(cache))
-    models = {
-        code: _model(tm, cache, code, professional) if code in cached else _unknown_model(code)
-        for code in sorted(STATIONS)
-    }
+    models: dict[str, Model] = {}
+    platform: dict[str, Model] = {}
+    for code in sorted(STATIONS):
+        if code not in cached:
+            models[code] = _unknown_model(code)
+            continue
+        models[code] = _model(tm, cache, code, professional, BELOW_PLATFORM)
+        newer = _model(tm, cache, code, professional, HB_PLATFORM_FIRMWARE)
+        if dataclasses.replace(newer, storage=None, mode_params={}) != dataclasses.replace(
+            models[code], storage=None, mode_params={}
+        ):
+            raise SystemExit(f"{code}: the platform firmware changes more than the mode tables")
+        if newer.mode_params != models[code].mode_params:
+            platform[code] = newer
     min_firmware: dict[str, dict[str, str]] = {}
     for (code, feature), key in sorted(REMOTE_CONFIG_GATES.items()):
         value = entries.get(key)
@@ -419,6 +433,7 @@ def generate(data: Path, cache: Path, remote_config: Path) -> dict[str, Any]:
     return {
         "template": int(remote["template_version"]),
         "models": models,
+        "platform": platform,
         "min_firmware": min_firmware,
     }
 
@@ -430,8 +445,9 @@ def render(result: Mapping[str, Any]) -> str:
         '"""Generated by scripts/gen_station_config.py from the eufy app\'s thing',
         "descriptions, product handlers, HomeBase capability table and a Remote Config",
         "snapshot; do not edit. Per station product code: each feature's grade and source,",
-        "the mode-table storage and param per mode, the cross-camera tracking times",
-        '(seconds), firmware gates and the restart request ``(cmd, sub-command)``."""',
+        "the mode-table storage and param per mode (the ``_HB_PLATFORM`` tables where the",
+        f"station runs firmware {HB_PLATFORM_FIRMWARE} or later), the cross-camera tracking",
+        'times (seconds), firmware gates and the restart request ``(cmd, sub-command)``."""',
         "",
         "from typing import Final",
         "",
@@ -460,6 +476,17 @@ def render(result: Mapping[str, Any]) -> str:
         if m.mode_params:
             pairs = ", ".join(f"{mode}: {param}" for mode, param in m.mode_params.items())
             lines.append(f"    {json.dumps(code)}: {{{pairs}}},")
+    platform: Mapping[str, Model] = result["platform"]
+    lines += ["}", "", "MODE_TABLE_STORAGE_HB_PLATFORM: Final[dict[str, str]] = {"]
+    lines += [
+        f"    {json.dumps(code)}: {json.dumps(m.storage)},"
+        for code, m in platform.items()
+        if m.storage is not None
+    ]
+    lines += ["}", "", "MODE_TABLE_PARAMS_HB_PLATFORM: Final[dict[str, dict[int, int]]] = {"]
+    for code, m in platform.items():
+        pairs = ", ".join(f"{mode}: {param}" for mode, param in m.mode_params.items())
+        lines.append(f"    {json.dumps(code)}: {{{pairs}}},")
     lines += ["}", "", "CROSS_CAMERA_INTERVALS: Final[dict[str, tuple[int, ...]]] = {"]
     for code, m in models.items():
         if m.intervals:

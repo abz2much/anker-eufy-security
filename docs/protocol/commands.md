@@ -1018,13 +1018,17 @@ by a receipt (code 0) and no `0x0547`.
 - 1157–1161 (`ARM_DELAY_*`, not in the parameter dump) are, to the app, a base64 JSON
   copy of each mode's table, not a number.
 - **The body is the same on every model [app]**; models differ in where the station's
-  copy of the table lives after the write (`mode_table_storage`):
+  copy of the table lives after the write (`mode_table_storage`, which takes the
+  station's firmware):
 
   | layout | models | the mode's table after a 1255 |
   |---|---|---|
-  | `ACTION_PARAMS` | T8001, T8002, T8010, T8025 | each device's per-mode params (actions 1239/1225/1148–1150, delays 1166–1175) |
-  | `HB3_TABLES` | T8030 | the devices' params, and the whole table in 1158 Away, 1157 Home, 1159–1161 Custom 1–3, 1177 Disarmed |
-  | `PRO_ALARM` | T8020, T8023, T8024, T8026 (and the T8N00/T9000, not supported) | the devices' params, and the whole table in 61301 Away, 61300 Home, 61307–61309 Custom 1–3, 61306 Disarmed |
+  | `ACTION_PARAMS` | T8001, T8002, T8010, T8025, T8030 below firmware 4.4.5.0 | each device's per-mode params (actions 1239/1225/1148–1150, delays 1166–1175) |
+  | `PRO_ALARM` | T8020, T8023, T8024, T8026, T8030 from firmware 4.4.5.0 (and the T8N00/T9000, not supported) | the devices' params, and the whole table in 61301 Away, 61300 Home, 61307–61309 Custom 1–3, 61306 Disarmed |
+
+  The HomeBase 3 (T8030) handler switches at station firmware 4.4.5.0, the app's
+  "HomeBase platform" version (`is_hb_platform`). A HomeBase 3 below it may also keep
+  the older copy in 1157–1161 / 1177, which the library still reads as a fallback.
 
   The eufy app reads the `PRO_ALARM` models' tables from the devices' params; the
   library does the same and falls back to the stored copy where no device reports the

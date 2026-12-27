@@ -70,18 +70,26 @@ def schedule(*slots: tuple[int, int, int, int]) -> str:
 
 
 def _offline_station(
-    sub_devices: tuple[CloudDevice, ...] = (CAMERA,), *, pn: str | None = None
+    sub_devices: tuple[CloudDevice, ...] = (CAMERA,),
+    *,
+    pn: str | None = None,
+    firmware: str | None = None,
 ) -> Station:
     async def no_credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
         raise AssertionError("not connecting")
 
     session = StationSession(SYNTHETIC.station_sn, no_credentials, host=None)
     hub = STATION if pn is None else dataclasses.replace(STATION, raw={"device_new_pn": pn})
+    if firmware is not None:
+        hub = dataclasses.replace(hub, main_sw_version=firmware)
     return Station(hub, session, sub_devices=sub_devices)
 
 
-def _cloud_entry(params: dict[int, str], *, pn: str | None = None) -> CloudDevice:
-    """The hub's cloud device with ``params``; ``pn`` sets its product code."""
+def _cloud_entry(
+    params: dict[int, str], *, pn: str | None = None, firmware: str | None = None
+) -> CloudDevice:
+    """The hub's cloud device with ``params``; ``pn`` sets its product code, ``firmware``
+    its firmware."""
     raw: dict[str, Any] = {
         "params": [
             {"param_type": pid, "param_value": value, "update_time": 1.7e9}
@@ -90,7 +98,8 @@ def _cloud_entry(params: dict[int, str], *, pn: str | None = None) -> CloudDevic
     }
     if pn is not None:
         raw["device_new_pn"] = pn
-    return dataclasses.replace(STATION, raw=raw)
+    hub = STATION if firmware is None else dataclasses.replace(STATION, main_sw_version=firmware)
+    return dataclasses.replace(hub, raw=raw)
 
 
 def state_of(
@@ -99,12 +108,13 @@ def state_of(
     cloud: dict[int, str] | None = None,
     blocks: dict[int, dict[int, str]] | None = None,
     pn: str | None = None,
+    firmware: str | None = None,
 ) -> StationState:
     """The state of the synthetic hub from its own block, a cloud copy and device blocks;
-    ``pn`` makes it a station of that product code."""
-    st = _offline_station(pn=pn)
+    ``pn`` makes it a station of that product code, ``firmware`` sets its firmware."""
+    st = _offline_station(pn=pn, firmware=firmware)
     if cloud is not None:
-        st.apply_cloud_device(_cloud_entry(cloud, pn=pn))
+        st.apply_cloud_device(_cloud_entry(cloud, pn=pn, firmware=firmware))
     dump = ParamDump()
     dump.ingest(
         {
@@ -453,6 +463,20 @@ def test_a_homebase_3_does_not_read_the_pro_alarm_params() -> None:
     assert [d.action for d in away.devices] == [1]
     assert state.devices[0].stored_mode_params == {}
     assert state.setting("camera_action_away", device_sn=SYNTHETIC.camera_sn) is None
+
+
+def test_a_homebase_3_on_the_platform_firmware_reads_the_pro_alarm_params() -> None:
+    """From firmware 4.4.5.0 the eufy app reads a HomeBase 3's tables from 61300-61309."""
+    state = state_of(
+        {1224: "0", 61301: pro_alarm_table(0, {0: 9}, alarm=([0], 30))},
+        cloud={1158: stored_table(0, {0: 1}, alarm=([], 0))},
+        blocks={0: {1101: "87"}},
+        firmware="4.4.5.0",
+    )
+    away = build_station_config(state).mode_tables[GuardMode.AWAY]
+    assert away is not None
+    assert [d.action for d in away.devices] == [9]
+    assert state.setting("camera_action_away", device_sn=SYNTHETIC.camera_sn) == 9
 
 
 def test_an_undecodable_pro_alarm_table_is_none_and_says_why() -> None:

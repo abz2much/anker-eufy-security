@@ -2,7 +2,8 @@
 edit. Per product code and connect type, the library open (``LiveOpen`` value) that
 reproduces the handler's ``open_live_stream``, or None; and behind a station,
 where the handler sends an open, the library stop (``LiveStop`` value) its
-``close_live_stream`` is, or None."""
+``close_live_stream`` is, or None. The ``_HB_PLATFORM`` tables hold the entries
+that differ where the station runs firmware 4.4.5.0 or later."""
 
 from typing import Final
 
@@ -2836,6 +2837,195 @@ LIVE_STOP: Final[dict[str, dict[str, str | None]]] = {
         "M8023": "bare",
         "M8024": "bare",
         "M8025": "station",
+        "HB3": "station",
+    },
+}
+
+LIVE_OPEN_HB_PLATFORM: Final[dict[str, dict[str, str | None]]] = {
+    "T7000": {
+        "HB3": "nvr",
+    },
+    "T7100": {
+        "HB3": "nvr",
+    },
+    "T8040": {
+        "HB3": "nvr",
+    },
+    "T8110": {
+        "HB3": "nvr",
+    },
+    "T8110E": {
+        "HB3": "nvr",
+    },
+    "T8119": {
+        "HB3": "nvr",
+    },
+    "T8144": {
+        "HB3": "nvr",
+    },
+    "T814X": {
+        "HB3": "nvr",
+    },
+    "T814XS": {
+        "HB3": "nvr",
+    },
+    "T8170": {
+        "HB3": "nvr",
+    },
+    "T8170E": {
+        "HB3": "nvr",
+    },
+    "T817L": {
+        "HB3": "nvr",
+    },
+    "T81A0": {
+        "HB3": "nvr",
+    },
+    "T8200": {
+        "HB3": "nvr",
+    },
+    "T8200X": {
+        "HB3": "nvr",
+    },
+    "T8201": {
+        "HB3": "nvr",
+    },
+    "T8201X": {
+        "HB3": "nvr",
+    },
+    "T8202": {
+        "HB3": "nvr",
+    },
+    "T8210": {
+        "HB3": "nvr",
+    },
+    "T8210C": {
+        "HB3": "nvr",
+    },
+    "T8214": {
+        "HB3": "nvr",
+    },
+    "T8214C": {
+        "HB3": "nvr",
+    },
+    "T8220": {
+        "HB3": "nvr",
+    },
+    "T8221": {
+        "HB3": "nvr",
+    },
+    "T8222": {
+        "HB3": "nvr",
+    },
+    "T8223": {
+        "HB3": "nvr",
+    },
+    "T8224": {
+        "HB3": "nvr",
+    },
+    "T8400": {
+        "HB3": "nvr",
+    },
+    "T8410": {
+        "HB3": "nvr",
+    },
+    "T8411": {
+        "HB3": "nvr",
+    },
+    "T8414": {
+        "HB3": "nvr",
+    },
+    "T8420X": {
+        "HB3": "nvr",
+    },
+    "T8422": {
+        "HB3": "nvr",
+    },
+    "T8423": {
+        "HB3": "nvr",
+    },
+    "T8424": {
+        "HB3": "nvr",
+    },
+    "T8426": {
+        "HB3": "nvr",
+    },
+    "T8441": {
+        "HB3": "nvr",
+    },
+    "T8442": {
+        "HB3": "nvr",
+    },
+    "T8452": {
+        "HB3": "nvr",
+    },
+    "T8453": {
+        "HB3": "nvr",
+    },
+    "T84A1": {
+        "HB3": "nvr",
+    },
+    "T8530": {
+        "HB3": "nvr",
+    },
+    "T8531": {
+        "HB3": "nvr",
+    },
+    "T85M0": {
+        "HB3": "nvr",
+    },
+    "T85V0": {
+        "HB3": "nvr",
+    },
+    "T86C1": {
+        "HB3": "nvr",
+    },
+    "T86P2": {
+        "HB3": "nvr",
+    },
+    "T8E00": {
+        "HB3": "nvr",
+    },
+    "T8E00E": {
+        "HB3": "nvr",
+    },
+    "T8N00": {
+        "HB3": "nvr",
+    },
+    "T8P00": {
+        "HB3": "nvr",
+    },
+    "T8P10": {
+        "HB3": "nvr",
+    },
+    "T8W11": {
+        "HB3": "nvr",
+    },
+    "T9000": {
+        "HB3": "nvr",
+    },
+}
+
+LIVE_STOP_HB_PLATFORM: Final[dict[str, dict[str, str | None]]] = {
+    "T8180": {
+        "HB3": "station",
+    },
+    "T8215": {
+        "HB3": "station",
+    },
+    "T8217": {
+        "HB3": "station",
+    },
+    "T8223": {
+        "HB3": "station",
+    },
+    "T8224": {
+        "HB3": "station",
+    },
+    "T8404": {
+        "HB3": "station",
+    },
+    "T8L60": {
         "HB3": "station",
     },
 }

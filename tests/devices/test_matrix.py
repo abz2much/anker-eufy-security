@@ -126,7 +126,8 @@ def test_station_configuration_has_a_grid_and_a_table_per_station_model() -> Non
     assert "## Station configuration" in text
     assert "| mode_tables | yes |" in text
     assert "### Station configuration of T8030" in text
-    assert "Mode tables: hb3_tables (away 1158, home 1157" in text
+    assert "Mode tables: action_params (away 1239, home 1225" in text
+    assert "Mode tables from station firmware 4.4.5.0: pro_alarm (away 61301" in text
     assert "### Station configuration of T8040" in text
 
 

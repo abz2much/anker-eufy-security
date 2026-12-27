@@ -2259,8 +2259,13 @@ class Station:
         own_settings = self._settings_by_key(self.serial)
         setting_params, param_sources = self._setting_params(station, own_settings)
         product_code = self._product_code(self.serial)
-        stored = stored_device_params(setting_params, product_code, blocks)
         dump_firmware = _text_or_none(dump.meta.get("main_sw_version"))
+        stored = stored_device_params(
+            setting_params,
+            product_code,
+            blocks,
+            firmware=dump_firmware or self.device.main_sw_version,
+        )
         devices = {}
         reads: dict[int, tuple[BatteryRead, ...]] = {}
         for channel, params in blocks.items():
@@ -2981,7 +2986,9 @@ class Station:
             self._refuse_live(device.device_sn)
             mode = self._live_open_of(device.device_sn)
             stop = live_stop(
-                self._product_code(device.device_sn), self._connect_type_of(device.device_sn)
+                self._product_code(device.device_sn),
+                self._connect_type_of(device.device_sn),
+                station_firmware=self.device.main_sw_version,
             )
             if mode in NVR_OPENS:
                 await self._read_lens_params(channel)
@@ -3146,6 +3153,7 @@ class Station:
             self._product_code(device_sn),
             self._connect_type_of(device_sn),
             over_webrtc=self.app_uses_webrtc(device_sn),
+            station_firmware=self.device.main_sw_version,
         )
 
     def _over_webrtc(self, device_sn: str, sends: str) -> str | None:

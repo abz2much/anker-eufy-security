@@ -19,7 +19,7 @@ from anker_eufy_security.devices.live_open import (
     library_live_open,
     live_stop,
 )
-from anker_eufy_security.devices.recipes import PARENT_CONNECT_TYPES, ConnectType
+from anker_eufy_security.devices.recipes import PARENT_CONNECT_TYPES, ConnectType, is_hb_platform
 from anker_eufy_security.exceptions import UnsupportedError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -176,6 +176,64 @@ def test_the_handlers_stop_after_its_open_behind_a_station(
     code: str | None, connect: ConnectType, stop: LiveStop | None
 ) -> None:
     assert live_stop(code, connect) is stop
+
+
+@pytest.mark.parametrize(
+    ("firmware", "platform"),
+    [
+        ("4.4.5.0", True),
+        ("4.10.0.0", True),
+        ("4.4.4.9", False),
+        ("3.8.7.4", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_the_homebase_platform_starts_at_firmware_4_4_5_0(
+    firmware: str | None, platform: bool
+) -> None:
+    assert is_hb_platform(firmware) is platform
+
+
+@pytest.mark.parametrize(
+    ("code", "below", "platform"),
+    [
+        ("T7100", LiveOpen.STATION, LiveOpen.NVR),
+        ("T8223", LiveOpen.SINGLE, LiveOpen.NVR),
+        ("T8530", LiveOpen.BARE, LiveOpen.NVR),
+        ("T8160", LiveOpen.NVR, LiveOpen.NVR),
+    ],
+)
+def test_behind_a_homebase_3_the_open_follows_its_platform_firmware(
+    code: str, below: LiveOpen, platform: LiveOpen
+) -> None:
+    hb3 = ConnectType.HB3
+    assert live_open.live_open(code, hb3) is below
+    assert live_open.live_open(code, hb3, station_firmware="3.8.7.4") is below
+    assert live_open.live_open(code, hb3, station_firmware="4.4.5.0") is platform
+    assert library_live_open(code, hb3, over_webrtc=False, station_firmware="4.4.5.0") is platform
+
+
+@pytest.mark.parametrize("code", ["T8180", "T8223", "T8L60"])
+def test_behind_a_homebase_3_the_stop_follows_its_platform_firmware(code: str) -> None:
+    assert live_stop(code, ConnectType.HB3) is LiveStop.BARE
+    assert live_stop(code, ConnectType.HB3, station_firmware="4.4.5.0") is LiveStop.STATION
+
+
+def test_the_platform_firmware_changes_nothing_behind_another_station() -> None:
+    for code, modes in live_open._TABLE.items():
+        for connect in modes:
+            if connect is ConnectType.HB3:
+                continue
+            new = "4.5.0.0"
+            assert live_open.live_open(code, connect, station_firmware=new) is modes[connect]
+            assert live_stop(code, connect, station_firmware=new) is live_stop(code, connect)
+
+
+def test_a_stop_is_recorded_for_every_open_behind_a_homebase_3_on_the_platform() -> None:
+    for code in live_open._TABLE:
+        if live_open.live_open(code, ConnectType.HB3, station_firmware="4.4.5.0") is not None:
+            assert live_stop(code, ConnectType.HB3, station_firmware="4.4.5.0") is not None, code
 
 
 def test_a_stop_is_recorded_for_every_open_behind_a_station() -> None:

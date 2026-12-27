@@ -416,6 +416,15 @@ Behind a NVR, a T9000, a T7000 or a HomeBase 4 most handlers send the multi-came
 with fields the library does not build, or flag the request `webRtc`; the app streams
 every device there over WebRTC in any case.
 
+Behind a HomeBase 3 on firmware 4.4.5.0 or later (the app's "HomeBase platform"
+version, `isHBPlatformVersion`), 54 products' handlers send the multi-camera open
+instead of the open above, and 7 stop with the 1350/1004 instead of the bare 1004
+(T8180, T8215, T8217, T8223, T8224, T8404, T8L60). The generator runs the handlers a
+second time with the station on 4.4.5.0 and records those entries apart
+(`LIVE_OPEN_HB_PLATFORM`, `LIVE_STOP_HB_PLATFORM`); the library applies them from the
+station's firmware. Nothing changes behind any other station, or below 4.4.5.0. Not
+checked on a device: no HomeBase 3 on 4.4.5.0 was available.
+
 The library sends the recorded open: on the device's own session every one; behind a
 station of any kind `station` and `station_v5`, and a 1700, bare 1003 or multi-camera
 open where the handler's stop there is one the library sends, as the eufy app sends them

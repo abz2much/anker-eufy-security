@@ -4776,6 +4776,21 @@ async def test_the_lens_view_changes_nothing_for_a_camera_with_the_station_open(
     assert payload["stitch_mode"] == 1
 
 
+@pytest.mark.parametrize(("firmware", "multi_camera"), [("3.8.7.4", False), ("4.4.5.0", True)])
+async def test_behind_a_homebase_3_the_open_follows_the_station_firmware(
+    station: Station, fake: FakeStation, firmware: str, multi_camera: bool
+) -> None:
+    # A T8110's handler sends the multi-camera open from HomeBase 3 firmware 4.4.5.0.
+    camera = dataclasses.replace(CAMERA, device_sn="T8110P2000067890")
+    hub_device = dataclasses.replace(station.device, main_sw_version=firmware)
+    hub = Station(hub_device, station.session, sub_devices=[camera])
+    assert not hub.app_uses_webrtc(camera.device_sn)
+    async with await hub.async_open_live(camera.device_sn) as stream:
+        await anext(aiter(stream))
+    (payload,) = fake.live_open_payloads
+    assert ("station_video_type" not in payload) is multi_camera  # the station open's field
+
+
 @pytest.mark.parametrize(
     ("serial", "bare_stop"), [("T8600P2000067890", False), ("T8440P2000067890", True)]
 )

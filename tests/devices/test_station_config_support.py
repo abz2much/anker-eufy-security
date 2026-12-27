@@ -147,7 +147,7 @@ def test_alarm_affecting_features() -> None:
 @pytest.mark.parametrize(
     ("code", "storage"),
     [
-        ("T8030", ModeTableStorage.HB3_TABLES),
+        ("T8030", ModeTableStorage.ACTION_PARAMS),
         ("T8001", ModeTableStorage.ACTION_PARAMS),
         ("T8025", ModeTableStorage.ACTION_PARAMS),
         ("T8020", ModeTableStorage.PRO_ALARM),
@@ -166,8 +166,6 @@ def test_mode_table_storage(code: str, storage: ModeTableStorage) -> None:
         GuardMode.CUSTOM_3,
         GuardMode.DISARMED,
     }
-    if storage is ModeTableStorage.HB3_TABLES:
-        assert params == STORED_MODE_TABLE_PARAMS
     if storage is ModeTableStorage.PRO_ALARM:
         assert params == PRO_ALARM_MODE_TABLE_PARAMS
         assert stored_mode_table_params(code) == PRO_ALARM_MODE_TABLE_PARAMS
@@ -176,6 +174,29 @@ def test_mode_table_storage(code: str, storage: ModeTableStorage) -> None:
     if storage is ModeTableStorage.ACTION_PARAMS:
         assert params[GuardMode.AWAY] == 1239
         assert params[GuardMode.HOME] == 1225
+
+
+@pytest.mark.parametrize("firmware", ["4.4.5.0", "4.5.0.0"])
+def test_a_homebase_3_on_the_platform_firmware_keeps_the_pro_alarm_tables(firmware: str) -> None:
+    assert mode_table_storage("T8030", firmware=firmware) is ModeTableStorage.PRO_ALARM
+    assert mode_table_params("T8030", firmware=firmware) == PRO_ALARM_MODE_TABLE_PARAMS
+    assert stored_mode_table_params("T8030", firmware=firmware) == PRO_ALARM_MODE_TABLE_PARAMS
+
+
+@pytest.mark.parametrize("firmware", [None, "", "3.8.7.4", "4.4.4.9"])
+def test_a_homebase_3_below_the_platform_firmware_keeps_its_action_params(
+    firmware: str | None,
+) -> None:
+    assert mode_table_storage("T8030", firmware=firmware) is ModeTableStorage.ACTION_PARAMS
+    assert stored_mode_table_params("T8030", firmware=firmware) == STORED_MODE_TABLE_PARAMS
+
+
+def test_the_platform_firmware_changes_no_other_models_tables() -> None:
+    for code in ON_RECORD:
+        if code == "T8030":
+            continue
+        assert mode_table_storage(code, firmware="4.5.0.0") is mode_table_storage(code), code
+        assert mode_table_params(code, firmware="4.5.0.0") == mode_table_params(code), code
 
 
 def test_every_model_with_a_mode_table_names_its_storage() -> None:

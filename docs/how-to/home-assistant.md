@@ -3692,10 +3692,11 @@ station.config  # the same, built from the current state, no I/O
   the cloud list, which lags a write until the next list fetch). None when no source
   carries the table (a mode never configured); a table is never invented.
   Where the stored copy lives depends on the model
-  (`mode_table_storage(product_code)`):
-  - `ACTION_PARAMS` (T8001, T8002, T8010, T8025): the devices' per-mode parameters only.
-  - `HB3_TABLES` (T8030): the devices' parameters, else 1157-1161 / 1177.
-  - `PRO_ALARM` (T8020, T8023, T8024, T8026): the devices' parameters, as the eufy app
+  and its firmware (`mode_table_storage(product_code, firmware=...)`):
+  - `ACTION_PARAMS` (T8001, T8002, T8010, T8025, and the T8030 below firmware 4.4.5.0):
+    the devices' per-mode parameters, else (on a HomeBase 3) 1157-1161 / 1177.
+  - `PRO_ALARM` (T8020, T8023, T8024, T8026, and the T8030 from firmware 4.4.5.0): the
+    devices' parameters, as the eufy app
     reads these models, else the station's 61300 Home, 61301 Away, 61307-61309 Custom 1-3
     and 61306 Disarmed (the parameter dump first, then the cloud list). The per-mode
     settings (`camera_action_<mode>`, `alarm_delay_<mode>`, ...) read the same copy where

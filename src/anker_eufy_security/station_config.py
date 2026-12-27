@@ -437,12 +437,14 @@ def _mode_table(
             if table.actions:
                 sources[name] = ValueSource.P2P
                 return _view(mode, table.actions, table.alarm_delays, table.leaving_delays, serials)
-    pid = stored_mode_table_params(state.product_code).get(mode)
+    pid = stored_mode_table_params(state.product_code, firmware=state.firmware).get(mode)
     raw, source = _param(state, pid) if pid is not None else (None, None)
     if raw is None:
         return None
     try:
-        stored = stored_mode_table(state.setting_params, state.product_code, mode)
+        stored = stored_mode_table(
+            state.setting_params, state.product_code, mode, firmware=state.firmware
+        )
     except ProtocolError as err:
         unreadable[name] = str(err)
         return None
@@ -453,12 +455,17 @@ def _mode_table(
 
 
 def stored_mode_table(
-    params: Mapping[int, str | None], product_code: str | None, mode: GuardMode
+    params: Mapping[int, str | None],
+    product_code: str | None,
+    mode: GuardMode,
+    *,
+    firmware: str | None = None,
 ) -> StoredModeTable | None:
-    """``mode``'s table as the station stores it in its own ``params``, in the model's
-    layout (:func:`~.devices.station_config_support.stored_mode_table_params`); None when
+    """``mode``'s table as the station stores it in its own ``params``, in the layout of
+    the model on station ``firmware``
+    (:func:`~.devices.station_config_support.stored_mode_table_params`); None when
     absent. Raises ``ProtocolError`` for a value that is not that mode's table."""
-    layout = stored_mode_table_params(product_code)
+    layout = stored_mode_table_params(product_code, firmware=firmware)
     pid = layout.get(mode)
     return None if pid is None else decode_stored_mode_table(params.get(pid), mode, params=layout)
 
@@ -467,12 +474,15 @@ def stored_device_params(
     params: Mapping[int, str | None],
     product_code: str | None,
     blocks: Mapping[int, Mapping[int, str | None]],
+    *,
+    firmware: str | None = None,
 ) -> dict[int, dict[int, str]]:
     """channel → {per-mode param: value} a pro-alarm station's stored tables give its
     devices: for each mode no device block in ``blocks`` reports (its action param), the
     action and both delays of every device of the stored table (station ``params``). Empty
-    on any other model; a stored table that does not decode gives nothing."""
-    if mode_table_storage(product_code) is not ModeTableStorage.PRO_ALARM:
+    on any other model (on station ``firmware``); a stored table that does not decode
+    gives nothing."""
+    if mode_table_storage(product_code, firmware=firmware) is not ModeTableStorage.PRO_ALARM:
         return {}
     out: dict[int, dict[int, str]] = {}
     for mode in MODE_TABLE_MODES:
@@ -484,7 +494,7 @@ def stored_device_params(
         ):
             continue
         try:
-            stored = stored_mode_table(params, product_code, mode)
+            stored = stored_mode_table(params, product_code, mode, firmware=firmware)
         except ProtocolError:
             continue
         if stored is None:
