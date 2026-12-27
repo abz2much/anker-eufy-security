@@ -3485,7 +3485,9 @@ blockers = station.talkback_blockers(device_sn)  # tuple[TalkbackBlocker, ...]; 
 ```
 
 `talkback` is None for a device not paired to the station or whose thing description
-declares no talkback. A `Talkback` carries `offered` (True, False, or None when the
+declares no talkback. Pass the client a `country` (HA's `hass.config.country`): most
+products offer talkback only where the account's country is known, and the eufy app always
+knows it. A `Talkback` carries `offered` (True, False, or None when the
 account's country is unknown and decides it), `route` (`TalkbackRoute.P2P` or `WEBRTC`, as
 the live view), `connect` (the station kind it is reached through), `skip_command`,
 `duplex` (`TalkbackDuplex.FULL` or `HALF`), `codec` (`TalkbackCodec`, the declared value,

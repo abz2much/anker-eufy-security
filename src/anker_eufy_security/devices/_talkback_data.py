@@ -8,7 +8,7 @@ the handler's requests (None: the handler sends nothing). Conditions are groups 
 
 from typing import Any, Final
 
-APP_VERSION: Final = "6.1.40"
+APP_VERSION: Final = "6.1.61"
 
 TALKBACK: Final[dict[str, dict[str, Any]]] = {
     "T6310": {
@@ -63,84 +63,16 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
             "T9000": "talkback",
         },
     },
-    "T7000": {
-        "available": [],
-        "skip_command": False,
-        "duplex": [],
-        "audio_type": [],
-        "start": {
-            "SINGLE": "talkback_value",
-            "T7000": "talkback_value",
-            "HB1": "talkback_value",
-            "HB2": "talkback_value",
-            "M8020": "talkback_value",
-            "M8021": "talkback_value",
-            "M8022": "talkback_value",
-            "M8023": "talkback_value",
-            "M8024": "talkback_value",
-            "M8025": "talkback_value",
-            "HB3": "talkback_value",
-            "HB4": "talkback_value",
-            "NVR": "talkback_value",
-            "T9000": "talkback_value",
-        },
-        "stop": {
-            "SINGLE": "talkback",
-            "T7000": "talkback",
-            "HB1": "talkback",
-            "HB2": "talkback",
-            "M8020": "talkback",
-            "M8021": "talkback",
-            "M8022": "talkback",
-            "M8023": "talkback",
-            "M8024": "talkback",
-            "M8025": "talkback",
-            "HB3": "talkback",
-            "HB4": "talkback",
-            "NVR": "talkback",
-            "T9000": "talkback",
-        },
-    },
     "T7100": {
-        "available": [],
-        "skip_command": False,
-        "duplex": [],
-        "audio_type": [],
-        "start": {
-            "SINGLE": "talkback_value",
-            "T7000": "talkback_value",
-            "HB1": "talkback_value",
-            "HB2": "talkback_value",
-            "M8020": "talkback_value",
-            "M8021": "talkback_value",
-            "M8022": "talkback_value",
-            "M8023": "talkback_value",
-            "M8024": "talkback_value",
-            "M8025": "talkback_value",
-            "HB3": "talkback_value",
-            "HB4": "talkback_value",
-            "NVR": "talkback_value",
-            "T9000": "talkback_value",
-        },
-        "stop": {
-            "SINGLE": "talkback",
-            "T7000": "talkback",
-            "HB1": "talkback",
-            "HB2": "talkback",
-            "M8020": "talkback",
-            "M8021": "talkback",
-            "M8022": "talkback",
-            "M8023": "talkback",
-            "M8024": "talkback",
-            "M8025": "talkback",
-            "HB3": "talkback",
-            "HB4": "talkback",
-            "NVR": "talkback",
-            "T9000": "talkback",
-        },
-    },
-    "T8040": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [],
         "audio_type": [],
@@ -1842,7 +1774,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8170E": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2246,7 +2186,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8180": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2351,7 +2299,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8200": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2403,7 +2359,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8200X": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2455,7 +2419,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8201": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2507,7 +2479,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8201X": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2559,7 +2539,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8202": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -2611,7 +2599,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8203": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -3069,7 +3065,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8220": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -3121,7 +3125,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8221": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -3173,7 +3185,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8222": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -4613,7 +4633,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8452": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -4665,7 +4693,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8453": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -4777,7 +4813,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8530": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -4829,7 +4873,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8531": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [
@@ -5301,7 +5353,15 @@ TALKBACK: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "T8790": {
-        "available": [],
+        "available": [
+            [
+                ["user_country", "RE", "^(?i)(?!OM).*$"],
+            ],
+            [
+                ["user_country", "RE", "^(?i)OM.*"],
+                ["sdk_version", "<", "2.3.3.0"],
+            ],
+        ],
         "skip_command": False,
         "duplex": [
             [

@@ -1202,6 +1202,14 @@ The library sends AAC-LC over P2P on an open live view: in full duplex once the 
 view receives AAC-LC, in half duplex (push-to-talk) unless the live audio is AAC-ELD.
 The library's own talkback (`Station.async_talk`, E340 only) does not read this table.
 
+The usual condition offers talkback in every country but Oman (`OM`), and in Oman only
+below thing SDK 2.3.3.0, which the library takes as past (`THING_SDK_VERSION` 2.3.4.0).
+The country is the device's scope country, else the account's login country; where
+neither is known, `offered` is None and the library does not start talkback on those
+products. eufy's data of December 2026 adds the condition to 17 products (T7100, T8170E,
+T8180, T8200, T8200X, T8201, T8201X, T8202, T8203, T8220, T8221, T8222, T8452, T8453,
+T8530, T8531, T8790) and no longer declares talkback on the T7000 and T8040.
+
 - **Route:** as the live view's ([WebRTC or P2P](#webrtc-or-p2p-declared-eufy-app)).
 - **Start and stop:** the handler's `start_intercom` and `stop_intercom` per connect
   type. Three starts occur: a bare 1005 (`START_TALK_BACK`), a 1005 with `{"value": 0}`
