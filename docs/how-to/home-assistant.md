@@ -1734,7 +1734,7 @@ for an unknown id). All are exported from the package root.
 
 ### Models without a settings file
 
-The bundled files cover 168 product codes. For any other code of the account,
+The bundled files cover 169 product codes. For any other code of the account,
 `async_discover()` asks the cloud for its thing description, once on the first discovery
 and again on every `async_discover(refresh=True)`, in the same request as every other
 code. The request uses the cached cloud session and never logs in: without one, the
@@ -2131,7 +2131,7 @@ or one playback; on a standalone camera a thumbnail press is its event-count que
 one still fetch instead, with no history listing. Each day's query asks the station for
 every device's rows and the library picks the camera's, as the eufy app's camera screens
 do, on every station (verb 10011 on the app's HomeBase 3 group: the T8030, T8025,
-T8040 MindBase, T8N00, T9000 and T7000 NVR E5; 10017 on every other hub: a HomeBase 2, a
+T8040 MindBase, T8N00, T9000 and T7000 NVR E50; 10017 on every other hub: a HomeBase 2, a
 Wi-Fi Bridge & Doorbell Chime, a MiniBase Chime). Rows come newest first,
 so the page holding the camera's newest usable row is the last one asked; only pages of
 other devices' newer rows before it cost more. A day without a usable row of the camera
