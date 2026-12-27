@@ -116,16 +116,28 @@ def test_skip_intercom_cmd_is_read_from_the_model_config() -> None:
     assert talk.stop is None
 
 
+@pytest.mark.parametrize("code", ["T8210", "T8200", "T8530", "T7100"])
 @pytest.mark.parametrize(
     ("country", "offered"),
     [("DE", True), ("om", False), ("OMAN", False), (None, None)],
 )
-def test_the_start_actions_country_conditions(country: str | None, offered: bool | None) -> None:
-    """The T8210 is offered outside OM, and in OM only below a thing SDK the app is past."""
-    spec = talkback_spec("T8210")
+def test_the_start_actions_country_conditions(
+    code: str, country: str | None, offered: bool | None
+) -> None:
+    """Offered outside OM, and in OM only below a thing SDK the app is past; an unknown
+    country decides nothing. The T8200, T8530 and T7100 carry the rule since eufy's data
+    of December 2026."""
+    spec = talkback_spec(code)
     assert spec is not None
     talk = talkback_of(spec, _unit(country=country), ConnectType.HB3, over_webrtc=False)
     assert talk.offered is offered
+
+
+@pytest.mark.parametrize("code", ["T7000", "T8040"])
+def test_a_product_whose_thing_description_drops_talkback_is_not_listed(code: str) -> None:
+    """eufy's thing descriptions of the NVR E50 (T7000) and the T8040 no longer declare
+    the start action (December 2026)."""
+    assert talkback_spec(code) is None
 
 
 def test_a_product_without_conditions_is_always_offered() -> None:
@@ -142,7 +154,7 @@ def test_a_product_without_conditions_is_always_offered() -> None:
         ("T8210", TalkbackDuplex.FULL, TalkbackCodec.AAC_LC),
         ("T8160", TalkbackDuplex.HALF, TalkbackCodec.AAC_LC),  # no audio-type default: 0
         ("T8420", TalkbackDuplex.HALF, TalkbackCodec.PCM),
-        ("T7000", TalkbackDuplex.FULL, TalkbackCodec.AAC_LC),  # neither property: both 0
+        ("T7100", TalkbackDuplex.FULL, TalkbackCodec.AAC_LC),  # neither property: both 0
     ],
 )
 def test_duplex_and_codec(code: str, duplex: TalkbackDuplex, codec: TalkbackCodec) -> None:
