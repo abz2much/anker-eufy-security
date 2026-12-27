@@ -321,9 +321,9 @@
     }
   ],
   "handler": {
-    "large_version": 304,
-    "plugin_path_date": "2026/10/27",
-    "sha256": "2a3e24c9a89c81060bca9970ffe5e9ab168f99ce041aa4af728090d5d5528aa3"
+    "large_version": 309,
+    "plugin_path_date": "2026/12/03",
+    "sha256": "6a4f16d43e740ec15ca82a7594db262486cda1b3fdc7eb07e30e8a94e4c02e93"
   },
   "product_code": "T8172"
 }

@@ -24,17 +24,19 @@
           "mChannel": 1,
           "account_id": "0123456789abcdef0123456789abcdef01234567",
           "mValue3": 1003,
-          "mValueStrSub": "0123456789abcdef0123456789abcdef01234567",
           "mValue5": 0,
           "payload": {
+            "accountId": "0123456789abcdef0123456789abcdef01234567",
             "streamtype": 0,
             "camera_type": 0,
             "entrytype": 0,
-            "accountId": "0123456789abcdef0123456789abcdef01234567",
+            "stitch_mode": 1,
             "chn_list": [],
-            "key": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+            "key": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+            "cameraType": 0
           }
-        }
+        },
+        "rtcSendRoute": 0
       }
     },
     {
@@ -57,9 +59,9 @@
     }
   ],
   "handler": {
-    "large_version": 131,
-    "plugin_path_date": "2026/10/10",
-    "sha256": "820a1466bc4b09702ab80eee893d691e0667bf9f768a8c9a0e390e5f85d0b6d8"
+    "large_version": 132,
+    "plugin_path_date": "2026/12/04",
+    "sha256": "abdb6bca073e16fc2344b3d0c3b2a2bf8b21373cd69d785831d2d4139ddbd2ae"
   },
   "product_code": "T8160"
 }

@@ -86,9 +86,9 @@
     }
   ],
   "handler": {
-    "large_version": 164,
-    "plugin_path_date": "2026/10/16",
-    "sha256": "d043aa6ff85f876f5be9d61c707b1bf5253324acbd0bbbb0aad4e75ed20b8a68"
+    "large_version": 167,
+    "plugin_path_date": "2026/12/04",
+    "sha256": "f8a66ff50461144923cf786729f0cd65536bcc8f5bc1378da18b77bba319556c"
   },
   "product_code": "T8425"
 }

@@ -165,12 +165,49 @@
           "dstZoom": 2.5
         }
       }
+    },
+    {
+      "identifier": "open_live_stream",
+      "payload": {
+        "key": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "userId": "0123456789abcdef0123456789abcdef01234567",
+        "entryType": 0,
+        "cameraType": 0,
+        "streamType": 0
+      },
+      "device": {
+        "device_sn": "T8170P2000067890",
+        "parent_sn": "T8030P2000012345",
+        "device_channel": 2,
+        "main_sw_version": "3.3.5.4"
+      },
+      "p2p": {
+        "cmd": 1350,
+        "subCmd": 1003,
+        "timeout": 15000,
+        "params": {
+          "cmd": 1003,
+          "mChannel": 2,
+          "account_id": "0123456789abcdef0123456789abcdef01234567",
+          "mValue3": 1003,
+          "mValueStrSub": "0123456789abcdef0123456789abcdef01234567",
+          "mValue5": 0,
+          "payload": {
+            "streamtype": 0,
+            "camera_type": 0,
+            "entrytype": 0,
+            "accountId": "0123456789abcdef0123456789abcdef01234567",
+            "chn_list": [],
+            "key": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+          }
+        }
+      }
     }
   ],
   "handler": {
-    "large_version": 308,
-    "plugin_path_date": "2026/11/13",
-    "sha256": "9abe916b91db57cab75d9e956eaf9252e0bac3aac20a5e0db06607b88733d195"
+    "large_version": 312,
+    "plugin_path_date": "2026/12/04",
+    "sha256": "65904617a5ed21f9e6a15f06e8e49057d2a12f3db52802924a4db92c2f327709"
   },
   "product_code": "T8170"
 }
