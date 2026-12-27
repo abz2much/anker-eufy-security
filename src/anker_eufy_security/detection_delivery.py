@@ -218,7 +218,9 @@ def _stored_actions(state: StationState, mode: GuardMode) -> Mapping[int, int] |
     """channel → action of ``mode``'s table as the station stores it; None when the
     station reports none or it does not decode."""
     try:
-        stored = stored_mode_table(state.setting_params, state.product_code, mode)
+        stored = stored_mode_table(
+            state.setting_params, state.product_code, mode, firmware=state.firmware
+        )
     except ProtocolError:
         return None
     return None if stored is None else stored.actions

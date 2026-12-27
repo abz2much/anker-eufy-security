@@ -12,8 +12,11 @@ fields the app's player adds there (its view mode included,
 two-lens camera; that run decides between its two forms, and decides alone where the
 bare input matches no open. Behind a station, where the handler sends an open, its
 ``close_live_stream`` is recorded too, as the
-:class:`~anker_eufy_security.devices.live_open.LiveStop` it is, or null. Runs on a
-maintainer host only; nothing at runtime executes vendor code.
+:class:`~anker_eufy_security.devices.live_open.LiveStop` it is, or null. The handlers run
+with no station firmware, then again with the station on ``HB_PLATFORM_FIRMWARE``; the
+second run's entries that differ are recorded apart (``LIVE_OPEN_HB_PLATFORM``,
+``LIVE_STOP_HB_PLATFORM``). Runs on a maintainer host only; nothing at runtime executes
+vendor code.
 
 The table is a Python module, so reading it is an import and never file I/O on the
 event loop.
@@ -50,6 +53,7 @@ from anker_eufy_security.devices.live_view import (
 from anker_eufy_security.devices.model_settings import product_code_of
 from anker_eufy_security.devices.recipes import (
     HANDLER_UNUSED_KEYS,
+    HB_PLATFORM_FIRMWARE,
     PARENT_CONNECT_TYPES,
     ConnectType,
     close_live_stream,
@@ -220,9 +224,12 @@ def _one(values: list[Any]) -> Any:
     return values[0] if values[0] is not None and len(set(values)) == 1 else None
 
 
-def generate(cache: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def generate(
+    cache: Path, station_firmware: str | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Per product: the open per connect type, and the stop per station connect type
-    where the handler sends an open."""
+    where the handler sends an open; with ``station_firmware`` the handler is told the
+    station runs it (the app's ``parent_version``)."""
     tm = _harness()
     libraries = {channel: _library_recipes(channel) for channel in (0, CHANNEL)}
     ctxs = contexts()
@@ -243,9 +250,10 @@ def generate(cache: Path) -> tuple[dict[str, Any], dict[str, Any]]:
                         "device_channel": 0 if parent is None else CHANNEL,
                         "main_sw_version": version,
                     }
-                    requests.append(
-                        {"identifier": identifier, "payload": dict(payload), "device": device}
-                    )
+                    request = {"identifier": identifier, "payload": dict(payload), "device": device}
+                    if station_firmware is not None:
+                        request["parent_version"] = station_firmware
+                    requests.append(request)
         p2ps = tm.run_handler(tm.handler_file(cache, code), requests)
         rows = [p2ps[i * len(ctxs) : (i + 1) * len(ctxs)] for i in range(2 * len(VERSIONS))]
         opens = [
@@ -261,7 +269,9 @@ def generate(cache: Path) -> tuple[dict[str, Any], dict[str, Any]]:
             for kind, found in zip(ctxs, zip(*opens, strict=True), strict=True)
         }
         if modes.get(ConnectType.HB3) in (*NVR_OPENS, None):
-            modes[ConnectType.HB3] = _homebase3_views(tm, cache, code, serial, ctxs)
+            modes[ConnectType.HB3] = _homebase3_views(
+                tm, cache, code, serial, ctxs, station_firmware=station_firmware
+            )
         products[code] = {kind.value: None if m is None else m.value for kind, m in modes.items()}
         behind = {
             kind.value: (None if (stop := _one(list(found))) is None else stop.value)
@@ -274,7 +284,13 @@ def generate(cache: Path) -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def _homebase3_views(
-    tm: ModuleType, cache: Path, code: str, serial: str, ctxs: Mapping[ConnectType, str | None]
+    tm: ModuleType,
+    cache: Path,
+    code: str,
+    serial: str,
+    ctxs: Mapping[ConnectType, str | None],
+    *,
+    station_firmware: str | None,
 ) -> LiveOpen | None:
     """The multi-camera open the handler of ``code`` sends behind a HomeBase 3 for
     every layout and firmware version, or None."""
@@ -282,7 +298,7 @@ def _homebase3_views(
     if parent is None:
         raise ValueError("no HomeBase 3 context")
     players = {version: view_inputs(CHANNEL, serial, parent, version) for version in VERSIONS}
-    requests = [
+    requests: list[dict[str, Any]] = [
         {
             "identifier": "open_live_stream",
             "payload": player,
@@ -296,6 +312,9 @@ def _homebase3_views(
         for version in VERSIONS
         for player in players[version]
     ]
+    if station_firmware is not None:
+        for request in requests:
+            request["parent_version"] = station_firmware
     p2ps = tm.run_handler(tm.handler_file(cache, code), requests)
     per_version = len(LensView)
     found = [
@@ -318,9 +337,24 @@ def _table(name: str, rows: Mapping[str, Mapping[str, str | None]]) -> list[str]
     return lines
 
 
+def changed(
+    base: Mapping[str, Mapping[str, str | None]], other: Mapping[str, Mapping[str, str | None]]
+) -> dict[str, dict[str, str | None]]:
+    """The entries of ``other`` that differ from ``base``, per product."""
+    out: dict[str, dict[str, str | None]] = {}
+    for code, values in other.items():
+        old = base.get(code, {})
+        row = {k: v for k, v in values.items() if k not in old or old[k] != v}
+        if row:
+            out[code] = row
+    return out
+
+
 def render(
     products: Mapping[str, Mapping[str, str | None]],
     stops: Mapping[str, Mapping[str, str | None]],
+    platform_products: Mapping[str, Mapping[str, str | None]],
+    platform_stops: Mapping[str, Mapping[str, str | None]],
 ) -> str:
     """The module text: one line per product and connect type, in table order."""
     lines = [
@@ -328,7 +362,8 @@ def render(
         "edit. Per product code and connect type, the library open (``LiveOpen`` value) that",
         "reproduces the handler's ``open_live_stream``, or None; and behind a station,",
         "where the handler sends an open, the library stop (``LiveStop`` value) its",
-        '``close_live_stream`` is, or None."""',
+        "``close_live_stream`` is, or None. The ``_HB_PLATFORM`` tables hold the entries",
+        f'that differ where the station runs firmware {HB_PLATFORM_FIRMWARE} or later."""',
         "",
         "from typing import Final",
         "",
@@ -337,6 +372,10 @@ def render(
         *_table("LIVE_OPEN", products),
         "",
         *_table("LIVE_STOP", stops),
+        "",
+        *_table("LIVE_OPEN_HB_PLATFORM", platform_products),
+        "",
+        *_table("LIVE_STOP_HB_PLATFORM", platform_stops),
     ]
     return "\n".join(lines) + "\n"
 
@@ -349,7 +388,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if (refused := _harness().node.node_refusal("gen_live_open")) is not None:
         return refused
-    text = render(*generate(args.cache))
+    products, stops = generate(args.cache)
+    platform_products, platform_stops = generate(args.cache, HB_PLATFORM_FIRMWARE)
+    text = render(
+        products, stops, changed(products, platform_products), changed(stops, platform_stops)
+    )
     if args.check:
         same = args.out.exists() and args.out.read_text(encoding="utf-8") == text
         print("up to date" if same else f"{args.out} differs")

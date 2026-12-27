@@ -99,6 +99,7 @@ function call(handler, request) {
   if (request.kind === "action") {
     const input = { [request.identifier]: JSON.stringify({ "payload-value": request.payload }) };
     const msg = { action: request.identifier, input, device: request.device };
+    if (request.parent_version !== undefined) msg.parent_version = request.parent_version;
     return handler.controlDevice(JSON.stringify(msg) + "EOF;", 0);
   }
   const msg = {

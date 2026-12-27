@@ -733,6 +733,35 @@ async def test_a_pro_alarm_write_edits_the_stored_table_and_the_dump_confirms_it
     assert state.setting("camera_action_away", device_sn=camera) == 11
 
 
+async def test_a_homebase_3_on_the_platform_firmware_edits_its_pro_alarm_table(
+    fake: FakeStation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """From firmware 4.4.5.0 a HomeBase 3 keeps its tables in 61300-61309, as the eufy
+    app's T8030 handler reads them there."""
+    monkeypatch.setattr(station_module, "READBACK_DELAY", 0)
+    fake.mode_table_store = PRO_ALARM_STORE
+    fake.params[255][61301] = AWAY_TABLE
+    fake.dump_extra["main_sw_version"] = "4.4.5.0"
+
+    async def credentials(*, refresh: bool, cipher_id: int | None = None) -> P2PCredentials:
+        return P2PCredentials(ACCOUNT, "user", fake.ecc_private_key_hex)
+
+    session = StationSession(
+        SYNTHETIC.station_sn, credentials, host="127.0.0.1", port=fake.discovery_port
+    )
+    hub = dataclasses.replace(STATION, main_sw_version="4.4.5.0")
+    st = Station(hub, session, sub_devices=[CAMERA])
+    st.apply_cloud_device(_cloud_entry({61301: AWAY_TABLE}, firmware="4.4.5.0"))
+    try:
+        camera = CAMERA.device_sn
+        table = await st.async_set_mode_actions("away", {camera: {"camera_siren": True}})
+        assert fake.mode_tables_received == [_body(0, 11, ([0], 30))]
+        assert fake.params[255][61301] == fake.stored_config[61301] != AWAY_TABLE
+        assert dict(table.actions) == {0: 11}
+    finally:
+        await st.async_close()
+
+
 async def test_a_pro_alarm_table_the_dump_lacks_is_confirmed_by_the_receipt(
     pro_alarm: Station, fake: FakeStation
 ) -> None:

@@ -30,11 +30,14 @@ from ._station_config_data import (
     FEATURES,
     MIN_FIRMWARE,
     MODE_TABLE_PARAMS,
+    MODE_TABLE_PARAMS_HB_PLATFORM,
     MODE_TABLE_STORAGE,
+    MODE_TABLE_STORAGE_HB_PLATFORM,
     REMOTE_CONFIG_TEMPLATE,
     RESTART_COMMAND,
 )
 from .capabilities import PROFILES, Capability
+from .recipes import is_hb_platform
 from .support import Evidence, Support
 from .types import serial_prefix
 
@@ -96,9 +99,6 @@ class ModeTableStorage(StrEnum):
     ACTION_PARAMS = "action_params"
     """One action param per mode: 1239 Away, 1225 Home, 1148-1150 Custom 1-3, 1177
     Disarmed; the delays live in each device's own params."""
-    HB3_TABLES = "hb3_tables"
-    """The whole table per mode as base64 JSON: 1158 Away, 1157 Home, 1159-1161 Custom
-    1-3, 1177 Disarmed (see :data:`~..p2p.station_config_codecs.STORED_MODE_TABLE_PARAMS`)."""
     PRO_ALARM = "pro_alarm"
     """The professional-alarm params: 61301 Away, 61300 Home, 61307-61309 Custom 1-3,
     61306 Disarmed (see :data:`~..p2p.station_config_codecs.PRO_ALARM_MODE_TABLE_PARAMS`).
@@ -179,15 +179,24 @@ _READ_SEEN: Final[Mapping[tuple[str, StationFeature], str]] = MappingProxyType(
     }
 )
 
-_STORAGE: Final[Mapping[str, ModeTableStorage]] = MappingProxyType(
-    {code: ModeTableStorage(value) for code, value in MODE_TABLE_STORAGE.items()}
-)
-_MODE_PARAMS: Final[Mapping[str, Mapping[GuardMode, int]]] = MappingProxyType(
-    {
-        code: MappingProxyType({GuardMode(mode): param for mode, param in params.items()})
-        for code, params in MODE_TABLE_PARAMS.items()
-    }
-)
+
+def _storages(rows: Mapping[str, str]) -> Mapping[str, ModeTableStorage]:
+    return MappingProxyType({code: ModeTableStorage(value) for code, value in rows.items()})
+
+
+def _params(rows: Mapping[str, Mapping[int, int]]) -> Mapping[str, Mapping[GuardMode, int]]:
+    return MappingProxyType(
+        {
+            code: MappingProxyType({GuardMode(mode): param for mode, param in params.items()})
+            for code, params in rows.items()
+        }
+    )
+
+
+_STORAGE: Final = _storages(MODE_TABLE_STORAGE)
+_MODE_PARAMS: Final = _params(MODE_TABLE_PARAMS)
+_PLATFORM_STORAGE: Final = _storages(MODE_TABLE_STORAGE_HB_PLATFORM)
+_PLATFORM_MODE_PARAMS: Final = _params(MODE_TABLE_PARAMS_HB_PLATFORM)
 
 
 def app_version() -> str:
@@ -258,24 +267,42 @@ def config_support(
     return Evidence(support, source, "; ".join(notes))
 
 
-def mode_table_storage(product_code: str | None) -> ModeTableStorage | None:
-    """Where the model keeps its per-mode tables; None when not on record."""
+def mode_table_storage(
+    product_code: str | None, *, firmware: str | None = None
+) -> ModeTableStorage | None:
+    """Where the model keeps its per-mode tables on station ``firmware`` (None: unknown,
+    taken as below the HomeBase platform, :func:`~.recipes.is_hb_platform`); None when
+    not on record."""
     code = _key(product_code)
-    return None if code is None else _STORAGE.get(code)
+    if code is None:
+        return None
+    if is_hb_platform(firmware) and code in _PLATFORM_STORAGE:
+        return _PLATFORM_STORAGE[code]
+    return _STORAGE.get(code)
 
 
-def mode_table_params(product_code: str | None) -> Mapping[GuardMode, int]:
+def mode_table_params(
+    product_code: str | None, *, firmware: str | None = None
+) -> Mapping[GuardMode, int]:
     """The param holding each mode's table (Away, Home, Custom 1-3, Disarmed) on the
-    model, as its handler updates it after a 1255 write; empty when not on record."""
+    model at station ``firmware``, as its handler updates it after a 1255 write; empty
+    when not on record."""
     code = _key(product_code)
-    return MappingProxyType({}) if code is None else _MODE_PARAMS.get(code, MappingProxyType({}))
+    if code is None:
+        return MappingProxyType({})
+    if is_hb_platform(firmware) and code in _PLATFORM_MODE_PARAMS:
+        return _PLATFORM_MODE_PARAMS[code]
+    return _MODE_PARAMS.get(code, MappingProxyType({}))
 
 
-def stored_mode_table_params(product_code: str | None) -> Mapping[GuardMode, int]:
+def stored_mode_table_params(
+    product_code: str | None, *, firmware: str | None = None
+) -> Mapping[GuardMode, int]:
     """The station params the library reads a stored copy of each mode's whole table
-    from: 61300-61309 on a :attr:`ModeTableStorage.PRO_ALARM` model, else the HomeBase 3
-    layout 1157-1161 / 1177 (every other model, and a model not on record)."""
-    if mode_table_storage(product_code) is ModeTableStorage.PRO_ALARM:
+    from: 61300-61309 where the model at station ``firmware`` is
+    :attr:`ModeTableStorage.PRO_ALARM`, else the HomeBase 3 layout 1157-1161 / 1177
+    (every other model, and a model not on record)."""
+    if mode_table_storage(product_code, firmware=firmware) is ModeTableStorage.PRO_ALARM:
         return PRO_ALARM_MODE_TABLE_PARAMS
     return STORED_MODE_TABLE_PARAMS
 

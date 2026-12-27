@@ -28,6 +28,7 @@ from typing import Any, Final
 
 from ..exceptions import ProtocolError, UnsupportedError
 from ..p2p._json import json_int, parse_json
+from ..p2p.storage_info import compare_versions
 from ..p2p.xzyh import FrameType
 
 
@@ -110,6 +111,16 @@ class ConnectType(StrEnum):
     NVR = "NVR"
     SINGLE = "SINGLE"
     """A standalone device: its own station."""
+
+
+HB_PLATFORM_FIRMWARE: Final = "4.4.5.0"
+"""The station firmware from which the eufy app treats a HomeBase as its new platform."""
+
+
+def is_hb_platform(firmware: str | None) -> bool:
+    """Whether a station on ``firmware`` runs the HomeBase platform, as the app's
+    ``isHBPlatformVersion``: :data:`HB_PLATFORM_FIRMWARE` or later; never when unknown."""
+    return bool(firmware) and compare_versions(firmware or "", HB_PLATFORM_FIRMWARE) >= 0
 
 
 PARENT_CONNECT_TYPES: Final[Mapping[str, ConnectType]] = MappingProxyType(
