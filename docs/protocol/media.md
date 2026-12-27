@@ -403,14 +403,14 @@ handlers (104 products with a live open):
 |---|---|---|
 | 1700/1000 with `extValue` (`single`) | 5 products | — / 2 / 2 |
 | 1700/1000 without `extValue` (`single_no_ext`) | 68 | 23 / 24 / 23 |
-| 1350/1003 `DeviceMsgBean`, plain payload (`station`) | 1 | 69 / 66 / 67 |
+| 1350/1003 `DeviceMsgBean`, plain payload (`station`) | 1 | 37 / 34 / 35 |
 | the same with `mValue5` 5 (`station_v5`) | 1 | 1 / 1 / 1 |
-| 1350/1003 multi-camera payload (`nvr`, `nvr_lens`, `nvr_view_mode`) | 6 | 10 / 10 / 10 |
+| 1350/1003 multi-camera payload (`nvr`, `nvr_lens`, `nvr_view_mode`) | 6 | 42 / 42 / 42 |
 | bare 1003 with `cryptoKey` (`bare`) | 13 | 1 / 1 / 1 |
 | another open, or one that depends on the firmware version | 10 | — / — / — |
 
 Behind a HomeBase 1 and the T8021–T8024 the handlers send what they send behind a
-HomeBase 2; behind a T8020 one product sends its 1700 open instead of the station open.
+HomeBase 2; behind a T8020 one product sends its 1700 open instead of the multi-camera open.
 
 Behind a NVR, a T9000, a T7000 or a HomeBase 4 most handlers send the multi-camera open
 with fields the library does not build, or flag the request `webRtc`; the app streams
@@ -443,9 +443,9 @@ handler, not on the open. For the station opens (`station`, `station_v5`):
 
 | station kind | 1350/1004 | bare 1004 |
 |---|---|---|
-| HomeBase 3 (T8030) | 54 products | 13: T6310, T7000, T7100, T8115, T8200, T8201, T8203, T8220, T8221, T8222, T8352, T8354, T8790 |
-| T8025 | 55 | the same 13 |
-| HomeBase 1 and 2, T8020–T8024 | none | every product (69–70) |
+| HomeBase 3 (T8030) | 33 products | 2: T8115, T8354 |
+| T8025 | 34 | the same 2 |
+| HomeBase 1 and 2, T8020–T8024 | none | every product (38) |
 
 The 1700, bare 1003 and multi-camera opens behind a station follow the same record
 ([below](#wi-fi-camera-behind-a-homebase-open-17001000-on-the-homebases-session)). Where
