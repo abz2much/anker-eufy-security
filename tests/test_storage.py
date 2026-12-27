@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import stat
 import time
 from pathlib import Path
@@ -533,16 +534,36 @@ async def test_a_cache_file_that_cannot_be_written_is_a_storage_error(
     assert _temp_files(tmp_path) == []
 
 
+@pytest.mark.parametrize("write_delay", [0.0, 0.1], ids=["prompt", "slow-write"])
 async def test_a_scheduled_save_logs_a_storage_error_once_without_a_traceback(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    write_delay: float,
 ) -> None:
+    """The write runs in a worker thread, which a busy machine can hold up: "slow-write"
+    holds it 0.1 s."""
     path = tmp_path / "cache.json"
+    write = JsonFileStore._save
+
+    def slow_write(self: JsonFileStore, data: dict[str, Any]) -> None:
+        time.sleep(write_delay)
+        write(self, data)
+
+    monkeypatch.setattr(JsonFileStore, "_save", slow_write)
     cache = SessionCache(JsonFileStore(path), "user@example.com")
     await cache.async_load()
     (path / "x").mkdir(parents=True)  # the file's place is taken by a directory
     cache.schedule_save(0)
-    await asyncio.sleep(0.05)
-    records = [r for r in caplog.records if "session cache not saved" in r.getMessage()]
+
+    def not_saved() -> list[logging.LogRecord]:
+        return [r for r in caplog.records if "session cache not saved" in r.getMessage()]
+
+    async with asyncio.timeout(3):
+        while not not_saved():
+            await asyncio.sleep(0.01)
+    await asyncio.sleep(0.05)  # room for a second warning, which must not come
+    records = not_saved()
     assert len(records) == 1
     assert "could not be written" in records[0].getMessage()
     assert records[0].exc_info is None
